@@ -309,3 +309,53 @@ test('Ramadan mode automatically rebuilds active plan into suhoor/iftar/ramadan_
     }
   }
 });
+
+test('dailyDrinks preserves anytime timing, supports plant milk, clamps sugarSpoons <= 4, and resolveBuilderItem falls through safely', () => {
+  const s = createBaselineAccount({ excludedGroups: ['dairy'] });
+  const prev = buildCustomHybridMealPlan(s, {
+    slots: {
+      breakfast: [{
+        title: 'Quick Eggs',
+        items: [{ ingredientKey: 'unknown_non_planning_key_fallback', foodId: 'chicken' }]
+      }]
+    },
+    dailyDrinks: [
+      { drinkKey: 'tea_with_milk', cupsPerDay: 2, volumeMlPerCup: 250, milkType: 'plant', sugarSpoons: 0, timing: 'anytime' }
+    ],
+    autoFillGaps: true
+  }, { previewOnly: true });
+
+  assert.equal(prev.canCommit, true);
+  assert.equal(prev.clinicalWarnings.some(w => w.code === 'CUSTOM_MEAL_ALLERGY_BLOCKED'), false);
+  assert.equal(prev.days[0].plannedDrinks[0].timing, 'anytime');
+  assert.equal(prev.days[0].plannedDrinks[0].milkType, 'plant');
+
+  assert.throws(
+    () => buildCustomHybridMealPlan(s, {
+      slots: { breakfast: [{ items: [{ ingredientKey: 'egg' }] }] },
+      dailyDrinks: [{ drinkKey: 'black_tea', cupsPerDay: 1, volumeMlPerCup: 250, milkType: 'none', sugarSpoons: 5 }]
+    }),
+    /sugarSpoons/
+  );
+});
+
+test('carbCycling disables for keto, low_carb, and nutrition_only with 0 training days, while nutrition-only diff preserves workout plan and weight log', () => {
+  const s = createBaselineAccount({ carbCycling: true });
+  const prevKeto = previewClinicalProfile(s, { dietType: 'keto', carbCycling: true });
+  assert.ok(prevKeto.calibrationEvents.some(e => e.code === 'CARB_CYCLING_DISABLED_CLINICAL'));
+
+  const updatedLowCarb = command(s, 'profile_clinical_update', { dietType: 'low_carb', carbCycling: true });
+  assert.equal(updatedLowCarb.profile.carbCycling, false);
+  assert.ok(updatedLowCarb.lastCalibrationEvents.some(e => e.code === 'CARB_CYCLING_DISABLED_CLINICAL'));
+
+  const weightsCountBefore = updatedLowCarb.weights.length;
+  const nutritionOnlyDiff = command(updatedLowCarb, 'profile_clinical_update', { budget: 'high', region: 'gulf' });
+  assert.equal(nutritionOnlyDiff.lastPropagationSummary.workoutRegenerated, false);
+  assert.equal(nutritionOnlyDiff.lastPropagationSummary.nutritionRegenerated, true);
+  assert.equal(nutritionOnlyDiff.weights.length, weightsCountBefore);
+
+  const noWorkoutTrack = createBaselineAccount({ serviceTrack: 'nutrition_only', externalTrainingDays: [] });
+  const prevNoWorkouts = previewClinicalProfile(noWorkoutTrack, { carbCycling: true });
+  assert.ok(prevNoWorkouts.calibrationEvents.some(e => e.code === 'CARB_CYCLING_DISABLED_CLINICAL'));
+});
+

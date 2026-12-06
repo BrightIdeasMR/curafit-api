@@ -196,42 +196,44 @@ function resolveBuilderItem(rawItem, s) {
   if (rawItem.ingredientKey) {
     const k = String(rawItem.ingredientKey).trim();
     const ing = library.ingredients[k];
-    if (!ing) {
+    if (!ing && !rawItem.foodId) {
       throw apiError('FOOD_NOT_FOUND', `Ingredient ${k} was not found in the planning library.`, { status: 404, params: { ingredientKey: k } });
     }
-    const baseGrams = preferredGrams || defaultGramsForCatalogItem(null, ing);
-    const v = ing.values || {};
-    const prep = isCookingPrepItem(null, ing);
-    const ingMin = Number(ing.min_g ?? ing.min_grams ?? (prep ? 5 : Math.round(baseGrams * 0.5)));
-    const ingMax = Number(ing.max_g ?? ing.max_grams ?? (prep ? 20 : Math.round(baseGrams * 2.2)));
-    return {
-      sourceType: 'ingredient',
-      id: ing.food_id || ing.key,
-      key: ing.key,
-      foodId: ing.food_id || ing.key,
-      planningKey: ing.key,
-      subIngredientKeys: [ing.key],
-      nameEn: ing.english || ing.label || ing.key,
-      nameAr: ing.label || ing.english || ing.key,
-      state: ing.state || 'cooked',
-      searchBlob: [ing.key, ing.label, ing.english, ...(ing.aliases || [])].filter(Boolean).join(' '),
-      proteinGroup: ing.protein_group || null,
-      allergens: resolveStructuredAllergens({ id: ing.food_id || ing.key, slug: ing.key, planningKey: ing.key, name_en: ing.english || ing.source_name || ing.key }),
-      values: {
-        energy: r1(v.energy) ?? 0,
-        protein: r1(v.protein) ?? 0,
-        carbs: r1(v.carbs) ?? 0,
-        fat: r1(v.fat) ?? 0,
-        fiber: r1(v.fiber),
-        saturated: r1(v.saturated),
-        sodium: v.sodium == null ? null : Math.round(Number(v.sodium)),
-        sugars: r1(v.sugars)
-      },
-      baseGrams,
-      minGrams: prep ? Math.max(5, Math.min(15, ingMin)) : Math.max(15, ingMin),
-      maxGrams: prep ? Math.min(25, Math.max(ingMax, baseGrams)) : Math.min(600, Math.max(ingMax, baseGrams)),
-      planningIng: ing
-    };
+    if (ing) {
+      const baseGrams = preferredGrams || defaultGramsForCatalogItem(null, ing);
+      const v = ing.values || {};
+      const prep = isCookingPrepItem(null, ing);
+      const ingMin = Number(ing.min_g ?? ing.min_grams ?? (prep ? 5 : Math.round(baseGrams * 0.5)));
+      const ingMax = Number(ing.max_g ?? ing.max_grams ?? (prep ? 20 : Math.round(baseGrams * 2.2)));
+      return {
+        sourceType: 'ingredient',
+        id: ing.food_id || ing.key,
+        key: ing.key,
+        foodId: ing.food_id || ing.key,
+        planningKey: ing.key,
+        subIngredientKeys: [ing.key],
+        nameEn: ing.english || ing.label || ing.key,
+        nameAr: ing.label || ing.english || ing.key,
+        state: ing.state || 'cooked',
+        searchBlob: [ing.key, ing.label, ing.english, ...(ing.aliases || [])].filter(Boolean).join(' '),
+        proteinGroup: ing.protein_group || null,
+        allergens: resolveStructuredAllergens({ id: ing.food_id || ing.key, slug: ing.key, planningKey: ing.key, name_en: ing.english || ing.source_name || ing.key }),
+        values: {
+          energy: r1(v.energy) ?? 0,
+          protein: r1(v.protein) ?? 0,
+          carbs: r1(v.carbs) ?? 0,
+          fat: r1(v.fat) ?? 0,
+          fiber: r1(v.fiber),
+          saturated: r1(v.saturated),
+          sodium: v.sodium == null ? null : Math.round(Number(v.sodium)),
+          sugars: r1(v.sugars)
+        },
+        baseGrams,
+        minGrams: prep ? Math.max(5, Math.min(15, ingMin)) : Math.max(15, ingMin),
+        maxGrams: prep ? Math.min(25, Math.max(ingMax, baseGrams)) : Math.min(600, Math.max(ingMax, baseGrams)),
+        planningIng: ing
+      };
+    }
   }
 
   if (rawItem.foodId) {

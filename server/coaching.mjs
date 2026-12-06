@@ -1673,9 +1673,11 @@ export function command(input,action,p){
    }
   }
   const hasGlyc=(nextProfile.diseases||[]).some(d=>['diabetes','diabetes_t1','diabetes_t2','insulin_resistance','pcos'].includes(d));
-  if((isPregnantStatus(nextProfile.maternalStatus)||hasGlyc)&&nextProfile.carbCycling){
+  const lowCarbOrKeto=['keto','low_carb'].includes(nextPrefs.diet);
+  const noWorkoutDays=nextTrack==='nutrition_only'&&(!Array.isArray(nextProfile.externalTrainingDays)||nextProfile.externalTrainingDays.length===0);
+  if((isPregnantStatus(nextProfile.maternalStatus)||hasGlyc||lowCarbOrKeto||noWorkoutDays)&&nextProfile.carbCycling){
    nextProfile.carbCycling=false;nextPrefs.carbCycling=false;
-   pushCalEvent('CARB_CYCLING_DISABLED_CLINICAL','nutrition','Carb cycling disabled for pregnancy or glycemic stability.');
+   pushCalEvent('CARB_CYCLING_DISABLED_CLINICAL','nutrition','Carb cycling disabled for clinical, diet, or training-schedule alignment.');
   }
   if(nextProfile.maternalStatus==='breastfeeding'&&nextProfile.goal==='lose')nextProfile.goalPace='slow';
   let workoutRegenerated=false;
@@ -2531,9 +2533,11 @@ export function previewClinicalProfile(inputState,p={}){
   calibrationEvents.push({code:'BREASTFEEDING_FAST_PACE_BLOCKED',domain:'maternal_safety',message:'Weight-loss pace is kept gentle (slow) during breastfeeding to safeguard energy and milk supply.'});
  }
  const hasGlyc=(nextProfile.diseases||[]).some(d=>['diabetes','diabetes_t1','diabetes_t2','insulin_resistance','pcos'].includes(d));
- if((isPregnantStatus(nextProfile.maternalStatus)||hasGlyc)&&nextProfile.carbCycling){
+ const lowCarbOrKeto=['keto','low_carb'].includes(nextPrefs.diet);
+ const noWorkoutDays=nextTrack==='nutrition_only'&&(!Array.isArray(nextProfile.externalTrainingDays)||nextProfile.externalTrainingDays.length===0);
+ if((isPregnantStatus(nextProfile.maternalStatus)||hasGlyc||lowCarbOrKeto||noWorkoutDays)&&nextProfile.carbCycling){
   nextProfile.carbCycling=false;nextPrefs.carbCycling=false;
-  calibrationEvents.push({code:'CARB_CYCLING_DISABLED_CLINICAL',domain:'nutrition',message:'Carb cycling is disabled for pregnancy or glycemic stability.'});
+  calibrationEvents.push({code:'CARB_CYCLING_DISABLED_CLINICAL',domain:'nutrition',message:'Carb cycling is disabled for clinical, diet, or training-schedule alignment.'});
  }
 
  const previewState={...s,profile:nextProfile,preferences:nextPrefs,ramadanMode:nextRamadan,onboarding:{...(s.onboarding||{}),serviceTrack:nextTrack,workoutPrefs:nextWpPrefs}};

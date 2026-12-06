@@ -142,7 +142,24 @@ export const presentBootstrap=(s,extras={})=>{
  const unreadCoachingInboxCount=inbox.items.filter(c=>c.readStatus!=='ACKNOWLEDGED').length;
  const resolvedUnitSystem=liveProfile?.unitSystem||liveProfile?.unit_system||'metric';
  const resolvedRegion=s.preferences?.region||liveProfile?.region||liveProfile?.region_id||'egypt';
- const hydratedProfile=liveProfile?{...liveProfile,serviceTrack:s.onboarding?.serviceTrack||null,unitSystem:resolvedUnitSystem,unit_system:resolvedUnitSystem,region:resolvedRegion,region_id:resolvedRegion,...(extras.signedAvatarUrl!==undefined?{avatarUrl:extras.signedAvatarUrl}:{})}:null;
+ const hydratedProfile=(()=>{
+  if(!liveProfile)return null;
+  const {bmiWarningOverride,allowZeroExternalTraining,ketoAcknowledged,fastingAcknowledged,recomposition,...rest}=liveProfile;
+  return {
+   ...rest,
+   ...(bmiWarningOverride?{bmiWarningOverride:true}:{}),
+   ...(allowZeroExternalTraining?{allowZeroExternalTraining:true}:{}),
+   ...(ketoAcknowledged?{ketoAcknowledged:true}:{}),
+   ...(fastingAcknowledged?{fastingAcknowledged:true}:{}),
+   ...(recomposition?{recomposition:true}:{}),
+   serviceTrack:s.onboarding?.serviceTrack||null,
+   unitSystem:resolvedUnitSystem,
+   unit_system:resolvedUnitSystem,
+   region:resolvedRegion,
+   region_id:resolvedRegion,
+   ...(extras.signedAvatarUrl!==undefined?{avatarUrl:extras.signedAvatarUrl}:{})
+  };
+ })();
  const fastingState=getFastingState(s,clockNow());
  const {ramadanMode:fastingRamadanMode,ramadanConfig:_compactRamadanConfig,seasonalContext:fastingSeasonalContext,...compactFastingState}=fastingState;
  const cycleState=bootstrapCycleSummary(s,clockNow());
@@ -216,11 +233,23 @@ export const presentBootstrap=(s,extras={})=>{
    journeyStartedOn:s.onboarding.journeyStartedOn||null,
    workoutUiMode:s.profile?.workoutUiMode||'simple',
    workoutPrefs:s.onboarding.workoutPrefs?Object.fromEntries(
-    Object.entries(s.onboarding.workoutPrefs).filter(([k])=>!['name','age','weight','height','sex','goal','goalPace','targetWeight','dailyActivity','dietType','region','budget','mealsCount','serviceTrack','diseases','excludedGroups'].includes(k))
+    Object.entries(s.onboarding.workoutPrefs).filter(([k,v])=>!['name','age','weight','height','sex','goal','goalPace','targetWeight','dailyActivity','dietType','region','budget','mealsCount','serviceTrack','diseases','excludedGroups'].includes(k)&&!(k==='externalTrainingDays'&&Array.isArray(v)&&v.length===0))
    ):null
   }:null,
   profile:hydratedProfile,
-  preferences:s.preferences?{...s.preferences,dashboardDensity,region:resolvedRegion,region_id:resolvedRegion,unitSystem:resolvedUnitSystem,unit_system:resolvedUnitSystem}:null,
+  preferences:s.preferences?(()=>{
+   const {excludedKeys,excludedFoodIds,...prefRest}=s.preferences;
+   return {
+    ...prefRest,
+    ...(Array.isArray(excludedKeys)&&excludedKeys.length?{excludedKeys}:{}),
+    ...(Array.isArray(excludedFoodIds)&&excludedFoodIds.length?{excludedFoodIds}:{}),
+    dashboardDensity,
+    region:resolvedRegion,
+    region_id:resolvedRegion,
+    unitSystem:resolvedUnitSystem,
+    unit_system:resolvedUnitSystem
+   };
+  })():null,
   ...(s.routineMealProfile?{routineMealProfile:s.routineMealProfile}:{}),
   consents:extras.consents||[],
   cycleState,

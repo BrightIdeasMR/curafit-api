@@ -2888,7 +2888,7 @@ paths:
                       volumeMlPerCup: { type: integer, minimum: 50, maximum: 600 }
                       milkType: { type: string, enum: [none, skim, whole, plant] }
                       sugarSpoons: { type: number, minimum: 0, maximum: 4 }
-                      timing: { type: string, enum: [morning, afternoon, evening, eating_window] }
+                      timing: { type: string, enum: [anytime, morning, afternoon, evening, eating_window] }
                 autoFillGaps: { type: boolean }
                 includeStaples: { type: boolean }
                 startDate: { type: string, format: date }

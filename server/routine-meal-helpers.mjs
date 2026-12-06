@@ -129,7 +129,7 @@ const MILK_PER_100ML = Object.freeze({
 });
 
 const VALID_MILK_TYPES = new Set(Object.keys(MILK_PER_100ML));
-const VALID_TIMINGS = new Set(['morning', 'afternoon', 'evening', 'eating_window']);
+const VALID_TIMINGS = new Set(['anytime', 'morning', 'afternoon', 'evening', 'eating_window']);
 
 /**
  * Resolves a single fixed-budget daily drink specification into exact nutrition, caffeine,
@@ -141,7 +141,7 @@ export function resolveDailyDrink(rawDrink, s, index = 0) {
   }
   const cupsPerDay = integer(rawDrink.cupsPerDay ?? 1, 1, 8, 'cupsPerDay');
   const sugarSpoons = number(rawDrink.sugarSpoons ?? 0, 0, 4, 'sugarSpoons');
-  const timing = rawDrink.timing && VALID_TIMINGS.has(String(rawDrink.timing)) ? String(rawDrink.timing) : 'morning';
+  const timing = rawDrink.timing && VALID_TIMINGS.has(String(rawDrink.timing)) ? String(rawDrink.timing) : 'anytime';
   const preset = rawDrink.drinkKey && Object.hasOwn(DAILY_DRINK_PRESETS, String(rawDrink.drinkKey).trim())
     ? DAILY_DRINK_PRESETS[String(rawDrink.drinkKey).trim()]
     : null;
