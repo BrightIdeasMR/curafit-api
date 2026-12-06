@@ -31,6 +31,13 @@ import { resolveStructuredAllergens } from '../nutrition-portion-archetypes.mjs'
 import { resolveComponentRole } from '../egyptian-component-swaps.mjs';
 import { library, activePlan, migratePlanGroceryChecks } from './food.mjs';
 import { getFoodCatalogItem } from './food-catalog.mjs';
+import {
+  resolveDailyDrink,
+  buildPlannedDrinkRecord,
+  snapDiscretePortionGrams,
+  scheduleSlotCombosAcrossWeek,
+  getQuickRoutineStaples
+} from './routine-meal-helpers.mjs';
 
 const STANDARD_SLOT_SHARES = Object.freeze({
   breakfast: 0.25,
@@ -43,6 +50,13 @@ const STANDARD_SLOT_SHARES = Object.freeze({
 });
 
 const VALID_SLOTS = new Set(Object.keys(STANDARD_SLOT_SHARES));
+
+function isRamadanActiveOnDate(ramadanMode, date) {
+  if (!ramadanMode?.enabled) return false;
+  if (ramadanMode.startDate && date && date < ramadanMode.startDate) return false;
+  if (ramadanMode.endDate && date && date > ramadanMode.endDate) return false;
+  return true;
+}
 
 const ALLERGEN_REGEX = Object.freeze({
   fava: /\b(fava|foul|ful|falafel|taameya|broad\s*bean)\b|فول|طعمية|فلافل/i,
@@ -110,6 +124,38 @@ function resolveBuilderItem(rawItem, s) {
     const rid = String(rawItem.customRecipeId).trim();
     const rec = (s?.customRecipes || []).find(r => r.id === rid);
     if (!rec) {
+      const fb = rawItem.fallbackSnapshot;
+      if (fb && typeof fb === 'object' && fb.values && Number(fb.values.energy || 0) > 0) {
+        const baseGrams = preferredGrams || Number(fb.baseGrams || 250);
+        return {
+          sourceType: 'custom_recipe_fallback',
+          deletedRecipeFallback: true,
+          id: rid,
+          key: `recipe:${rid}`,
+          foodId: rid,
+          planningKey: null,
+          subIngredientKeys: Array.isArray(fb.subIngredientKeys) ? fb.subIngredientKeys : [],
+          nameEn: String(fb.nameEn || fb.name || 'Saved Recipe'),
+          nameAr: String(fb.nameAr || fb.name || 'وصفة محفوظة'),
+          state: 'cooked',
+          searchBlob: String(fb.searchBlob || fb.nameEn || fb.nameAr || ''),
+          proteinGroup: null,
+          values: {
+            energy: r1(fb.values.energy) ?? 0,
+            protein: r1(fb.values.protein) ?? 0,
+            carbs: r1(fb.values.carbs) ?? 0,
+            fat: r1(fb.values.fat) ?? 0,
+            fiber: fb.values.fiber == null ? null : r1(fb.values.fiber),
+            saturated: fb.values.saturated == null ? null : r1(fb.values.saturated),
+            sodium: fb.values.sodium == null ? null : Math.round(Number(fb.values.sodium)),
+            sugars: fb.values.sugars == null ? null : r1(fb.values.sugars)
+          },
+          baseGrams,
+          minGrams: Math.max(25, Math.round(baseGrams * 0.5)),
+          maxGrams: Math.min(600, Math.round(baseGrams * 2.2)),
+          planningIng: null
+        };
+      }
       throw apiError('CUSTOM_RECIPE_NOT_FOUND', `Custom recipe ${rid} was not found.`, { status: 404, params: { customRecipeId: rid } });
     }
     const perServingG = Math.max(50, Math.round(Number(rec.totalGrams || 250) / Math.max(1, Number(rec.servings || 1))));
@@ -443,11 +489,12 @@ function solveComboMeal(combo, slot, targetEnergy, targetProtein, mealId, region
     }
   }
 
-  const finalGrams = grams.map((val, idx) => roundPortionGrams(val, items[idx].minGrams));
+  const finalGrams = grams.map((val, idx) => snapDiscretePortionGrams(items[idx].planningKey || items[idx].key, val, items[idx].minGrams, items[idx].maxGrams));
   const totals = calcTotals(finalGrams);
   const ingredients = items.map((it, idx) => {
     const g = finalGrams[idx];
     const servingLabel = formatPracticalServingSummary(it.planningKey || it.key, g, { region }) || `${g} g`;
+    const isSwappable = Boolean(it.planningKey && Object.hasOwn(library.ingredients, it.planningKey));
     return {
       key: it.planningKey || it.key,
       food_id: it.foodId,
@@ -455,7 +502,8 @@ function solveComboMeal(combo, slot, targetEnergy, targetProtein, mealId, region
       name_ar: it.nameAr,
       state: it.state || 'cooked',
       grams: g,
-      serving_label: servingLabel
+      serving_label: servingLabel,
+      swappable: isSwappable
     };
   });
 
@@ -574,16 +622,20 @@ function buildProteinComplementMeal(proteinGapG, maxKcalBudget, s, mealId) {
   return null;
 }
 
-export function buildCustomHybridMealPlan(s, body = {}, { previewOnly = false, now = clockNow() } = {}) {
+export function buildCustomHybridMealPlan(s, body = {}, { previewOnly = false, now = clockNow(), allowAutoOnly = false } = {}) {
   if (!s?.profile) {
     throw apiError('PROFILE_REQUIRED', 'Complete onboarding profile generation before using the custom meal plan builder.', { status: 400 });
   }
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
     throw apiError('INVALID_REQUEST_BODY', 'Custom meal builder payload must be a JSON object.', { status: 400 });
   }
-  const rawSlots = body.slots;
+  const rawSlots = body.slots ?? {};
   if (!rawSlots || typeof rawSlots !== 'object' || Array.isArray(rawSlots)) {
     throw apiError('CUSTOM_MEAL_INVALID', 'Provide a slots object mapping meal slots to your preferred dishes.', { status: 400 });
+  }
+  const rawDrinks = body.dailyDrinks == null ? [] : body.dailyDrinks;
+  if (!Array.isArray(rawDrinks) || rawDrinks.length > 8) {
+    throw apiError('CUSTOM_MEAL_INVALID', 'dailyDrinks must be an array of 0 to 8 daily beverage selections.', { status: 400 });
   }
 
   const tz = s.profile.timezone || clockTimeZone() || 'Africa/Cairo';
@@ -595,7 +647,7 @@ export function buildCustomHybridMealPlan(s, body = {}, { previewOnly = false, n
 
   const autoFillGaps = body.autoFillGaps === true;
   const prefs = s.preferences || { diet: 'balanced', region: 'egypt', budget: 'medium', meals: 4, excludedGroups: [] };
-  const isRamadan = Boolean(s.ramadanMode?.enabled);
+  const isRamadan = isRamadanActiveOnDate(s.ramadanMode, startDate);
   const activeSlotDefs = isRamadan
     ? [
         { id: 'suhoor', slot: 'suhoor', share: 0.35 },
@@ -609,12 +661,25 @@ export function buildCustomHybridMealPlan(s, body = {}, { previewOnly = false, n
         { id: 'snack', slot: 'snack', share: 0.15 }
       ]);
 
-  // Parse and validate every user-supplied slot combo
+  // Parse and validate every user-supplied slot combo & fixed-budget daily drink
   const userSlots = new Map();
   const clinicalWarnings = [];
   const seenWarningKey = new Set();
+  const pushUniqueWarning = (w) => {
+    const wk = `${w.itemId || w.slot || 'day'}:${w.code}`;
+    if (!seenWarningKey.has(wk)) {
+      seenWarningKey.add(wk);
+      clinicalWarnings.push(w);
+    }
+  };
   let totalUserCombos = 0;
 
+  const resolvedDrinks = rawDrinks.map((dr, idx) => resolveDailyDrink(dr, s, idx));
+  for (const rd of resolvedDrinks) {
+    for (const w of rd.warnings) pushUniqueWarning(w);
+  }
+
+  const VALID_FREQS = new Set(['daily', 'frequent', 'occasional']);
   for (const [slotName, combos] of Object.entries(rawSlots)) {
     if (!VALID_SLOTS.has(slotName)) {
       throw apiError('CUSTOM_MEAL_INVALID', `Unsupported meal slot ${slotName}.`, { status: 400, params: { slot: slotName } });
@@ -627,18 +692,35 @@ export function buildCustomHybridMealPlan(s, body = {}, { previewOnly = false, n
       if (!combo || typeof combo !== 'object' || !Array.isArray(combo.items) || combo.items.length < 1 || combo.items.length > 8) {
         throw apiError('CUSTOM_MEAL_INVALID', `Each meal choice in ${slotName} must contain between 1 and 8 items.`, { status: 400, params: { slot: slotName } });
       }
+      const frequency = combo.frequency && VALID_FREQS.has(String(combo.frequency)) ? String(combo.frequency) : null;
+      const maxDaysPerWeek = combo.maxDaysPerWeek != null ? Math.max(1, Math.min(7, Math.round(Number(combo.maxDaysPerWeek)))) : null;
+      const specificDays = Array.isArray(combo.specificDays)
+        ? [...new Set(combo.specificDays.map(d => Number(d)).filter(d => Number.isInteger(d) && d >= 0 && d <= 6))]
+        : [];
       const resolvedItems = combo.items.map(it => resolveBuilderItem(it, s));
       for (const item of resolvedItems) {
+        if (item.deletedRecipeFallback) {
+          pushUniqueWarning({
+            itemId: item.id,
+            itemNameEn: item.nameEn,
+            itemNameAr: item.nameAr,
+            slot: slotName,
+            code: 'ROUTINE_RECIPE_DELETED_FALLBACK',
+            severity: 'warning',
+            reasonCode: 'DELETED_CUSTOM_RECIPE',
+            message: `${item.nameEn} was deleted from My Recipes; using its saved nutrition snapshot until you replace it.`,
+            suggestedAlternatives: []
+          });
+        }
         for (const w of evaluateItemClinicalSafety(item, s)) {
-          const wk = `${w.itemId}:${w.code}`;
-          if (!seenWarningKey.has(wk)) {
-            seenWarningKey.add(wk);
-            clinicalWarnings.push({ ...w, slot: slotName });
-          }
+          pushUniqueWarning({ ...w, slot: slotName });
         }
       }
       parsedCombos.push({
         title: combo.title ? String(combo.title).trim().slice(0, 100) : null,
+        frequency,
+        maxDaysPerWeek,
+        specificDays,
         resolvedItems
       });
       totalUserCombos++;
@@ -646,8 +728,11 @@ export function buildCustomHybridMealPlan(s, body = {}, { previewOnly = false, n
     if (parsedCombos.length > 0) userSlots.set(slotName, parsedCombos);
   }
 
-  if (totalUserCombos === 0) {
-    throw apiError('CUSTOM_MEAL_INVALID', 'Select at least one household dish or meal combo in slots.', { status: 400 });
+  if (totalUserCombos === 0 && resolvedDrinks.length === 0 && !allowAutoOnly) {
+    throw apiError('CUSTOM_MEAL_INVALID', 'Select at least one household dish or daily drink.', { status: 400 });
+  }
+  if (totalUserCombos === 0 && !autoFillGaps && !allowAutoOnly) {
+    throw apiError('CUSTOM_MEAL_INVALID', 'Select at least one meal combo or enable autoFillGaps when configuring daily drinks alone.', { status: 400 });
   }
 
   // Resolve daily calorie & macro targets
@@ -693,6 +778,82 @@ export function buildCustomHybridMealPlan(s, body = {}, { previewOnly = false, n
   const gaps = [];
   const dayWarnings = [];
 
+  // Fixed-budget Daily Drinks reservation & clinical caffeine/liquid-calorie checks
+  const drinksDailyEnergy = Math.round(resolvedDrinks.reduce((acc, d) => acc + Number(d.daily.energy || 0), 0));
+  const drinksDailyProtein = r1(resolvedDrinks.reduce((acc, d) => acc + Number(d.daily.protein || 0), 0)) ?? 0;
+  const drinksDailyCarbs = r1(resolvedDrinks.reduce((acc, d) => acc + Number(d.daily.carbs || 0), 0)) ?? 0;
+  const drinksDailyFat = r1(resolvedDrinks.reduce((acc, d) => acc + Number(d.daily.fat || 0), 0)) ?? 0;
+  const drinksDailyCaffeineMg = Math.round(resolvedDrinks.reduce((acc, d) => acc + Number(d.caffeineMg || 0), 0));
+  const drinksTotalVolumeMl = Math.round(resolvedDrinks.reduce((acc, d) => acc + Number(d.totalVolumeMl || 0), 0));
+  const baseEnergyNum = Number(baseTargets.energy || 2000);
+  const liquidEnergyShare = baseEnergyNum > 0 ? drinksDailyEnergy / baseEnergyNum : 0;
+
+  if (liquidEnergyShare > 0.25) {
+    gaps.push({
+      date: startDate,
+      slot: 'drinks',
+      type: 'DAILY_DRINKS_EXCESS_LIQUID_SHARE',
+      severity: 'hard',
+      deficitOrExcess: Math.round(drinksDailyEnergy - baseEnergyNum * 0.25),
+      message: `Daily drinks reserve ${drinksDailyEnergy} kcal (${Math.round(liquidEnergyShare * 100)}% of your daily budget), above the 25% satiety ceiling; reduce sugar spoons or cup count.`
+    });
+  } else if (liquidEnergyShare > 0.15) {
+    pushUniqueWarning({
+      itemId: 'daily_drinks_budget',
+      itemNameEn: 'Daily Drinks Budget',
+      itemNameAr: 'ميزانية المشروبات اليومية',
+      slot: 'drinks',
+      code: 'DAILY_DRINKS_HIGH_LIQUID_SHARE',
+      severity: 'warning',
+      reasonCode: 'HIGH_LIQUID_CALORIE_SHARE',
+      message: `Daily drinks use ${drinksDailyEnergy} kcal (${Math.round(liquidEnergyShare * 100)}% of your daily target); reducing sugar or using lighter milk preserves more solid food satiety.`,
+      suggestedAlternatives: []
+    });
+  }
+  if (isPregnant && drinksDailyCaffeineMg > 200) {
+    pushUniqueWarning({
+      itemId: 'daily_drinks_caffeine',
+      itemNameEn: 'Daily Caffeine Intake',
+      itemNameAr: 'الكافيين اليومي',
+      slot: 'drinks',
+      code: 'MATERNAL_CAFFEINE_LIMIT_EXCEEDED',
+      severity: 'blocked',
+      reasonCode: 'PREGNANCY_CAFFEINE_CAP',
+      message: `Daily drinks provide ${drinksDailyCaffeineMg} mg caffeine, exceeding the 200 mg/day maternal safety limit during pregnancy.`,
+      suggestedAlternatives: [{ ingredientKey: 'herbal_tea', foodId: 'herbal_tea', nameEn: 'Caffeine-Free Herbal Tea', nameAr: 'أعشاب دافئة بدون كافيين' }]
+    });
+  } else if (isPregnant && drinksDailyCaffeineMg > 150) {
+    pushUniqueWarning({
+      itemId: 'daily_drinks_caffeine',
+      itemNameEn: 'Daily Caffeine Intake',
+      itemNameAr: 'الكافيين اليومي',
+      slot: 'drinks',
+      code: 'MATERNAL_CAFFEINE_ADVISORY',
+      severity: 'warning',
+      reasonCode: 'PREGNANCY_CAFFEINE_NEAR_CAP',
+      message: `Daily drinks provide ${drinksDailyCaffeineMg} mg caffeine, approaching the 200 mg/day maternal safety ceiling.`,
+      suggestedAlternatives: []
+    });
+  } else if (!isPregnant && drinksDailyCaffeineMg > 400) {
+    pushUniqueWarning({
+      itemId: 'daily_drinks_caffeine',
+      itemNameEn: 'Daily Caffeine Intake',
+      itemNameAr: 'الكافيين اليومي',
+      slot: 'drinks',
+      code: 'HIGH_CAFFEINE_INTAKE',
+      severity: 'warning',
+      reasonCode: 'CAFFEINE_OVER_400MG',
+      message: `Daily drinks provide ${drinksDailyCaffeineMg} mg caffeine; staying below 400 mg/day supports sleep quality and iron absorption.`,
+      suggestedAlternatives: []
+    });
+  }
+
+  // Pre-schedule every slot's combos across the week honoring frequency & specificDays
+  const slotSchedules = new Map();
+  for (const [slotKey, choices] of userSlots.entries()) {
+    slotSchedules.set(slotKey, scheduleSlotCombosAcrossWeek(choices, startDate, dayCount, isPregnant));
+  }
+
   for (let dIdx = 0; dIdx < dayCount; dIdx++) {
     const date = addDays(startDate, dIdx);
     const dow = new Date(`${date}T12:00:00Z`).getUTCDay();
@@ -702,6 +863,10 @@ export function buildCustomHybridMealPlan(s, body = {}, { previewOnly = false, n
       const mult = isWorkoutDay ? CLINICAL_CONSTANTS.CARB_CYCLING_WORKOUT_MULTIPLIER : CLINICAL_CONSTANTS.CARB_CYCLING_REST_MULTIPLIER;
       dayTargets.energy = Math.max(safeFloor, Math.round((Number(baseTargets.energy) * mult) / 10) * 10);
     }
+
+    const plannedDrinks = resolvedDrinks.map(rd => buildPlannedDrinkRecord(rd, date));
+    const solidEnergyTarget = Math.max(Math.round(safeFloor * 0.72), Number(dayTargets.energy || 2000) - drinksDailyEnergy);
+    const solidProteinTarget = Math.max(20, Number(dayTargets.protein || 120) - drinksDailyProtein);
 
     const totalShare = activeSlotDefs.reduce((sum, sd) => sum + Number(sd.share || STANDARD_SLOT_SHARES[sd.slot] || 0.25), 0) || 1;
     const meals = [];
@@ -713,13 +878,15 @@ export function buildCustomHybridMealPlan(s, body = {}, { previewOnly = false, n
       const repIdx = slotRepeat.get(slot) || 0;
       slotRepeat.set(slot, repIdx + 1);
       const share = Number(slotDef.share || STANDARD_SLOT_SHARES[slot] || 0.25) / totalShare;
-      const slotKcal = Number(dayTargets.energy || 2000) * share;
-      const slotProt = Number(dayTargets.protein || 120) * share;
+      const slotKcal = solidEnergyTarget * share;
+      const slotProt = solidProteinTarget * share;
+      const scheduledChoices = slotSchedules.get(slot);
       const choices = userSlots.get(slot);
+      const scheduled = scheduledChoices ? scheduledChoices[dIdx] : null;
+      const chosen = repIdx === 0 ? scheduled : (choices && choices.length > 1 ? choices[(dIdx + repIdx) % choices.length] : null);
       const mealId = `cm_${dIdx}_${slotDef.id || slot}_${crypto.randomUUID().slice(0, 8)}`;
 
-      if (choices && choices.length > 0) {
-        const chosen = choices[(dIdx + repIdx) % choices.length];
+      if (chosen) {
         meals.push(solveComboMeal(chosen, slot, slotKcal, slotProt, mealId, prefs.region || 'egypt'));
       } else if (autoFillGaps) {
         const autoMeal = buildAutoFillMealForSlot(slot, slotKcal, slotProt, prefs, s.profile, templates, dIdx + repIdx, mealId);
@@ -733,7 +900,7 @@ export function buildCustomHybridMealPlan(s, body = {}, { previewOnly = false, n
       }
     }
 
-    let summary = sumSnapshots(meals.map(m => m.snapshot));
+    let summary = sumSnapshots([...meals.map(m => m.snapshot), ...plannedDrinks.map(pd => pd.snapshot)]);
     const currentProt = Number(summary?.values?.protein || 0);
     const currentKcal = Number(summary?.values?.energy || 0);
     const targetProt = Number(dayTargets.protein || 110);
@@ -746,7 +913,7 @@ export function buildCustomHybridMealPlan(s, body = {}, { previewOnly = false, n
       const comp = buildProteinComplementMeal(protShortfall, kcalHeadroom, s, `cm_${dIdx}_comp_${crypto.randomUUID().slice(0, 8)}`);
       if (comp) {
         meals.push(comp);
-        summary = sumSnapshots(meals.map(m => m.snapshot));
+        summary = sumSnapshots([...meals.map(m => m.snapshot), ...plannedDrinks.map(pd => pd.snapshot)]);
       }
     }
 
@@ -864,6 +1031,7 @@ export function buildCustomHybridMealPlan(s, body = {}, { previewOnly = false, n
       userModified: true,
       targets: dayTargets,
       meals: meals.map(m => ({ ...m, userModified: true, snapshot: m.snapshot ? { ...m.snapshot, user_modified: true } : m.snapshot })),
+      ...(plannedDrinks.length ? { plannedDrinks } : {}),
       summary
     });
   }
@@ -889,6 +1057,18 @@ export function buildCustomHybridMealPlan(s, body = {}, { previewOnly = false, n
   const hasHardGaps = gaps.some(g => g.severity === 'hard');
   const avgEnergy = Math.round(days.reduce((s0, d) => s0 + Number(d.summary?.values?.energy || 0), 0) / Math.max(1, days.length));
   const avgProtein = Math.round((days.reduce((s0, d) => s0 + Number(d.summary?.values?.protein || 0), 0) / Math.max(1, days.length)) * 10) / 10;
+  const allMealNames = days.flatMap(d => (d.meals || []).map(m => m.snapshot?.name || m.id));
+  const uniqueDishRatio = allMealNames.length ? (new Set(allMealNames).size / Math.min(allMealNames.length, 14)) : 0;
+  const diversityScore = Math.max(15, Math.min(100, Math.round(uniqueDishRatio * 100)));
+  const autoFixHints = [];
+  if (!autoFillGaps && gaps.some(g => g.type === 'MISSING_SLOT' || g.type === 'PROTEIN_BELOW_TARGET' || g.type === 'ENERGY_BELOW_SAFE_FLOOR')) {
+    autoFixHints.push('ENABLE_AUTOFILL_GAPS');
+  }
+  if (gaps.some(g => g.type === 'DAILY_DRINKS_EXCESS_LIQUID_SHARE') || clinicalWarnings.some(w => w.code === 'DAILY_DRINKS_HIGH_LIQUID_SHARE')) {
+    autoFixHints.push('REDUCE_LIQUID_CALORIES');
+  }
+  if (hasBlockedClinical) autoFixHints.push('REPLACE_BLOCKED_ITEM');
+  if (gaps.some(g => g.type === 'PREGNANCY_TUNA_CAP_EXCEEDED')) autoFixHints.push('CAP_TUNA_FREQUENCY');
 
   return {
     previewOnly: Boolean(previewOnly),
@@ -905,14 +1085,185 @@ export function buildCustomHybridMealPlan(s, body = {}, { previewOnly = false, n
       averagePlannedEnergy: avgEnergy,
       averagePlannedProtein: avgProtein
     },
+    drinksSummary: {
+      count: resolvedDrinks.length,
+      reservedEnergy: drinksDailyEnergy,
+      reservedProtein: drinksDailyProtein,
+      reservedCarbs: drinksDailyCarbs,
+      reservedFat: drinksDailyFat,
+      totalCaffeineMg: drinksDailyCaffeineMg,
+      totalVolumeMl: drinksTotalVolumeMl,
+      liquidEnergySharePct: Math.round(liquidEnergyShare * 100)
+    },
+    diversityScore,
+    autoFixHints,
+    ...(body.includeStaples === true ? { quickStaples: getQuickRoutineStaples(s) } : {}),
     clinicalWarnings,
     gaps,
     warnings: dayWarnings,
-    days
+    days,
+    _resolvedDrinksConfigs: resolvedDrinks.map(rd => rd.rawConfig)
   };
 }
 
+function serializeSlotsForPersistence(rawSlots, s) {
+  const out = {};
+  for (const [slotName, combos] of Object.entries(rawSlots || {})) {
+    if (!VALID_SLOTS.has(slotName) || !Array.isArray(combos) || combos.length === 0) continue;
+    out[slotName] = combos.map(combo => ({
+      ...(combo.title ? { title: String(combo.title).trim().slice(0, 100) } : {}),
+      ...(combo.frequency ? { frequency: String(combo.frequency) } : {}),
+      ...(combo.maxDaysPerWeek != null ? { maxDaysPerWeek: Math.max(1, Math.min(7, Math.round(Number(combo.maxDaysPerWeek)))) } : {}),
+      ...(Array.isArray(combo.specificDays) && combo.specificDays.length ? { specificDays: combo.specificDays } : {}),
+      items: (combo.items || []).map(it => {
+        const cleanItem = {
+          ...(it.foodId ? { foodId: String(it.foodId).trim() } : {}),
+          ...(it.ingredientKey ? { ingredientKey: String(it.ingredientKey).trim() } : {}),
+          ...(it.customRecipeId ? { customRecipeId: String(it.customRecipeId).trim() } : {}),
+          ...(it.preferredGrams != null ? { preferredGrams: Number(it.preferredGrams) } : {})
+        };
+        if (it.customRecipeId) {
+          const rec = (s?.customRecipes || []).find(r => r.id === String(it.customRecipeId).trim());
+          if (rec) {
+            const perServingG = Math.max(50, Math.round(Number(rec.totalGrams || 250) / Math.max(1, Number(rec.servings || 1))));
+            const scale100 = 100 / perServingG;
+            const ps = rec.perServing || {};
+            cleanItem.fallbackSnapshot = {
+              nameEn: rec.name,
+              nameAr: rec.name,
+              baseGrams: perServingG,
+              subIngredientKeys: (rec.ingredients || []).map(i => i.key || i.ingredientKey || i.foodId).filter(Boolean),
+              values: {
+                energy: r1(Number(ps.energy || 0) * scale100) ?? 0,
+                protein: r1(Number(ps.protein || 0) * scale100) ?? 0,
+                carbs: r1(Number(ps.carbs || 0) * scale100) ?? 0,
+                fat: r1(Number(ps.fat || 0) * scale100) ?? 0,
+                fiber: ps.fiber == null ? null : r1(Number(ps.fiber) * scale100),
+                saturated: ps.saturated == null ? null : r1(Number(ps.saturated) * scale100),
+                sodium: ps.sodium == null ? null : Math.round(Number(ps.sodium) * scale100),
+                sugars: ps.sugars == null ? null : r1(Number(ps.sugars) * scale100)
+              }
+            };
+          } else if (it.fallbackSnapshot) {
+            cleanItem.fallbackSnapshot = it.fallbackSnapshot;
+          }
+        }
+        return cleanItem;
+      })
+    }));
+  }
+  return out;
+}
+
+/**
+ * Builds an active routine request payload for the user's persisted `routineMealProfile`,
+ * applying Zero-Data-Loss Free-tier limits (1 routine meal + up to 3 daily drinks) on Pro downgrade.
+ */
+export function buildRoutinePayloadForState(s, { isRamadan = null, isPro = s?.entitlements?.tier === 'pro', startDate = null } = {}) {
+  const rp = s?.routineMealProfile;
+  if (!rp || rp.enabled !== true) return null;
+  const effectiveRamadan = isRamadan != null ? Boolean(isRamadan) : isRamadanActiveOnDate(s?.ramadanMode, startDate);
+  const sourceSlots = effectiveRamadan ? (rp.ramadanSlots || {}) : (rp.standardSlots || {});
+  const rawDrinks = Array.isArray(rp.dailyDrinks) ? rp.dailyDrinks : [];
+  let effectiveSlots = structuredClone(sourceSlots);
+  let effectiveDrinks = structuredClone(rawDrinks);
+  let frozenForDowngrade = false;
+  if (!isPro) {
+    // Zero-Data-Loss downgrade: keep first routine meal combo + first 3 daily drinks active; preserve full draft untouched.
+    const limited = {};
+    let kept = 0;
+    for (const [slotName, arr] of Object.entries(effectiveSlots)) {
+      if (!Array.isArray(arr) || !arr.length) continue;
+      if (kept < 1) {
+        limited[slotName] = [arr[0]];
+        kept++;
+        if (arr.length > 1) frozenForDowngrade = true;
+      } else {
+        frozenForDowngrade = true;
+      }
+    }
+    effectiveSlots = limited;
+    if (effectiveDrinks.length > 3) {
+      effectiveDrinks = effectiveDrinks.slice(0, 3);
+      frozenForDowngrade = true;
+    }
+  }
+  const hasAnySlots = Object.values(effectiveSlots).some(a => Array.isArray(a) && a.length > 0);
+  if (!hasAnySlots && effectiveDrinks.length === 0) return null;
+  return {
+    slots: effectiveSlots,
+    dailyDrinks: effectiveDrinks,
+    autoFillGaps: rp.autoFillGaps !== false,
+    ...(startDate ? { startDate } : {}),
+    _frozenForDowngrade: frozenForDowngrade
+  };
+}
+
+/**
+ * Evaluates whether the user's persisted `routineMealProfile` remains compatible under
+ * proposed clinical/diet/ramadan changes without mutating account state.
+ */
+export function evaluateRoutineCompatibility(s, { profile = s?.profile, preferences = s?.preferences, ramadanMode = s?.ramadanMode, now = clockNow() } = {}) {
+  const rp = s?.routineMealProfile;
+  if (!rp) return { hasRoutine: false, enabled: false, compatible: true, conflicts: [], warningsCount: 0 };
+  const isRamadan = Boolean(ramadanMode?.enabled);
+  const testState = { ...s, profile, preferences, ramadanMode };
+  const payload = buildRoutinePayloadForState(testState, { isRamadan, isPro: s?.entitlements?.tier === 'pro' });
+  if (!payload) {
+    return {
+      hasRoutine: true,
+      enabled: Boolean(rp.enabled),
+      compatible: true,
+      modeHasConfiguredMeals: false,
+      conflicts: [],
+      warningsCount: 0
+    };
+  }
+  try {
+    const res = buildCustomHybridMealPlan(testState, payload, { previewOnly: false, now });
+    const blocked = (res.clinicalWarnings || []).filter(w => w.severity === 'blocked').map(w => ({
+      code: w.code,
+      slot: w.slot || null,
+      itemNameEn: w.itemNameEn,
+      itemNameAr: w.itemNameAr,
+      message: w.message
+    }));
+    const hardGaps = (res.gaps || []).filter(g => g.severity === 'hard').map(g => ({
+      code: g.type,
+      slot: g.slot || null,
+      message: g.message
+    }));
+    const conflicts = [...blocked, ...hardGaps];
+    return {
+      hasRoutine: true,
+      enabled: Boolean(rp.enabled),
+      compatible: conflicts.length === 0,
+      modeHasConfiguredMeals: true,
+      frozenForDowngrade: Boolean(payload._frozenForDowngrade),
+      conflicts,
+      warningsCount: (res.clinicalWarnings || []).filter(w => w.severity === 'warning').length
+    };
+  } catch (err) {
+    return {
+      hasRoutine: true,
+      enabled: Boolean(rp.enabled),
+      compatible: false,
+      modeHasConfiguredMeals: true,
+      conflicts: [{ code: err?.code || 'ROUTINE_INCOMPATIBLE', message: err?.message || 'Saved routine conflicts with updated settings.' }],
+      warningsCount: 0
+    };
+  }
+}
+
+export { getQuickRoutineStaples };
+
 export function applyCommitCustomMealPlan(s, p = {}, now = clockNow()) {
+  if (p?.disableRoutine === true) {
+    if (s.routineMealProfile) {
+      s.routineMealProfile = { ...s.routineMealProfile, enabled: false, updatedAt: isoNow() };
+    }
+    return activePlan(s);
+  }
   const result = buildCustomHybridMealPlan(s, p, { previewOnly: false, now });
   if (result.hasBlockedClinical) {
     const blocked = result.clinicalWarnings.filter(w => w.severity === 'blocked');
@@ -949,6 +1300,21 @@ export function applyCommitCustomMealPlan(s, p = {}, now = clockNow()) {
       days[0] = structuredClone(prevToday);
     }
   }
+
+  // Persist durable routineMealProfile separating standardSlots and ramadanSlots
+  const isRamadan = isRamadanActiveOnDate(s.ramadanMode, result.startDate);
+  const persistedSlots = serializeSlotsForPersistence(p?.slots || {}, s);
+  const prevRoutine = s.routineMealProfile || { version: 1, standardSlots: {}, ramadanSlots: {}, dailyDrinks: [] };
+  s.routineMealProfile = {
+    version: 1,
+    enabled: p?.saveRoutine !== false,
+    autoFillGaps: result.autoFillGaps,
+    standardSlots: isRamadan ? (prevRoutine.standardSlots || {}) : persistedSlots,
+    ramadanSlots: isRamadan ? persistedSlots : (prevRoutine.ramadanSlots || {}),
+    dailyDrinks: Array.isArray(result._resolvedDrinksConfigs) ? result._resolvedDrinksConfigs : [],
+    pausedConflicts: [],
+    updatedAt: isoNow()
+  };
 
   const next = {
     id: `plan-${crypto.randomUUID()}`,

@@ -4,6 +4,7 @@ import { localDate, dateOffset, validDate, localTimeParts } from '../coaching-sh
 import { computeStreakAndEngagement, computeChallengeDayScore } from './progress-analytics.mjs';
 import { computeWorkoutPrs } from './workouts-insights.mjs';
 import { dailyWaterTarget } from './coaching.mjs';
+import { computeEffectiveHydrationForDate } from './hydration-credit.mjs';
 import { activePlan } from './food.mjs';
 
 const TIER_ORDER = ['none', 'bronze', 'silver', 'gold', 'platinum'];
@@ -243,27 +244,34 @@ function computeRawBadgeProgress(s, socialMetrics, now = clockNow()) {
     const [h, m] = String(s.ramadanMode?.iftarTime || '18:05').split(':').map(Number);
     return (Number.isFinite(h) ? h : 18) * 60 + (Number.isFinite(m) ? m : 5);
   })();
-  for (const w of s.waterLogs || []) {
-    if (!validDate(w.date) || !(Number(w.cups || 0) > 0)) continue;
-    const wt = dailyWaterTarget(s, w.date);
-    const targetCups = w.targetCups || wt.targetCups;
-    if (Number(w.cups) >= Math.ceil(targetCups * 0.8)) {
-      waterAdherentDates.push(w.date);
-      const wk = weekKeyOf(w.date);
+  const waterByDate = new Map((s.waterLogs || []).filter(w => validDate(w?.date)).map(w => [w.date, w]));
+  const hydrationDates = new Set([
+    ...waterByDate.keys(),
+    ...(s.foodEntries || []).filter(e => validDate(e?.date)).map(e => e.date)
+  ]);
+  for (const hDate of hydrationDates) {
+    const w = waterByDate.get(hDate) || null;
+    const wt = dailyWaterTarget(s, hDate);
+    const eff = computeEffectiveHydrationForDate(s, hDate, wt);
+    if (!(eff.effectiveHydrationMl > 0)) continue;
+    const targetMl = w?.targetCups ? Math.round(Number(w.targetCups) * 250) : eff.targetMl;
+    if (eff.effectiveHydrationMl >= Math.ceil(targetMl * 0.8)) {
+      waterAdherentDates.push(hDate);
+      const wk = weekKeyOf(hDate);
       waterWeeks.set(wk, (waterWeeks.get(wk) || 0) + 1);
     }
-    if (wt.isWorkoutDay && Number(w.cups) >= targetCups) {
+    if (wt.isWorkoutDay && eff.effectiveHydrationMl >= targetMl) {
       workoutHydrationDays++;
     }
-    const loggedTs = w.firstLoggedAt || w.at;
+    const loggedTs = w?.firstLoggedAt || w?.at || null;
     if (loggedTs && Number.isFinite(Date.parse(loggedTs))) {
       const tp = localTimeParts(Date.parse(loggedTs), tz);
       const [hh, mm] = tp.time.slice(0, 5).split(':').map(Number);
       const mins = hh * 60 + mm;
       const inRamadan = Boolean(
         s.ramadanMode?.enabled &&
-        !(s.ramadanMode.startDate && w.date < s.ramadanMode.startDate) &&
-        !(s.ramadanMode.endDate && w.date > s.ramadanMode.endDate)
+        !(s.ramadanMode.startDate && hDate < s.ramadanMode.startDate) &&
+        !(s.ramadanMode.endDate && hDate > s.ramadanMode.endDate)
       );
       if (inRamadan) {
         if (mins >= ramadanIftarMins && mins <= ramadanIftarMins + 60) morningHydrationDays++;

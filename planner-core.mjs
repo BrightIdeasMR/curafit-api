@@ -2506,7 +2506,7 @@ export function combineSnapshots(name, snapshots) {
   };
 }
 export function groceryList(plan, mode = "whole", diary = [], todayDate = null) {
-  const done = new Set(diary.map((e) => e.mealId || e.plan_meal_id).filter(Boolean)),
+  const done = new Set(diary.map((e) => e.mealId || e.plan_meal_id || e.plannedDrinkId).filter(Boolean)),
     map = new Map();
   let days = plan.days || [];
   if (mode === "3") {
@@ -2518,10 +2518,10 @@ export function groceryList(plan, mode = "whole", diary = [], todayDate = null) 
     }
   }
   for (const day of days)
-    for (const m of day.meals) {
+    for (const m of [...(day.meals || []), ...(day.plannedDrinks || [])]) {
       if (mode === "remaining" && (done.has(m.id) || (todayDate && day.date < todayDate))) continue;
       if (mode === "3" && done.has(m.id)) continue;
-      for (const i of m.snapshot.ingredients || []) {
+      for (const i of m.snapshot?.ingredients || []) {
         const key =
           (i.key || i.food_id) +
           "|" +

@@ -19,7 +19,7 @@ import {saveCustomRecipe,deleteCustomRecipe,logCardioSession,deleteCardioSession
 import {applyDiningOutLog,applyPostFeastRebalance} from './dining-out.mjs';
 import {applyOpenWorkoutSession} from './workouts-adaptive-sessions.mjs';
 import {applySaveCustomWorkoutPlan} from './custom-workout-builder.mjs';
-import {applyCommitCustomMealPlan} from './custom-meal-builder.mjs';
+import {applyCommitCustomMealPlan,buildCustomHybridMealPlan,buildRoutinePayloadForState,evaluateRoutineCompatibility} from './custom-meal-builder.mjs';
 import {canonicalGroceryKey,groceryAliasKeysFor} from '../grocery-consolidation.mjs';
 import {apiError} from '../coaching-error.mjs';
 
@@ -737,6 +737,9 @@ export function generate(s,d,seed=crypto.randomUUID()){
  if(s.profile){
   s.history.push({at:isoNow(),kind:'profile',profile:s.profile,planId:s.active_plan_id,workoutPlanId:s.workoutPlan?.id});
   if(d.overwriteExisting===true){
+   if(s.routineMealProfile){
+    s.routineMealProfile={...s.routineMealProfile,enabled:false,updatedAt:isoNow()};
+   }
    if(Array.isArray(s.foodEntries)){
     const touchedDates=new Set();
     s.foodEntries=s.foodEntries.filter(e=>{
@@ -844,7 +847,17 @@ export function review(s){
  const ready=accountRecovery(s,clockNow(),tz),plan=activePlan(s),proposals=[];
  if(workoutSafetyIssues(s).length){discardPending(s);s.lastReview={at:isoNow(),reviewScope:'system_generated_guidance',reasonCode:'WORKOUT_SAFETY_EXCLUSION_HOLD',recovery:ready.status==='stop'?'stop':'hold',nutrition:{action:'hold',reasonCode:'WORKOUT_SAFETY_EXCLUSION_HOLD',reason:'Your current workout plan contains movements excluded for your declared injuries; swap them or regenerate your plan.'},message:ready.status==='stop'?ready.reasons.join(' '):'Your current workout plan contains movements excluded for your declared injuries; swap them or regenerate your plan before progressing.'};return s;}
  if(plan){
-  try{for(const d of plan.days.filter(d=>d.date>=currDate))assertDietDay(d.meals.map(m=>m.snapshot),s.preferences?.diet||'balanced',d.targets||plan.targets,s.profile);}
+  try{
+   for(const d of plan.days.filter(d=>d.date>=currDate)){
+    if(plan.source==='user_hybrid_builder'){
+     const dayKcal=Number(d.summary?.values?.energy??0);
+     const safeMin=minSafeEnergyFloor(s.profile);
+     if(dayKcal>0&&dayKcal<safeMin-25)throw new Error(`Hybrid plan day ${d.date} falls below safe minimum energy (${safeMin} kcal).`);
+    }else{
+     assertDietDay(d.meals.map(m=>m.snapshot),s.preferences?.diet||'balanced',d.targets||plan.targets,s.profile);
+    }
+   }
+  }
   catch(e){discardPending(s);s.lastReview={at:isoNow(),reviewScope:'system_generated_guidance',reasonCode:'PLAN_CONSTRAINTS_VERIFICATION_FAILED',recovery:ready.status,nutrition:{action:'hold',reasonCode:'PLAN_CONSTRAINTS_VERIFICATION_FAILED',reason:'Your existing nutrition plan no longer satisfies current dietary constraints; regenerate your plan.'},message:e.message};return s;}
  }
  let nutrition={action:'hold',reasonCode:plan?'RECOVERY_NOT_READY_FOR_CALORIE_CHANGE':'WORKOUTS_ONLY_TRACK',reviewScope:'system_generated_guidance',reason:plan?'Calorie adjustments are paused until sleep and recovery readiness stabilize.':'Your account is currently on the workouts-only track with no active nutrition plan.'};
@@ -1078,15 +1091,87 @@ function validateEnergyChange(s,energy,delta=0){
   }
  }
 }
+function generateWeeklyPlanWithRoutine(s,planProfile,prefs,startDate,seed,acceptedEnergy=null,{calibrationEvents=null,skipRoutine=false}={}){
+ const enrichedProfile=profileWithRecentBodyFat(s,planProfile,startDate);
+ if(!skipRoutine&&s.routineMealProfile?.enabled){
+  const tempState={
+   ...s,
+   profile:enrichedProfile,
+   preferences:prefs,
+   ...(acceptedEnergy!=null?{nutritionAdjustment:{energy:acceptedEnergy}}:{})
+  };
+  const routinePayload=buildRoutinePayloadForState(tempState,{
+   isRamadan:Boolean(s.ramadanMode?.enabled),
+   isPro:s.entitlements?.tier==='pro',
+   startDate
+  });
+  if(routinePayload){
+   try{
+    const res=buildCustomHybridMealPlan(tempState,routinePayload,{previewOnly:false,now:clockNow()});
+    if(res.canCommit){
+     if(s.routineMealProfile)s.routineMealProfile={...s.routineMealProfile,pausedConflicts:[]};
+     return {
+      id:`plan-${seed}`,
+      start_date:res.days[0]?.date||startDate,
+      end_date:res.days.at(-1)?.date||res.endDate,
+      source:'user_hybrid_builder',
+      autoFillGaps:res.autoFillGaps,
+      profile:structuredClone(enrichedProfile),
+      preferences:structuredClone(prefs||{}),
+      targets:structuredClone(res.targets),
+      days:res.days,
+      warnings:res.warnings,
+      clinicalWarnings:res.clinicalWarnings,
+      engine_version:'weekly-planner-0.11.0',
+      data_version:library.data_version
+     };
+    }
+    const conflicts=[
+     ...(res.clinicalWarnings||[]).filter(w=>w.severity==='blocked').map(w=>({code:w.code,slot:w.slot||null,message:w.message})),
+     ...(res.gaps||[]).filter(g=>g.severity==='hard').map(g=>({code:g.type,slot:g.slot||null,message:g.message}))
+    ];
+    if(s.routineMealProfile){
+     s.routineMealProfile={...s.routineMealProfile,enabled:false,pausedConflicts:conflicts,updatedAt:isoNow()};
+    }
+    if(Array.isArray(calibrationEvents)){
+     calibrationEvents.push({code:'ROUTINE_PAUSED_DUE_TO_CONFLICT',domain:'nutrition',message:'Your saved meal routine was paused because one or more dishes conflict with your updated settings; your draft is preserved for editing.'});
+    }
+   }catch(err){
+    if(s.routineMealProfile){
+     s.routineMealProfile={...s.routineMealProfile,enabled:false,pausedConflicts:[{code:err?.code||'ROUTINE_INCOMPATIBLE',message:err?.message||'Saved routine conflicts with updated settings.'}],updatedAt:isoNow()};
+    }
+    if(Array.isArray(calibrationEvents)){
+     calibrationEvents.push({code:'ROUTINE_PAUSED_DUE_TO_CONFLICT',domain:'nutrition',message:'Your saved meal routine was paused because one or more dishes conflict with your updated settings; your draft is preserved for editing.'});
+    }
+   }
+  }
+ }
+ return makeWeek(enrichedProfile,prefs,library,startDate,seed,acceptedEnergy);
+}
 function adjustCalories(s,a){
  const currDate=userToday(s);
  if(s.profile?.birthDate)s.profile=effectiveProfileWithLiveAge(s.profile,currDate);
  const previous=activePlan(s),energy=Number(previous.targets.energy)+a.delta;
  validateEnergyChange(s,energy,a.delta);
- const effective=dateOffset(currDate,1),plan=structuredClone(previous);
- plan.id='plan-'+crypto.randomUUID();plan.programId=previous.programId||previous.id;plan.parent_id=previous.id;plan.created_at=isoNow();plan.effective_from=effective;plan.changeReason=a.reason;
+ const effective=dateOffset(currDate,1);
  if(s.foodEntries.some(e=>e.date>=effective))throw apiError('FUTURE_FOOD_ENTRIES_CONFLICT','Food logs already exist on or after the effective adjustment date.',{status:400});
- retargetPlan(plan,energy,s.preferences,effective,s.profile);
+ let plan;
+ if(previous.source==='user_hybrid_builder'&&s.routineMealProfile?.enabled){
+  const reSolved=generateWeeklyPlanWithRoutine(s,{...s.profile,weight:resolveEffectiveWeightKg(s)},s.preferences,previous.start_date||currDate,crypto.randomUUID(),energy);
+  plan=structuredClone(reSolved);
+  plan.id='plan-'+crypto.randomUUID();plan.programId=previous.programId||previous.id;plan.parent_id=previous.id;plan.created_at=isoNow();plan.effective_from=effective;plan.changeReason=a.reason;
+  plan.days=plan.days.map(d=>{
+   if(d.date<effective){
+    const prevDay=(previous.days||[]).find(pd=>pd.date===d.date);
+    if(prevDay)return structuredClone(prevDay);
+   }
+   return d;
+  });
+ }else{
+  plan=structuredClone(previous);
+  plan.id='plan-'+crypto.randomUUID();plan.programId=previous.programId||previous.id;plan.parent_id=previous.id;plan.created_at=isoNow();plan.effective_from=effective;plan.changeReason=a.reason;
+  retargetPlan(plan,energy,s.preferences,effective,s.profile);
+ }
  const calMeta=buildCalibrationMetadata({
   calibrationReasons:[a.reasonCode||'CALORIE_ADAPTATION_APPLIED',...(plan.targets?.noteCodes||[]),...buildHydrationCalibrationReasons(dailyWaterTarget(s,currDate),s.preferences?.diet||'balanced')],
   adjustedCalories:plan.targets.energy,
@@ -1112,7 +1197,7 @@ export function command(input,action,p){
  const tz=userTz(s),currDate=userToday(s);
  if(settingsActions.has(action)){const result=applySettingsCommand(s,action,p);if(['steps','activity'].includes(action))syncWaterLogTargetForDate(result,p?.date||currDate);result.lastReview=null;if(['steps','activity'].includes(action)&&p?.preservePending!==true)discardPending(result);return result;}
  if(action!=='review')s.lastReview=null;
- if(!['review','adaptation','timezone','notification_preferences','voice_coaching_preferences','workout_ui_mode','profile_update','food_favorite','grocery_toggle','grocery_batch_toggle','fasting_log','ramadan_mode','seasonal_flex','cycle_gentle_session','body_measurement','streak_freeze','post_feast_rebalance','open_workout_session','save_custom_workout_plan','commit_custom_meal_plan'].includes(action))discardPending(s);
+ if(!['review','adaptation','timezone','notification_preferences','voice_coaching_preferences','workout_ui_mode','profile_update','profile_clinical_update','food_favorite','grocery_toggle','grocery_batch_toggle','fasting_log','ramadan_mode','seasonal_flex','cycle_gentle_session','body_measurement','streak_freeze','post_feast_rebalance','open_workout_session','save_custom_workout_plan','commit_custom_meal_plan'].includes(action))discardPending(s);
  if(action==='confirm_schedule'){
   if(!needsScheduleConfirmation(s))throw apiError('SCHEDULE_ALREADY_CONFIRMED','Workout schedule weekday convention has already been confirmed.',{status:400});
   const map=plainRecord(p.dayMap,'dayMap'),before=s.workoutPlan;
@@ -1149,7 +1234,7 @@ export function command(input,action,p){
   if((s.foodEntries||[]).some(e=>e.date>=effectiveFrom)){
    throw apiError('FUTURE_FOOD_ENTRIES_CONFLICT','Food logs already exist on or after the renewal effective date.',{status:400});
   }
-  const next=makeWeek(profileWithRecentBodyFat(s,renewProfile,start),s.preferences,library,start,crypto.randomUUID(),s.nutritionAdjustment?.energy??null);
+  const next=generateWeeklyPlanWithRoutine(s,renewProfile,s.preferences,start,crypto.randomUUID(),s.nutritionAdjustment?.energy??null);
   if(earlyRenew){
    const todayPlanDay=current.days.find(d=>d.date===currDate);
    if(todayPlanDay)next.days[0]=structuredClone(todayPlanDay);
@@ -1423,7 +1508,7 @@ export function command(input,action,p){
    applyVoiceCoachingUpdate(s,{voiceCoachingEnabled:p.voiceCoachingEnabled,voiceCoachingDialect:p.voiceCoachingDialect});
   }
  }else if(action==='profile_clinical_update'){
-  // 3-tier ripple update (X-18, X-20): validates safety gates, updates profile/prefs/track, forks plans safely, emits calibrationEvents & propagationSummary
+  // 3-tier ripple update (X-18, X-20, BRI-74, BRI-72): validates safety gates, updates profile/prefs/track/weight/externalDays, forks plans safely (preserving routine if compatible), emits calibrationEvents & propagationSummary
   const liveCurr=effectiveProfileWithLiveAge(s.profile,currDate);
   const nextProfile={...liveCurr};
   const nextPrefs={...(s.preferences||{diet:'balanced',region:liveCurr.region||'egypt',budget:'medium',meals:4,excludedGroups:[],proteins:['legumes','eggs','dairy','chicken','fish','meat','nuts'],excludedKeys:[],excludedFoodIds:[]})};
@@ -1431,8 +1516,11 @@ export function command(input,action,p){
   let nextTrack=s.onboarding?.serviceTrack||'nutrition_and_workouts';
   const changedFields=[];
   const calibrationEvents=[];
+  const pushCalEvent=(eventCode,domain,message)=>calibrationEvents.push({code:eventCode,domain,message});
   let needsNutritionRefresh=false;
   let needsWorkoutRefresh=false;
+  let energyTargetsChanged=false;
+  let updatedWeightKg=null;
   if(p.name!==undefined){
    const cn=String(p.name||'').trim();
    if(cn.length<2||cn.length>50||!/\p{L}/u.test(cn)||!/^[\p{L}\p{N}\s'-]+$/u.test(cn))throw apiError('INVALID_PROFILE_NAME','Profile name must be 2 to 50 valid characters.',{status:400});
@@ -1451,25 +1539,42 @@ export function command(input,action,p){
    const r=resolveRegionInput(p,nextPrefs.region||nextProfile.region||'egypt',{allowAny:false});
    nextProfile.region=r;nextProfile.region_id=r;nextPrefs.region=r;nextPrefs.region_id=r;changedFields.push('region');needsNutritionRefresh=true;
   }
+  if(p.weightKg!==undefined&&p.weightKg!==null&&p.weightKg!==''){
+   updatedWeightKg=number(p.weightKg,35,250,'weightKg');
+   nextProfile.weight=updatedWeightKg;
+   changedFields.push('weightKg');needsNutritionRefresh=true;energyTargetsChanged=true;
+  }
+  if(p.externalTrainingDays!==undefined){
+   if(!Array.isArray(p.externalTrainingDays)||p.externalTrainingDays.length>7)throw apiError('INVALID_EXTERNAL_TRAINING_DAYS','externalTrainingDays must be an array of up to 7 weekday integers (0..6).',{status:400});
+   const cleanExt=[...new Set(p.externalTrainingDays.map(v=>integer(v,0,6,'externalTrainingDays')))].sort((a,b)=>a-b);
+   nextProfile.externalTrainingDays=cleanExt;
+   if(nextTrack==='nutrition_only'){nextProfile.trainingDays=cleanExt.length;nextProfile.workoutDays=cleanExt;}
+   changedFields.push('externalTrainingDays');needsNutritionRefresh=true;energyTargetsChanged=true;
+  }
   if(p.goal!==undefined){
    if(!['lose','maintain','gain','muscle_gain'].includes(p.goal))throw apiError('INVALID_GOAL','goal must be one of lose, maintain, gain, or muscle_gain.',{status:400});
-   nextProfile.goal=p.goal;changedFields.push('goal');needsNutritionRefresh=true;
+   nextProfile.goal=p.goal;changedFields.push('goal');needsNutritionRefresh=true;energyTargetsChanged=true;
   }
   if(p.targetWeight!==undefined){
    nextProfile.targetWeight=(nextProfile.goal==='maintain'||p.targetWeight===null||p.targetWeight==='')?null:number(p.targetWeight,35,250,'targetWeight');
-   changedFields.push('targetWeight');needsNutritionRefresh=true;
+   changedFields.push('targetWeight');needsNutritionRefresh=true;energyTargetsChanged=true;
   }
-  if(p.goalPace!==undefined){nextProfile.goalPace=String(p.goalPace);changedFields.push('goalPace');needsNutritionRefresh=true;}
-  if(p.activity!==undefined){nextProfile.activity=String(p.activity);changedFields.push('activity');needsNutritionRefresh=true;}
+  if(p.goalPace!==undefined){nextProfile.goalPace=String(p.goalPace);changedFields.push('goalPace');needsNutritionRefresh=true;energyTargetsChanged=true;}
+  if(p.activity!==undefined){nextProfile.activity=String(p.activity);changedFields.push('activity');needsNutritionRefresh=true;energyTargetsChanged=true;}
   if(p.budget!==undefined){nextPrefs.budget=String(p.budget);changedFields.push('budget');needsNutritionRefresh=true;}
   if(p.mealsCount!==undefined){nextPrefs.meals=integer(p.mealsCount,2,5,'mealsCount');changedFields.push('mealsCount');needsNutritionRefresh=true;}
+  if(p.eatingStart!==undefined&&p.eatingStart!==null&&String(p.eatingStart).trim()!==''){
+   const es=String(p.eatingStart).trim();
+   if(!HHMM_RE.test(es))throw apiError('VALIDATION_ERROR','eatingStart must be a valid HH:mm 24-hour time.',{status:400});
+   nextPrefs.eatingStart=es;changedFields.push('eatingStart');needsNutritionRefresh=true;
+  }
   if(p.carbCycling!==undefined){nextProfile.carbCycling=boolean(p.carbCycling,'carbCycling');nextPrefs.carbCycling=nextProfile.carbCycling;changedFields.push('carbCycling');needsNutritionRefresh=true;}
   if(p.batchPrepMode!==undefined){nextProfile.batchPrepMode=boolean(p.batchPrepMode,'batchPrepMode');nextPrefs.batchPrepMode=nextProfile.batchPrepMode;changedFields.push('batchPrepMode');needsNutritionRefresh=true;}
   if(p.diseases!==undefined||p.conditions!==undefined){
    const dList=clean(p.diseases??p.conditions);
    assertNoConflictingConditions(dList);
    if(dList.some(x=>!SUPPORTED_WELLNESS_CONDITIONS.has(x)))throw apiError('CLINICAL_REVIEW_REQUIRED','Declared clinical conditions require direct specialist review.',{status:400});
-   nextProfile.diseases=dList;changedFields.push('diseases');needsNutritionRefresh=true;needsWorkoutRefresh=true;
+   nextProfile.diseases=dList;changedFields.push('diseases');needsNutritionRefresh=true;needsWorkoutRefresh=true;energyTargetsChanged=true;
   }
   if(p.maternalStatus!==undefined){
    const ms=String(p.maternalStatus||'none');
@@ -1478,9 +1583,9 @@ export function command(input,action,p){
    nextProfile.maternalStatus=ms;
    if(isPregnantStatus(ms)&&nextProfile.goal==='lose'){
     nextProfile.goal='maintain';nextProfile.targetWeight=null;
-    calibrationEvents.push({code:'MATERNAL_GOAL_AUTO_MAINTAIN',domain:'clinical',message:'Goal switched from lose to maintain for pregnancy safety.'});
+    pushCalEvent('MATERNAL_GOAL_AUTO_MAINTAIN','clinical','Goal switched from lose to maintain for pregnancy safety.');
    }
-   changedFields.push('maternalStatus');needsNutritionRefresh=true;needsWorkoutRefresh=true;
+   changedFields.push('maternalStatus');needsNutritionRefresh=true;needsWorkoutRefresh=true;energyTargetsChanged=true;
   }
   if(p.injuries!==undefined){
    const rawInj=clean(p.injuries);
@@ -1497,12 +1602,14 @@ export function command(input,action,p){
     throw apiError('HEALTH_CONFIRMATION_REQUIRED','Confirm health readiness clearance (healthConfirmed: true or parqRedFlag: false) when enabling workouts.',{status:400});
    }
    if(p.healthConfirmed===true)nextWpPrefs.healthConfirmed=true;
-   nextTrack=p.serviceTrack;changedFields.push('serviceTrack');needsNutritionRefresh=true;needsWorkoutRefresh=true;
+   nextTrack=p.serviceTrack;
+   nextProfile.allowZeroExternalTraining=nextTrack==='nutrition_only';
+   changedFields.push('serviceTrack');needsNutritionRefresh=true;needsWorkoutRefresh=true;energyTargetsChanged=true;
   }
   if(p.workoutLocation!==undefined){nextWpPrefs.workoutLocation=String(p.workoutLocation);changedFields.push('workoutLocation');needsWorkoutRefresh=true;}
   if(p.homeEquipment!==undefined){nextWpPrefs.homeEquipment=normalizeHomeEquipment(stringList(p.homeEquipment,'homeEquipment',20));changedFields.push('homeEquipment');needsWorkoutRefresh=true;}
   if(p.sessionDuration!==undefined){nextWpPrefs.sessionDuration=integer(p.sessionDuration,20,120,'sessionDuration');changedFields.push('sessionDuration');needsWorkoutRefresh=true;}
-  if(p.dietType!==undefined||p.allergies!==undefined||p.excludedGroups!==undefined){
+  if(p.dietType!==undefined||p.allergies!==undefined||p.excludedGroups!==undefined||p.ifPreset!==undefined||p.eatingStart!==undefined){
    const rebuilt=buildNutritionPrefs({
     dietType:p.dietType??nextPrefs.diet,
     allergies:p.allergies??nextPrefs.allergies??[],
@@ -1515,10 +1622,30 @@ export function command(input,action,p){
     ifPreset:p.ifPreset??nextPrefs.ifPreset
    },nextProfile.diseases||[],nextPrefs.region||nextProfile.region||'egypt',nextProfile.unitSystem||'metric');
    Object.assign(nextPrefs,rebuilt);
-   changedFields.push('dietAndExclusions');needsNutritionRefresh=true;
+   changedFields.push('dietAndExclusions');needsNutritionRefresh=true;energyTargetsChanged=true;
   }
-  const effectiveWeight=resolveEffectiveWeightKg(s);
+  const effectiveWeight=updatedWeightKg??resolveEffectiveWeightKg(s);
   nextProfile.weight=effectiveWeight;
+  const liveBmi=nextProfile.height?effectiveWeight/((Number(nextProfile.height)/100)**2):24;
+  if(liveBmi<18.5&&nextProfile.goal==='lose'){
+   if(p.goal!==undefined){
+    throw apiError('WEIGHT_LOSS_UNDERWEIGHT_UNSAFE','Weight loss plans are not suitable when current BMI is below 18.5.',{status:422});
+   }
+   nextProfile.goal='maintain';nextProfile.targetWeight=null;
+   pushCalEvent('UNDERWEIGHT_GOAL_AUTO_MAINTAIN','clinical','Goal switched from lose to maintain because live BMI is below 18.5.');
+  }
+  if(nextProfile.targetWeight!=null){
+   if(nextProfile.goal==='lose'&&nextProfile.targetWeight>=effectiveWeight){
+    throw apiError('INVALID_TARGET_WEIGHT','targetWeight for fat loss must be lower than your current weight.',{status:400});
+   }
+   if((nextProfile.goal==='gain'&&nextProfile.targetWeight<=effectiveWeight)||(nextProfile.goal==='muscle_gain'&&nextProfile.targetWeight<effectiveWeight)){
+    throw apiError('INVALID_TARGET_WEIGHT','targetWeight for weight gain must be greater than your current weight.',{status:400});
+   }
+  }
+  if(updatedWeightKg!=null){
+   s.weights=(s.weights||[]).filter(x=>x.date!==currDate);
+   s.weights.push({date:currDate,kg:updatedWeightKg,source:'profile_settings',at:isoNow()});
+  }
   const gate=evaluateClinicalSafetyGate({
    age:nextProfile.age,sex:nextProfile.sex,weight:effectiveWeight,height:nextProfile.height,goal:nextProfile.goal,
    serviceTrack:nextTrack,diseases:nextProfile.diseases||[],injuries:canonicalInjuries(nextWpPrefs.injuries||[]),
@@ -1528,7 +1655,6 @@ export function command(input,action,p){
   if(gate.reasons.length){
    throw apiError(gate.reasons[0].code||'CLINICAL_REVIEW_REQUIRED',gate.reasons[0].message,{status:422,details:{reasons:gate.reasons}});
   }
-  const pushCalEvent=(eventCode,domain,message)=>calibrationEvents.push({code:eventCode,domain,message});
   if(nextTrack!=='workouts_only'&&isDietUnsafeForProfile(nextPrefs.diet,nextProfile)){
    if(p.dietType!==undefined){
     throw apiError('MEDICAL_DIET_CONFLICT','The selected diet pattern is contraindicated for your updated clinical profile.',{status:400,params:{dietType:nextPrefs.diet}});
@@ -1571,13 +1697,16 @@ export function command(input,action,p){
     workoutRegenerated=true;
    }
   }
+  if(p.routineAction==='pause_routine'&&s.routineMealProfile){
+   s.routineMealProfile={...s.routineMealProfile,enabled:false,updatedAt:isoNow()};
+  }
   s.profile=nextProfile;s.preferences=nextPrefs;
   s.onboarding={...(s.onboarding||{}),serviceTrack:nextTrack,workoutPrefs:nextWpPrefs};
   if(needsNutritionRefresh&&nextTrack!=='workouts_only'){
    const prevPlan=activePlan(s);
    const hasLogsToday=(s.foodEntries||[]).some(e=>e.date===currDate);
    const startDate=hasLogsToday?dateOffset(currDate,1):currDate;
-   const forked=makeWeek(profileWithRecentBodyFat(s,nextProfile,startDate),nextPrefs,library,startDate,crypto.randomUUID(),null);
+   const forked=generateWeeklyPlanWithRoutine(s,nextProfile,nextPrefs,startDate,crypto.randomUUID(),null,{calibrationEvents,skipRoutine:p.routineAction==='pause_routine'});
    if(hasLogsToday&&prevPlan){
     const prevToday=prevPlan.days.find(d=>d.date===currDate);
     if(prevToday){forked.days.pop();forked.days.unshift(structuredClone(prevToday));}
@@ -1595,7 +1724,12 @@ export function command(input,action,p){
   s.lastCalibrationEvents=calibrationEvents;
   s.lastPropagationSummary=propSummary;
   s.history.push({kind:'profile_clinical_update',at:propSummary.at,changedFields,calibrationEvents,propagationSummary:propSummary});
-  discardPending(s);
+  // Selective adaptation superseding (preserve unaffected pending proposals on budget/region-only edits)
+  for(const a of s.adaptations||[]){
+   if(a.status!=='pending')continue;
+   if(energyTargetsChanged&&['calories','maintenance'].includes(a.kind)){a.status='superseded';a.supersededAt=isoNow();}
+   if(needsWorkoutRefresh&&['weekly_volume','recovery','schedule'].includes(a.kind)){a.status='superseded';a.supersededAt=isoNow();}
+  }
  }else if(action==='dining_out_log'){
   applyDiningOutLog(s,p);
  }else if(action==='post_feast_rebalance'){
@@ -1643,7 +1777,7 @@ export function command(input,action,p){
    if(gate.reasons.length){
     throw apiError(gate.reasons[0].code||'CLINICAL_REVIEW_REQUIRED',gate.reasons[0].message,{status:422});
    }
-   const next=makeWeek(profileWithRecentBodyFat(s,cbProfile,currDate),s.preferences,library,currDate,crypto.randomUUID(),null);
+   const next=generateWeeklyPlanWithRoutine(s,cbProfile,s.preferences,currDate,crypto.randomUUID(),null);
    next.created_at=isoNow();next.parent_id=current.id;next.effective_from=currDate;next.changeReason='Comeback plan renewal with updated profile weight';
    migratePlanGroceryChecks(s,current.id,next.id,next.created_at);
    const cbWater=dailyWaterTarget(s,currDate);
@@ -1837,6 +1971,7 @@ export function command(input,action,p){
   const diseases=new Set(s.profile.diseases||[]);
   const highRisk=isPregnantStatus(s.profile.maternalStatus)||s.profile.maternalStatus==='breastfeeding'||diseases.has('diabetes')||diseases.has('diabetes_t1')||diseases.has('diabetes_t2')||diseases.has('kidney');
   if(enabled&&highRisk&&p.medicalClearanceAcknowledged!==true)throw apiError('RAMADAN_MEDICAL_CLEARANCE_REQUIRED','Confirm medical clearance before enabling Ramadan fasting mode with declared high-risk conditions.',{status:400});
+  const prevRamadanEnabled=Boolean(s.ramadanMode?.enabled);
   const startDate=enabled?(p.startDate&&validDate(p.startDate)?p.startDate:(s.ramadanMode?.enabled&&s.ramadanMode?.startDate?s.ramadanMode.startDate:currDate)):null;
   s.ramadanMode={enabled,iftarTime,suhoorCutoffTime,workoutTiming,medicalClearanceAcknowledged:p.medicalClearanceAcknowledged===true,startDate,endDate};
   if(enabled){
@@ -1859,6 +1994,36 @@ export function command(input,action,p){
     windowStart:startStr,
     windowEnd:endStr
    };
+  }
+  // Automatically rebuild active nutrition plan slots (suhoor/iftar/ramadan_snack <-> standard) when Ramadan toggles
+  if(prevRamadanEnabled!==enabled&&p.rebuildPlan!==false&&(s.onboarding?.serviceTrack||'nutrition_and_workouts')!=='workouts_only'&&activePlan(s)){
+   const prevPlan=activePlan(s);
+   const hasLogsToday=(s.foodEntries||[]).some(e=>e.date===currDate);
+   const effStart=hasLogsToday?dateOffset(currDate,1):currDate;
+   const liveProf={...effectiveProfileWithLiveAge(s.profile,currDate),weight:resolveEffectiveWeightKg(s)};
+   let nextPlan;
+   if(enabled){
+    // Build Ramadan-slotted plan using ramadanSlots routine if present, else auto-filled Ramadan templates
+    const rpPayload=buildRoutinePayloadForState({...s,profile:liveProf},{isRamadan:true,isPro:s.entitlements?.tier==='pro',startDate:effStart})||{slots:{},dailyDrinks:(s.routineMealProfile?.dailyDrinks||[]).slice(0,s.entitlements?.tier==='pro'?8:3),autoFillGaps:true,startDate:effStart};
+    try{
+     const ramRes=buildCustomHybridMealPlan({...s,profile:liveProf},{...rpPayload,autoFillGaps:true,startDate:effStart},{previewOnly:false,now:clockNow(),allowAutoOnly:true});
+     if(ramRes.canCommit){
+      nextPlan={id:`plan-${crypto.randomUUID()}`,start_date:ramRes.days[0]?.date||effStart,end_date:ramRes.days.at(-1)?.date||ramRes.endDate,source:s.routineMealProfile?.enabled?'user_hybrid_builder':'ramadan_schedule',autoFillGaps:true,profile:structuredClone(liveProf),preferences:structuredClone(s.preferences||{}),targets:structuredClone(ramRes.targets),days:ramRes.days,warnings:ramRes.warnings,clinicalWarnings:ramRes.clinicalWarnings,engine_version:'weekly-planner-0.11.0',data_version:library.data_version};
+     }
+    }catch{}
+   }
+   if(!nextPlan){
+    nextPlan=generateWeeklyPlanWithRoutine(s,liveProf,s.preferences,effStart,crypto.randomUUID(),s.nutritionAdjustment?.energy??null);
+   }
+   if(hasLogsToday&&prevPlan){
+    const prevToday=prevPlan.days.find(d=>d.date===currDate);
+    if(prevToday){nextPlan.days.pop();nextPlan.days.unshift(structuredClone(prevToday));}
+   }
+   nextPlan.start_date=nextPlan.days[0]?.date||effStart;
+   nextPlan.effective_from=effStart;nextPlan.created_at=isoNow();nextPlan.parent_id=prevPlan.id;
+   nextPlan.changeReason=enabled?'Ramadan meal schedule activated':'Standard meal schedule restored after Ramadan';
+   migratePlanGroceryChecks(s,prevPlan.id,nextPlan.id,nextPlan.created_at);
+   s.plans.push(nextPlan);s.active_plan_id=nextPlan.id;
   }
  }else if(action==='body_measurement'){
   const date=dateForLog(p.date||currDate,s);
@@ -2056,7 +2221,7 @@ export function command(input,action,p){
    if((s.foodEntries||[]).some(e=>e.date>=start))throw apiError('FUTURE_FOOD_ENTRIES_CONFLICT','Food logs already exist on or after the effective adjustment date.',{status:400});
    s.history.push({kind:'goal_maintenance',at:isoNow(),profile:s.profile,planId:before.id});
    s.profile=profile;
-   const plan=makeWeek(profileWithRecentBodyFat(s,profile,start),s.preferences,library,start,crypto.randomUUID());
+   const plan=generateWeeklyPlanWithRoutine(s,profile,s.preferences,start,crypto.randomUUID(),null);
    const currentDay=before.days.find(d=>d.date===currDate);
    if(currentDay){plan.days.pop();plan.days.unshift(structuredClone(currentDay));plan.start_date=currentDay.date;}
    plan.created_at=isoNow();plan.parent_id=before.id;plan.effective_from=start;plan.changeReason=a.reason;
@@ -2244,5 +2409,215 @@ export function progressSummary(s){
   hydration:{todayCups:todayWater?.cups||0,targetCups:wTarget.targetCups,todayLiters:Math.round((todayWater?.cups||0)*0.25*100)/100,targetLiters:wTarget.liters,targetMl:wTarget.targetMl,isWorkoutDay:wTarget.isWorkoutDay,boostMl:wTarget.boostMl,boostReason:wTarget.boostReason,clinicianGuided:wTarget.clinicianGuided,guidanceCodes:wTarget.guidanceCodes,bonuses:wTarget.bonuses,loggedDays14d:water14.length,adherentDays14d:water14.filter(x=>x.cups>=Math.ceil((x.targetCups||wTarget.targetCups)*0.8)).length},
   hydrationSummary:{todayCups:todayWater?.cups||0,targetCups:wTarget.targetCups,todayLiters:Math.round((todayWater?.cups||0)*0.25*100)/100,targetLiters:wTarget.liters,targetMl:wTarget.targetMl,isWorkoutDay:wTarget.isWorkoutDay,boostMl:wTarget.boostMl,boostReason:wTarget.boostReason,clinicianGuided:wTarget.clinicianGuided,guidanceCodes:wTarget.guidanceCodes,bonuses:wTarget.bonuses,loggedDays14d:water14.length,adherentDays14d:water14.filter(x=>x.cups>=Math.ceil((x.targetCups||wTarget.targetCups)*0.8)).length},
   workoutSummary:{completed14d:sessions14.filter(x=>x.status==='completed').length,partial14d:sessions14.filter(x=>x.status==='partial').length,missed14d:sessions14.filter(x=>x.status==='missed').length,performanceDrop:perfDrop,insights:workoutInsights}
+ };
+}
+
+/**
+ * Authenticated live preview for Adaptive Plan Settings (BRI-74 / BRI-72):
+ * Computes authoritative calorie/macro targets, deltas, hydration targets, clinical locks,
+ * Explainable Adaptive UX explanations, preserveToday status, and proactive routineConflicts
+ * without mutating account state.
+ */
+export function previewClinicalProfile(inputState,p={}){
+ const s=normalize(structuredClone(inputState));
+ if(!s.profile)throw apiError('PROFILE_REQUIRED','Complete onboarding profile generation before previewing plan settings.',{status:400});
+ const tz=userTz(s),currDate=userToday(s);
+ const liveCurr=effectiveProfileWithLiveAge(s.profile,currDate);
+ const nextProfile={...liveCurr};
+ const nextPrefs={...(s.preferences||{diet:'balanced',region:liveCurr.region||'egypt',budget:'medium',meals:4,excludedGroups:[],proteins:['legumes','eggs','dairy','chicken','fish','meat','nuts'],excludedKeys:[],excludedFoodIds:[]})};
+ const nextWpPrefs={...(s.onboarding?.workoutPrefs||{})};
+ let nextTrack=s.onboarding?.serviceTrack||'nutrition_and_workouts';
+ const nextRamadan=p.ramadanMode&&typeof p.ramadanMode==='object'?{...(s.ramadanMode||{}),...p.ramadanMode}:s.ramadanMode;
+ const calibrationEvents=[];
+ const blockingConflicts=[];
+ const pushBlock=(code,field,message)=>blockingConflicts.push({code,field,message});
+
+ try{
+  if(p.region!==undefined||p.regionId!==undefined||p.region_id!==undefined){
+   const r=resolveRegionInput(p,nextPrefs.region||nextProfile.region||'egypt',{allowAny:false});
+   nextProfile.region=r;nextProfile.region_id=r;nextPrefs.region=r;nextPrefs.region_id=r;
+  }
+  if(p.weightKg!==undefined&&p.weightKg!==null&&p.weightKg!==''){
+   nextProfile.weight=number(p.weightKg,35,250,'weightKg');
+  }else{
+   nextProfile.weight=resolveEffectiveWeightKg(s);
+  }
+  if(p.externalTrainingDays!==undefined&&Array.isArray(p.externalTrainingDays)){
+   const cleanExt=[...new Set(p.externalTrainingDays.map(v=>integer(v,0,6,'externalTrainingDays')))].sort((a,b)=>a-b);
+   nextProfile.externalTrainingDays=cleanExt;
+   if(nextTrack==='nutrition_only'){nextProfile.trainingDays=cleanExt.length;nextProfile.workoutDays=cleanExt;}
+  }
+  if(p.goal!==undefined&&['lose','maintain','gain','muscle_gain'].includes(p.goal))nextProfile.goal=p.goal;
+  if(p.targetWeight!==undefined){
+   nextProfile.targetWeight=(nextProfile.goal==='maintain'||p.targetWeight===null||p.targetWeight==='')?null:number(p.targetWeight,35,250,'targetWeight');
+  }
+  if(p.goalPace!==undefined)nextProfile.goalPace=String(p.goalPace);
+  if(p.activity!==undefined)nextProfile.activity=String(p.activity);
+  if(p.budget!==undefined)nextPrefs.budget=String(p.budget);
+  if(p.mealsCount!==undefined)nextPrefs.meals=integer(p.mealsCount,2,5,'mealsCount');
+  if(p.eatingStart!==undefined&&p.eatingStart!==null&&HHMM_RE.test(String(p.eatingStart).trim()))nextPrefs.eatingStart=String(p.eatingStart).trim();
+  if(p.carbCycling!==undefined){nextProfile.carbCycling=Boolean(p.carbCycling);nextPrefs.carbCycling=nextProfile.carbCycling;}
+  if(p.batchPrepMode!==undefined){nextProfile.batchPrepMode=Boolean(p.batchPrepMode);nextPrefs.batchPrepMode=nextProfile.batchPrepMode;}
+  if(p.diseases!==undefined||p.conditions!==undefined){
+   const dList=clean(p.diseases??p.conditions);
+   assertNoConflictingConditions(dList);
+   nextProfile.diseases=dList;
+  }
+  if(p.maternalStatus!==undefined){
+   const ms=String(p.maternalStatus||'none');
+   if(MATERNAL_STATUSES.has(ms)){
+    nextProfile.maternalStatus=ms;
+    if(isPregnantStatus(ms)&&nextProfile.goal==='lose'){
+     nextProfile.goal='maintain';nextProfile.targetWeight=null;
+     calibrationEvents.push({code:'MATERNAL_GOAL_AUTO_MAINTAIN',domain:'clinical',message:'Goal switched from lose to maintain for pregnancy safety.'});
+    }
+   }
+  }
+  if(p.serviceTrack!==undefined&&['nutrition_only','workouts_only','nutrition_and_workouts'].includes(p.serviceTrack)){
+   nextTrack=p.serviceTrack;
+   nextProfile.allowZeroExternalTraining=nextTrack==='nutrition_only';
+  }
+  if(p.dietType!==undefined||p.allergies!==undefined||p.excludedGroups!==undefined||p.ifPreset!==undefined||p.eatingStart!==undefined){
+   const rebuilt=buildNutritionPrefs({
+    dietType:p.dietType??nextPrefs.diet,
+    allergies:p.allergies??nextPrefs.allergies??[],
+    excludedGroups:p.excludedGroups??nextPrefs.excludedGroups??[],
+    budget:nextPrefs.budget,
+    mealsCount:nextPrefs.meals,
+    carbCycling:nextPrefs.carbCycling,
+    batchPrepMode:nextPrefs.batchPrepMode,
+    eatingStart:nextPrefs.eatingStart,
+    ifPreset:p.ifPreset??nextPrefs.ifPreset
+   },nextProfile.diseases||[],nextPrefs.region||nextProfile.region||'egypt',nextProfile.unitSystem||'metric');
+   Object.assign(nextPrefs,rebuilt);
+  }
+ }catch(err){
+  pushBlock(err?.code||'VALIDATION_ERROR',err?.fieldErrors?.[0]?.field||null,err?.message||'Invalid settings selection.');
+ }
+
+ const effectiveWeight=Number(nextProfile.weight||resolveEffectiveWeightKg(s));
+ const liveBmi=nextProfile.height?effectiveWeight/((Number(nextProfile.height)/100)**2):24;
+ if(liveBmi<18.5&&nextProfile.goal==='lose'){
+  pushBlock('WEIGHT_LOSS_UNDERWEIGHT_UNSAFE','goal','Weight loss plans are not suitable when current BMI is below 18.5.');
+ }
+ if(nextProfile.targetWeight!=null){
+  if(nextProfile.goal==='lose'&&nextProfile.targetWeight>=effectiveWeight){
+   pushBlock('INVALID_TARGET_WEIGHT','targetWeight','Target weight for fat loss must be lower than your current weight.');
+  }else if((nextProfile.goal==='gain'&&nextProfile.targetWeight<=effectiveWeight)||(nextProfile.goal==='muscle_gain'&&nextProfile.targetWeight<effectiveWeight)){
+   pushBlock('INVALID_TARGET_WEIGHT','targetWeight','Target weight for weight gain must be greater than your current weight.');
+  }
+ }
+ const gate=evaluateClinicalSafetyGate({
+  age:nextProfile.age,sex:nextProfile.sex,weight:effectiveWeight,height:nextProfile.height,goal:nextProfile.goal,
+  serviceTrack:nextTrack,diseases:nextProfile.diseases||[],injuries:canonicalInjuries(nextWpPrefs.injuries||[]),
+  maternalStatus:nextProfile.maternalStatus||'none',parqRedFlag:nextWpPrefs.parqRedFlag??null,
+  healthConfirmed:nextWpPrefs.healthConfirmed===true,dietType:nextPrefs.diet,excludedGroups:nextPrefs.excludedGroups||[]
+ });
+ for(const r of gate.reasons||[]){
+  pushBlock(r.code||'CLINICAL_REVIEW_REQUIRED',r.field||null,r.message);
+ }
+ if(nextTrack!=='workouts_only'&&isDietUnsafeForProfile(nextPrefs.diet,nextProfile)){
+  pushBlock('MEDICAL_DIET_CONFLICT','dietType','The selected diet pattern is contraindicated for your clinical profile.');
+ }
+ const activeProteinPillars=computeActiveProteinPillars(nextPrefs.diet,nextProfile.diseases||[],nextPrefs.excludedGroups||[]);
+ if(nextTrack!=='workouts_only'&&activeProteinPillars.length===0){
+  pushBlock('PLAN_CONSTRAINTS_UNMET','excludedGroups','At least one protein source must remain available to build a safe nutrition plan.');
+ }
+ if(nextProfile.goal==='muscle_gain'&&nextTrack!=='nutrition_only'&&Number(nextProfile.trainingDays||0)===0){
+  pushBlock('MUSCLE_GAIN_REQUIRES_RESISTANCE_DAYS','goal','Muscle gain goal requires at least one weekly resistance training day.');
+ }
+ if(nextProfile.maternalStatus==='breastfeeding'&&nextProfile.goal==='lose'&&nextProfile.goalPace!=='slow'){
+  nextProfile.goalPace='slow';
+  calibrationEvents.push({code:'BREASTFEEDING_FAST_PACE_BLOCKED',domain:'maternal_safety',message:'Weight-loss pace is kept gentle (slow) during breastfeeding to safeguard energy and milk supply.'});
+ }
+ const hasGlyc=(nextProfile.diseases||[]).some(d=>['diabetes','diabetes_t1','diabetes_t2','insulin_resistance','pcos'].includes(d));
+ if((isPregnantStatus(nextProfile.maternalStatus)||hasGlyc)&&nextProfile.carbCycling){
+  nextProfile.carbCycling=false;nextPrefs.carbCycling=false;
+  calibrationEvents.push({code:'CARB_CYCLING_DISABLED_CLINICAL',domain:'nutrition',message:'Carb cycling is disabled for pregnancy or glycemic stability.'});
+ }
+
+ const previewState={...s,profile:nextProfile,preferences:nextPrefs,ramadanMode:nextRamadan,onboarding:{...(s.onboarding||{}),serviceTrack:nextTrack,workoutPrefs:nextWpPrefs}};
+ const currentPlan=activePlan(s);
+ const currentTargets=currentPlan?.targets?{energy:Math.round(Number(currentPlan.targets.energy||0)),protein:Math.round(Number(currentPlan.targets.protein||0)),carbs:Math.round(Number(currentPlan.targets.carbs||0)),fat:Math.round(Number(currentPlan.targets.fat||0))}:null;
+
+ let computedTargets=null;
+ try{
+  const rawNeeds=estimateNeeds(profileWithRecentBodyFat(previewState,{...nextProfile,allowZeroExternalTraining:nextTrack==='nutrition_only'||Number(nextProfile.trainingDays||0)===0},currDate));
+  const withDiet=applyDietMacroTargets(rawNeeds,nextPrefs.diet||'balanced',nextProfile);
+  computedTargets={
+   energy:Math.round(Number(withDiet.energy||0)),
+   protein:Math.round(Number(withDiet.protein||0)),
+   carbs:Math.round(Number(withDiet.carbs||0)),
+   fat:Math.round(Number(withDiet.fat||0)),
+   fiber:withDiet.fiber!=null?Math.round(Number(withDiet.fiber)):null,
+   minEnergyFloor:withDiet.min_energy_floor??minSafeEnergyFloor(nextProfile),
+   bmi:withDiet.bmi??Math.round(liveBmi*10)/10,
+   forecast:withDiet.forecast||null,
+   noteCodes:withDiet.noteCodes||[]
+  };
+ }catch(err){
+  if(!blockingConflicts.length)pushBlock(err?.code||'TARGET_CALCULATION_ERROR',null,err?.message||'Unable to calculate targets for this combination.');
+ }
+
+ const delta=computedTargets&&currentTargets?{
+  energy:computedTargets.energy-currentTargets.energy,
+  protein:computedTargets.protein-currentTargets.protein,
+  carbs:computedTargets.carbs-currentTargets.carbs,
+  fat:computedTargets.fat-currentTargets.fat
+ }:null;
+
+ const waterTarget=dailyWaterTarget(previewState,currDate);
+ const {restDayWaterTarget,workoutDayWaterTarget}=resolveRestAndWorkoutWaterTargets(previewState,currDate);
+ const fixedDietDef=FIXED_DIET_MEALS[nextPrefs.diet]||null;
+ const preserveToday=(s.foodEntries||[]).some(e=>e.date===currDate);
+ const recentUpdatesCount=(s.history||[]).filter(h=>h.kind==='profile_clinical_update'&&h.at&&Date.parse(h.at)>=clockNow()-7*86400000).length;
+ const routineCompatibility=nextTrack==='workouts_only'
+  ?{hasRoutine:Boolean(s.routineMealProfile),enabled:false,compatible:true,conflicts:[],warningsCount:0}
+  :evaluateRoutineCompatibility(s,{profile:nextProfile,preferences:nextPrefs,ramadanMode:nextRamadan,now:clockNow()});
+
+ const decisionExplanations=[];
+ const seenCodes=new Set();
+ const addExp=(entry)=>{if(entry?.code&&!seenCodes.has(entry.code)){seenCodes.add(entry.code);decisionExplanations.push(entry);}};
+ for(const b of blockingConflicts)addExp({code:b.code,domain:'clinical_safety',severity:'blocking',...(b.field?{recoveryField:b.field}:{}),message:b.message});
+ for(const ev of calibrationEvents)addExp({code:ev.code,domain:ev.domain||'nutrition',severity:'guardrail',message:ev.message});
+ if(fixedDietDef){
+  addExp({code:'FIXED_DIET_MEAL_COUNT',domain:'nutrition',severity:'info',recoveryField:'dietType',message:`${nextPrefs.diet} uses ${fixedDietDef.meals} structured meals per day; switch to balanced for 2 to 5 meals flexibility.`});
+ }
+ if(waterTarget?.clinicianGuided){
+  addExp({code:'HYDRATION_KIDNEY_CLINICIAN_LIMIT',domain:'hydration',severity:'guardrail',recoveryField:'diseases',message:'Daily hydration follows a conservative renal ceiling; confirm your exact fluid limit with your treating clinician.'});
+ }
+
+ return {
+  canSave:blockingConflicts.length===0&&computedTargets!=null,
+  serviceTrack:nextTrack,
+  liveWeightKg:effectiveWeight,
+  liveBmi:Math.round(liveBmi*10)/10,
+  healthyWeightRangeKg:nextProfile.height?{
+   min:Math.round(18.5*((Number(nextProfile.height)/100)**2)*10)/10,
+   max:Math.round(24.9*((Number(nextProfile.height)/100)**2)*10)/10
+  }:null,
+  resolvedDiet:nextPrefs.diet,
+  resolvedMealsCount:fixedDietDef?fixedDietDef.meals:nextPrefs.meals,
+  fixedMealsCount:fixedDietDef?fixedDietDef.meals:null,
+  resolvedGoal:nextProfile.goal,
+  resolvedGoalPace:nextProfile.goalPace,
+  activeProteinPillars,
+  preserveToday,
+  effectiveFrom:preserveToday?dateOffset(currDate,1):currDate,
+  targets:computedTargets,
+  currentTargets,
+  delta,
+  waterTarget,
+  restDayWaterTarget,
+  workoutDayWaterTarget,
+  decisionExplanations,
+  calibrationEvents,
+  blockingConflicts,
+  routineCompatibility,
+  planHoppingNotice:recentUpdatesCount>=2?{
+   code:'PLAN_HOPPING_ADVISORY',
+   recentUpdates7d:recentUpdatesCount,
+   message:'You updated your plan settings multiple times this week; holding a steady plan for 10 to 14 days gives your CuraFit Specialist Team cleaner progress signals.'
+  }:null
  };
 }

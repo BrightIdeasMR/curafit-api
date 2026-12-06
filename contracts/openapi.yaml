@@ -2806,24 +2806,95 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
-  /v1/plans/custom-builder/preview:
+  /v1/profile/clinical-preview:
     post:
-      operationId: previewCustomHybridMealPlan
-      summary: Preview a hybrid meal plan built from user household dishes with portion balancing, optional gap filling, and live clinical/allergy guards (1 day Free, 7 days Pro)
+      operationId: previewClinicalProfileSettings
+      summary: Preview recalculated calorie, macro, and hydration targets, clinical locks, and proactive routine compatibility conflicts before committing profile_clinical_update
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [slots]
+              properties:
+                goal: { type: string, enum: [lose, maintain, gain, muscle_gain] }
+                targetWeight: { type: number, nullable: true }
+                goalPace: { type: string, enum: [slow, moderate, fast] }
+                weightKg: { type: number, minimum: 35, maximum: 250 }
+                activity: { type: string, enum: [sedentary, light, moderate, active] }
+                dietType: { type: string }
+                mealsCount: { type: integer, minimum: 2, maximum: 5 }
+                budget: { type: string, enum: [low, medium, high] }
+                region: { type: string, enum: [egypt, gulf, levant, maghreb] }
+                diseases: { type: array, items: { type: string } }
+                maternalStatus: { type: string }
+                allergies: { type: array, items: { type: string } }
+                excludedGroups: { type: array, items: { type: string } }
+                ifPreset: { type: string, enum: ["12_12", "14_10", "16_8", "18_6"] }
+                eatingStart: { type: string }
+                externalTrainingDays: { type: array, items: { type: integer, minimum: 0, maximum: 6 } }
+                carbCycling: { type: boolean }
+                batchPrepMode: { type: boolean }
+                serviceTrack: { type: string, enum: [nutrition_only, workouts_only, nutrition_and_workouts] }
+      responses:
+        "200":
+          description: Live recalculated targets, deltas, hydration targets, decision explanations, and routineCompatibility summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "403":
+          description: Active health_data_processing consent required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+  /v1/plans/custom-builder/staples:
+    get:
+      operationId: getCustomMealBuilderStaples
+      summary: Retrieve clinically filtered regional quick-pick meal blueprints per slot and daily drink presets
+      responses:
+        "200":
+          description: Filtered decomposable slot staples and daily drink presets
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessEnvelope"
+  /v1/plans/custom-builder/preview:
+    post:
+      operationId: previewCustomHybridMealPlan
+      summary: Preview a hybrid meal plan built from user household dishes and fixed-budget daily drinks with portion balancing, weekly frequency scheduling, optional gap filling, and live clinical/allergy guards (1 routine meal and up to 3 daily drinks Free, full multi-slot 7 days Pro)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
               properties:
                 slots: { type: object }
+                dailyDrinks:
+                  type: array
+                  maxItems: 8
+                  items:
+                    type: object
+                    properties:
+                      id: { type: string }
+                      drinkKey: { type: string }
+                      foodId: { type: string }
+                      title: { type: string }
+                      cupsPerDay: { type: integer, minimum: 1, maximum: 8 }
+                      volumeMlPerCup: { type: integer, minimum: 50, maximum: 600 }
+                      milkType: { type: string, enum: [none, skim, whole, plant] }
+                      sugarSpoons: { type: number, minimum: 0, maximum: 4 }
+                      timing: { type: string, enum: [morning, afternoon, evening, eating_window] }
                 autoFillGaps: { type: boolean }
+                includeStaples: { type: boolean }
                 startDate: { type: string, format: date }
       responses:
         "200":
-          description: Solved preview days, clinical warnings with safe swaps, and gap summary
+          description: Solved preview days, plannedDrinks, drinksSummary, diversityScore, autoFixHints, clinical warnings with safe swaps, and gap summary
           content:
             application/json:
               schema:

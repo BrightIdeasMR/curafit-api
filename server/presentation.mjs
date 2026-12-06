@@ -8,6 +8,7 @@ import {summarizeActiveRecoveryForBootstrap} from './workout-sessions-composer.m
 import {accountRecovery} from './recovery.mjs';
 import {deriveSyncDeltas} from './store.mjs';
 import {dayTotals} from './food.mjs';
+import {computeEffectiveHydrationForDate} from './hydration-credit.mjs';
 import {getFastingState} from './nutrition-tools.mjs';
 import {todayCardioSummary,bootstrapCycleSummary} from './wellness-tools.mjs';
 import {computeStreakAndEngagement} from './progress-analytics.mjs';
@@ -130,6 +131,7 @@ export const presentBootstrap=(s,extras={})=>{
  const todayDiary=dayTotals(s,currDate);
  const wTarget=dailyWaterTarget(s,currDate);
  const todayWater=(s.waterLogs||[]).find(w=>w.date===currDate);
+ const todayHydration=computeEffectiveHydrationForDate(s,currDate,wTarget);
  const latestWeight=(s.weights||[]).slice().sort((a,b)=>a.date.localeCompare(b.date)).at(-1)||null;
  const todayActivity=selectPrimaryTodayActivity(s.activityLogs,currDate);
  const upcoming7=scheduledSessions(s,currDate,7);
@@ -219,6 +221,7 @@ export const presentBootstrap=(s,extras={})=>{
   }:null,
   profile:hydratedProfile,
   preferences:s.preferences?{...s.preferences,dashboardDensity,region:resolvedRegion,region_id:resolvedRegion,unitSystem:resolvedUnitSystem,unit_system:resolvedUnitSystem}:null,
+  ...(s.routineMealProfile?{routineMealProfile:s.routineMealProfile}:{}),
   consents:extras.consents||[],
   cycleState,
   ...(s.coachingPause?{coachingPause:s.coachingPause}:{}),
@@ -280,7 +283,7 @@ export const presentBootstrap=(s,extras={})=>{
     ...(s.lastDiningRebalance?.date===currDate?{lastDiningRebalance:s.lastDiningRebalance}:{})
    },
    eidFlexActive,
-   hydration:{cups:todayWater?.cups||0,liters:todayWater?.liters||0,targetCups:wTarget.targetCups,targetLiters:wTarget.liters,targetMl:wTarget.targetMl,...(hydrationBoostMl?{boostMl:hydrationBoostMl,boostReason:hydrationBoostReason}:{}),clinicianGuided:wTarget.clinicianGuided,guidanceCodes:wTarget.guidanceCodes,region:resolvedRegion,bonuses:wTarget.bonuses,weeklyTargets:weeklyHydrationTargets},
+   hydration:{cups:todayWater?.cups||0,liters:todayWater?.liters||0,...(todayHydration.beverageCount>0||todayHydration.beverageCreditMl>0?{pureWaterMl:todayHydration.pureWaterMl,pureWaterCups:todayHydration.pureWaterCups,beverageCreditMl:todayHydration.beverageCreditMl,totalFluidMl:todayHydration.totalFluidMl,effectiveHydrationMl:todayHydration.effectiveHydrationMl,effectiveLiters:todayHydration.effectiveLiters,effectiveCups:todayHydration.effectiveCups,beverageCapApplied:todayHydration.beverageCapApplied,beverageCount:todayHydration.beverageCount}:{}),targetCups:wTarget.targetCups,targetLiters:wTarget.liters,targetMl:wTarget.targetMl,...(hydrationBoostMl?{boostMl:hydrationBoostMl,boostReason:hydrationBoostReason}:{}),clinicianGuided:wTarget.clinicianGuided,guidanceCodes:wTarget.guidanceCodes,region:resolvedRegion,bonuses:wTarget.bonuses,weeklyTargets:weeklyHydrationTargets},
    activity:todayActivity?{steps:todayActivity.steps,activeEnergyKcal:todayActivity.activeEnergyKcal,source:todayActivity.source,updatedAt:todayActivity.at||null}:null,
    cardio:todayCardioSummary(s,currDate),
    latestWeight,

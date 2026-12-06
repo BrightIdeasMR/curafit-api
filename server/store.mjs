@@ -668,6 +668,7 @@ export async function exportFullAccountData(db,user,extras={}){
   revision:state.revision,
   profile:state.profile?{...state.profile,...(extras.signedAvatarUrl!==undefined?{avatarUrl:extras.signedAvatarUrl}:{})}:null,
   preferences:state.preferences,
+  routineMealProfile:state.routineMealProfile||null,
   onboarding:state.onboarding,
   notificationPreferences:state.notificationPreferences,
   entitlements:extras.entitlements||state.entitlements,

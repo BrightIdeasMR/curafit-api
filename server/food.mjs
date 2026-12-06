@@ -11,8 +11,8 @@ import {apiError} from '../coaching-error.mjs';
 export {library};
 const dateForLog=(date,tz=clockTimeZone())=>validateLogDate(date,clockNow(),tz);
 const metrics=['energy','protein','fat','carbs','fiber','saturated','sodium','sugars'];
-const SLOTS=new Set(['breakfast','lunch','dinner','snack']);
-const DISPLAY_SLOTS=new Set(['breakfast','lunch','dinner','snack','snack_1','snack_2','suhoor','iftar','night_snack','ramadan_snack']);
+const SLOTS=new Set(['breakfast','lunch','dinner','snack','drinks']);
+const DISPLAY_SLOTS=new Set(['breakfast','lunch','dinner','snack','drinks','snack_1','snack_2','suhoor','iftar','night_snack','ramadan_snack']);
 export const activePlan=s=>(s?.plans||[]).find(p=>p.id===s?.active_plan_id);
 export function enrichNutritionPlan(plan,profile=null){
  if(!plan||!Array.isArray(plan.days))return plan;
@@ -289,22 +289,40 @@ function applySingleFoodEntry(s,p,tz){
  const defaultDate=resolveLogicalEatingDate(s,clockNow(),tz,{displaySlot,useLogicalWakeDay:p.useLogicalWakeDay===true});
  const date=dateForLog(p.date||defaultDate,tz);
  if(!['planned','ingredient','recipe','barcode','manual'].includes(p.source))throw apiError('INVALID_FOOD_SOURCE','Food entry source must be planned, ingredient, recipe, barcode, or manual.',{status:400});
- if(!SLOTS.has(p.slot))throw apiError('INVALID_MEAL_SLOT','slot must be one of breakfast, lunch, dinner, or snack.',{status:400});
+ if(!SLOTS.has(p.slot))throw apiError('INVALID_MEAL_SLOT','slot must be one of breakfast, lunch, dinner, snack, or drinks.',{status:400});
  const previous=s.foodLogs.find(d=>d.date===date);if(previous&&previous.source!=='entries')throw apiError('DAILY_TOTAL_REQUIRES_DETAILED_CONVERSION','This day already has a daily total log; switch to detailed entries before adding individual meals.',{status:400});
- let snapshot,mealId=null,planId=null,recipeId=null,recipeUnit=null,recipeTotalGrams=null,recipeServings=null,barcode=null,quantity,fromPantry=p.fromPantry===true;
+ let snapshot,mealId=null,plannedDrinkId=null,planId=null,recipeId=null,recipeUnit=null,recipeTotalGrams=null,recipeServings=null,barcode=null,quantity,fromPantry=p.fromPantry===true,isBeverage=p.beverage===true,volumeMl=p.volumeMl!=null?number(p.volumeMl,10,2000,'volumeMl'):null,drinkKey=typeof p.drinkKey==='string'&&p.drinkKey.trim()?p.drinkKey.trim():null,sugarSpoons=p.sugarSpoons!=null?number(p.sugarSpoons,0,10,'sugarSpoons'):null;
  if(p.source==='planned'){
-  const {plan,day,meal}=plannedMeal(s,p.mealId);if(day.date!==date)throw apiError('MEAL_DATE_MISMATCH','Logged date does not match the planned meal\'s scheduled date.',{status:400});if(p.slot!==meal.slot)throw apiError('MEAL_SLOT_MISMATCH','Logged slot does not match the planned meal\'s slot.',{status:400});
-  if(s.foodEntries.some(e=>e.date===date&&e.mealId===meal.id))throw apiError('PLANNED_MEAL_ALREADY_LOGGED','Planned meal has already been logged; update or delete the entry to adjust quantity.',{status:400});
-  const hasCustomIngredients=Array.isArray(p.ingredientOverrides)||Array.isArray(p.addedIngredients);
-  if(hasCustomIngredients){
-   quantity=1;
-   snapshot=applyIngredientCustomization(meal.snapshot,p.ingredientOverrides,p.addedIngredients);
+  const requestedDrinkId=typeof p.plannedDrinkId==='string'&&p.plannedDrinkId.trim()?p.plannedDrinkId.trim():null;
+  const planObj=activePlan(s);
+  const matchedDrinkDay=requestedDrinkId&&planObj?(planObj.days||[]).find(d=>(d.plannedDrinks||[]).some(dr=>dr.id===requestedDrinkId)):null;
+  const matchedDrink=matchedDrinkDay?(matchedDrinkDay.plannedDrinks||[]).find(dr=>dr.id===requestedDrinkId):null;
+  if(requestedDrinkId){
+   if(!matchedDrink||!matchedDrinkDay)throw apiError('PLANNED_MEAL_NOT_FOUND','Planned daily drink not found in the active nutrition plan.',{status:404});
+   if(matchedDrinkDay.date!==date)throw apiError('MEAL_DATE_MISMATCH','Logged date does not match the planned drink\'s scheduled date.',{status:400});
+   quantity=number(p.quantity??1,.25,10,'quantity');
+   const perCupScale=1/Math.max(1,Number(matchedDrink.cupsPerDay||1));
+   snapshot=rescaleSnapshotDirect(matchedDrink.snapshot,perCupScale*quantity);
+   plannedDrinkId=matchedDrink.id;
+   planId=planObj.id;
+   isBeverage=true;
+   volumeMl=Math.round(Number(matchedDrink.volumeMlPerCup||250)*quantity);
+   drinkKey=matchedDrink.drinkKey||drinkKey;
+   sugarSpoons=matchedDrink.sugarSpoons!=null?Number(matchedDrink.sugarSpoons)*quantity:sugarSpoons;
   }else{
-   quantity=number(p.quantity??1,.1,10,'quantity');
-   snapshot=rescaleSnapshotDirect(meal.snapshot,quantity);
-   if(meal.userModified||meal.snapshot?.user_modified)snapshot={...snapshot,user_modified:true};
+   const {plan,day,meal}=plannedMeal(s,p.mealId);if(day.date!==date)throw apiError('MEAL_DATE_MISMATCH','Logged date does not match the planned meal\'s scheduled date.',{status:400});if(p.slot!==meal.slot)throw apiError('MEAL_SLOT_MISMATCH','Logged slot does not match the planned meal\'s slot.',{status:400});
+   if(s.foodEntries.some(e=>e.date===date&&e.mealId===meal.id))throw apiError('PLANNED_MEAL_ALREADY_LOGGED','Planned meal has already been logged; update or delete the entry to adjust quantity.',{status:400});
+   const hasCustomIngredients=Array.isArray(p.ingredientOverrides)||Array.isArray(p.addedIngredients);
+   if(hasCustomIngredients){
+    quantity=1;
+    snapshot=applyIngredientCustomization(meal.snapshot,p.ingredientOverrides,p.addedIngredients);
+   }else{
+    quantity=number(p.quantity??1,.1,10,'quantity');
+    snapshot=rescaleSnapshotDirect(meal.snapshot,quantity);
+    if(meal.userModified||meal.snapshot?.user_modified)snapshot={...snapshot,user_modified:true};
+   }
+   mealId=meal.id;planId=plan.id;if(meal.fromPantry)fromPantry=true;
   }
-  mealId=meal.id;planId=plan.id;if(meal.fromPantry)fromPantry=true;
  }else if(p.source==='ingredient'){
   const itemKey=typeof p.key==='string'?p.key:(typeof p.foodId==='string'?p.foodId:null);
   const i=itemKey&&Object.hasOwn(library.ingredients,itemKey)?library.ingredients[itemKey]:null;
@@ -328,6 +346,7 @@ function applySingleFoodEntry(s,p,tz){
    }else{
     snapshot={name:catItem.name,is_approximate:catItem.status==='estimated'||Boolean(catItem.isApproximate),values:Object.fromEntries(metrics.map(k=>[k,catItem.values[k]==null?null:String(Number(catItem.values[k])*quantity/100)])),ingredients:[{key:catItem.id,name:catItem.name,grams:String(quantity),state:catItem.state,food_id:catItem.id,source:catItem.source,reference:catItem.reference,values_per_100g:catItem.values}]};
    }
+   if(catItem?.beverage){isBeverage=true;if(volumeMl==null)volumeMl=Math.round(Number(quantity));}
   }
  }else if(p.source==='recipe'){
   const targetId=typeof p.recipeId==='string'?p.recipeId.trim():'';
@@ -414,7 +433,7 @@ function applySingleFoodEntry(s,p,tz){
  }
  const requestedId=resolveClientId(p.clientId??p.id,p.clientId!==undefined?'clientId':'id');
  if(requestedId&&(s.foodEntries||[]).some(e=>e.id===requestedId))throw apiError('DUPLICATE_CLIENT_ID','An entry with the provided clientId already exists.',{status:409,params:{clientId:requestedId}});
- s.foodEntries.push({id:requestedId||crypto.randomUUID(),date,slot:p.slot,...(displaySlot?{displaySlot}:{}),source:p.source,mealId,planId,...(recipeId?{recipeId,recipeUnit,recipeTotalGrams,recipeServings}:{}),...(barcode?{barcode}:{}),...(fromPantry?{fromPantry:true}:{}),quantity,at:isoNow(),snapshot:freezeSnapshot(snapshot)});
+ s.foodEntries.push({id:requestedId||crypto.randomUUID(),date,slot:p.slot,...(displaySlot?{displaySlot}:{}),source:p.source,mealId,...(plannedDrinkId?{plannedDrinkId}:{}),planId,...(recipeId?{recipeId,recipeUnit,recipeTotalGrams,recipeServings}:{}),...(barcode?{barcode}:{}),...(fromPantry?{fromPantry:true}:{}),...(isBeverage?{beverage:true}:{}),...(volumeMl!=null?{volumeMl}:{}),...(drinkKey?{drinkKey}:{}),...(sugarSpoons!=null?{sugarSpoons}:{}),quantity,at:isoNow(),snapshot:freezeSnapshot(snapshot)});
  refreshDay(s,date);
  Object.assign(s.foodLogs.find(d=>d.date===date),{complete:false,completionPolicy:1,confirmedAt:null});
 }
@@ -537,6 +556,11 @@ export function foodCommand(s,action,p){
    nextSnapshot=freezeSnapshot({...existing.snapshot,name:nextName,values:nextVals});
   }
   const updatedEntry={...existing,slot:nextSlot,quantity:nextQuantity,...(nextRecipeUnit?{recipeUnit:nextRecipeUnit}:{}),snapshot:nextSnapshot,updatedAt:isoNow()};
+  if(p.volumeMl!=null){
+   updatedEntry.volumeMl=Math.round(number(p.volumeMl,10,2000,'volumeMl'));
+  }else if(existing.beverage&&existing.volumeMl!=null&&nextQuantity!==existing.quantity&&Number(existing.quantity)>0){
+   updatedEntry.volumeMl=Math.max(10,Math.min(2000,Math.round(Number(existing.volumeMl)*(Number(nextQuantity)/Number(existing.quantity)))));
+  }
   if(nextDisplaySlot!==undefined)updatedEntry.displaySlot=nextDisplaySlot;else delete updatedEntry.displaySlot;
   s.foodEntries[idx]=updatedEntry;
   refreshDay(s,existing.date);

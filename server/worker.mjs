@@ -3,7 +3,7 @@ import {requestJson,cursor,paginateDateCollection,wantsMinimalResponse} from './
 import {coachingInbox,reconcileCoaching} from '../coaching-journey.mjs';
 import {clockNow,isoNow} from './clock.mjs';
 
-import {command,review,evaluateEligibility,progressSummary,previewPlan,dailyWaterTarget} from './coaching.mjs';
+import {command,review,evaluateEligibility,progressSummary,previewPlan,previewClinicalProfile,dailyWaterTarget} from './coaching.mjs';
 import {catalog,exerciseAlternatives,regionForMuscle,workoutSafetyIssues} from './workouts.mjs';
 import {enrichExercise,matchesExerciseQuery,enrichMuscleCatalog,computeWorkoutPrs} from './workouts-insights.mjs';
 import {enrichWorkoutPlan,composeActiveRecoverySession} from './workout-sessions-composer.mjs';
@@ -22,7 +22,7 @@ import {syncAndEvaluateBadges,acknowledgeBadges} from './badges.mjs';
 import {listPublicChallenges,joinPublicChallenge,getPublicChallengeProgress,createFriendChallenge,joinFriendChallenge,listFriendChallenges,getFriendChallengeDetail,cheerFriendChallenge,leaveFriendChallenge,blockFriendChallengeUser,createPrivateCircle,joinPrivateCircle,listPrivateCircles,getPrivateCircleFeed,cheerPrivateCircle,leavePrivateCircle,blockPrivateCircleUser,resolveActiveChallengeForWidget,getOrCreateReferralCode,redeemReferralCode} from './social-challenges.mjs';
 import {createTodaySessionOverride,computeMuscleRecoveryHeatmap} from './workouts-adaptive-sessions.mjs';
 import {validateCustomWorkoutPlan} from './custom-workout-builder.mjs';
-import {buildCustomHybridMealPlan} from './custom-meal-builder.mjs';
+import {buildCustomHybridMealPlan,getQuickRoutineStaples} from './custom-meal-builder.mjs';
 import {parseMealCapture,consultSpecialistTeam,listConsultationHistory} from './specialist-care.mjs';
 import {analyzeProgressPhotoDiff,listPhotoAnalyses,deletePhotoAnalysis} from './photo-analysis.mjs';
 
@@ -197,9 +197,10 @@ async function executeCommandStep(env,user,currentState,action,payload,currDate,
    await stageQuota({feature:'weekly_streak_freeze',quotaKey:'streak_freeze',windowKey:monthKey,freeLimit:1});
   }else if(action==='save_custom_workout_plan'&&Array.isArray(payload?.days)&&payload.days.length>1){
    await stageQuota({feature:'custom_workout_plan_builder'});
-  }else if(action==='commit_custom_meal_plan'){
+  }else if(action==='commit_custom_meal_plan'&&payload?.disableRoutine!==true){
    const totalRoutineCombos=Object.values(payload?.slots||{}).reduce((n,arr)=>n+(Array.isArray(arr)?arr.length:0),0);
-   if(totalRoutineCombos>1){
+   const totalDailyDrinks=Array.isArray(payload?.dailyDrinks)?payload.dailyDrinks.length:0;
+   if(totalRoutineCombos>1||totalDailyDrinks>3){
     await stageQuota({feature:'custom_meal_plan_builder'});
    }
   }else if(action==='adaptation'&&payload?.accept===true){
@@ -1092,6 +1093,15 @@ async function handleWorkerFetch(request,env,url,reqId){
    const body=JSON.parse(await requestJson(request));
    return json(validateCustomWorkoutPlan(s,body),200,{},reqId);
   }
+  if(request.method==='POST'&&url.pathname==='/v1/profile/clinical-preview'){
+   if(!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type')||''))return errorJson('Content-Type must be application/json.',415,reqId,{code:'UNSUPPORTED_MEDIA_TYPE'});
+   if(await isHealthConsentWithdrawn(env.DB,user))return errorJson('Active health_data_processing consent is required to preview clinical plan settings.',403,reqId,{code:'HEALTH_CONSENT_REQUIRED'});
+   const body=JSON.parse(await requestJson(request));
+   return json(previewClinicalProfile(s,body),200,{},reqId);
+  }
+  if(request.method==='GET'&&url.pathname==='/v1/plans/custom-builder/staples'){
+   return json(getQuickRoutineStaples(s),200,{},reqId);
+  }
   if(request.method==='POST'&&url.pathname==='/v1/plans/custom-builder/preview'){
    if(!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type')||''))return errorJson('Content-Type must be application/json.',415,reqId,{code:'UNSUPPORTED_MEDIA_TYPE'});
    if(await isHealthConsentWithdrawn(env.DB,user))return errorJson('Active health_data_processing consent is required to preview custom meal plans.',403,reqId,{code:'HEALTH_CONSENT_REQUIRED'});
@@ -1100,9 +1110,11 @@ async function handleWorkerFetch(request,env,url,reqId){
    if(env?.ENFORCE_PRO_ENTITLEMENTS==='true'){
     const ent=await resolveEntitlements(env.DB,s,user,currDate,env);
     const totalRoutineCombos=Object.values(body?.slots||{}).reduce((n,arr)=>n+(Array.isArray(arr)?arr.length:0),0);
-    previewOnly=ent.tier!=='pro'&&totalRoutineCombos>1;
+    const totalDailyDrinks=Array.isArray(body?.dailyDrinks)?body.dailyDrinks.length:0;
+    previewOnly=ent.tier!=='pro'&&(totalRoutineCombos>1||totalDailyDrinks>3);
    }
-   return json(buildCustomHybridMealPlan(s,body,{previewOnly,now:clockNow()}),200,{},reqId);
+   const {_resolvedDrinksConfigs,...publicPreview}=buildCustomHybridMealPlan(s,body,{previewOnly,now:clockNow()});
+   return json(publicPreview,200,{},reqId);
   }
   if(request.method==='GET'&&url.pathname==='/v1/workouts/muscle-status'){
    if(await isHealthConsentWithdrawn(env.DB,user))return errorJson('Active health_data_processing consent is required for personalized muscle recovery status.',403,reqId,{code:'HEALTH_CONSENT_REQUIRED'});

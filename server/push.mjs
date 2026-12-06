@@ -11,6 +11,7 @@ import { computeStreakAndEngagement } from './progress-analytics.mjs';
 import { getFastingState } from './nutrition-tools.mjs';
 import { computeWorkoutPrs } from './workouts-insights.mjs';
 import { dailyWaterTarget } from './coaching.mjs';
+import { computeEffectiveHydrationForDate } from './hydration-credit.mjs';
 import { accountRecovery } from './recovery.mjs';
 import { workoutSafetyIssues } from './workouts.mjs';
 import { computeCycleState } from './wellness-tools.mjs';
@@ -894,9 +895,9 @@ export async function runScheduledNotifications(env, nowMs = Date.now()) {
             }
           }
           if (prefs.waterReminder === true && hour === 15) {
-            const wToday = (account?.waterLogs || []).find(w => w.date === today);
-            const wTarget = account?.profile ? dailyWaterTarget(account, today).targetCups : 8;
-            const waterMet = Boolean(wToday && Number(wToday.cups || 0) >= Math.ceil(wTarget * 0.8));
+            const wTargetObj = account?.profile ? dailyWaterTarget(account, today) : { targetCups: 8, targetMl: 2000, liters: 2, clinicianGuided: false };
+            const effHydration = computeEffectiveHydrationForDate(account, today, wTargetObj);
+            const waterMet = effHydration.effectiveHydrationMl >= Math.ceil(effHydration.targetMl * 0.8);
             if (!waterMet && !(await alreadyNoticed(env.DB, userId, 'push_notice_hydration', today))) {
               triggers.push({ trigger: 'hydration_reminder', extraParams: { deepLink: 'curafit://hydration' }, dedupe: ['push_notice_hydration', today] });
             }
