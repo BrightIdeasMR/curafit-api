@@ -1659,9 +1659,11 @@ function buildWeek(profile, prefs, lib, startDate, seed, acceptedEnergy, include
           const hasEggItem = hasEggWhite || t.items.some((i) => i.key === 'egg' || i.key === 'friedegg');
           const tplRiceKey = t.items.find((i) => RICE_KEYS.has(i.key))?.key || null;
           const strictClinicalProfile = hasCholesterol || hasGlycemic || hasKidney || p.diet === 'keto';
-          const eggWhitePenalty = hasEggWhite && !strictClinicalProfile ? 1.4 : 0;
-          const weeklyEggCapPenalty = hasEggItem && !strictClinicalProfile && weeklyEggUnits >= 16
-            ? 2.2 + Math.max(0, weeklyEggUnits - 16) * 0.35
+          const eggWhitePenalty = hasEggWhite
+            ? (!strictClinicalProfile ? 2.6 : (!hasCholesterol ? 1.2 : 0))
+            : 0;
+          const weeklyEggCapPenalty = hasEggItem && !strictClinicalProfile && weeklyEggUnits >= 12
+            ? 3.5 + Math.max(0, weeklyEggUnits - 12) * 0.65 + (weeklyEggUnits >= 18 ? 6.0 : 0)
             : 0;
           const riceConsistencyAdj = tplRiceKey && chosenRiceKey && !strictClinicalProfile
             ? (tplRiceKey === chosenRiceKey ? -0.35 : 0.85)

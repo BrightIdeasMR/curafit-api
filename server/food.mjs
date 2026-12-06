@@ -116,7 +116,7 @@ export function plannedMeal(s,id){
  }
  throw apiError('PLANNED_MEAL_NOT_FOUND','Planned meal not found in the active nutrition plan.',{status:404});
 }
-function freezeSnapshot(snapshot){return {name:snapshot.name,...(snapshot.name_en?{name_en:snapshot.name_en}:{}),...(snapshot.baseline_energy!=null?{baseline_energy:snapshot.baseline_energy}:{}),...(snapshot.user_modified?{user_modified:true}:{}),...(Array.isArray(snapshot.removed_component_keys)&&snapshot.removed_component_keys.length?{removed_component_keys:[...snapshot.removed_component_keys]}:{}),values:structuredClone(snapshot.values),estimated_values:snapshot.estimated_values,template_id:snapshot.template_id,ingredients:(snapshot.ingredients||[]).map(i=>({key:i.key,name:i.name,...(i.name_en?{name_en:i.name_en}:{}),...(i.component_role?{component_role:i.component_role}:{}),...(i.swappable!==undefined?{swappable:i.swappable}:{}),...(i.user_added?{user_added:true}:{}),...(i.household_unit_key?{household_unit_key:i.household_unit_key,household_unit_count:i.household_unit_count}:{}),grams:i.grams,state:i.state,food_id:i.food_id,source:i.source,reference:i.reference,values_per_100g:i.values_per_100g})),is_approximate:!!snapshot.is_approximate};}
+function freezeSnapshot(snapshot){return {name:snapshot.name,...(snapshot.name_en?{name_en:snapshot.name_en}:{}),...(snapshot.baseline_energy!=null?{baseline_energy:snapshot.baseline_energy}:{}),...(snapshot.user_modified?{user_modified:true}:{}),...(Array.isArray(snapshot.removed_component_keys)&&snapshot.removed_component_keys.length?{removed_component_keys:[...snapshot.removed_component_keys]}:{}),values:structuredClone(snapshot.values),estimated_values:snapshot.estimated_values,template_id:snapshot.template_id,ingredients:(snapshot.ingredients||[]).map(i=>({key:i.key,name:i.name,...(i.name_en?{name_en:i.name_en}:{}),...(i.name_ar?{name_ar:i.name_ar}:{}),...(i.component_role?{component_role:i.component_role}:{}),...(i.swappable!==undefined?{swappable:i.swappable}:{}),...(i.user_added?{user_added:true}:{}),...(i.household_unit_key?{household_unit_key:i.household_unit_key,household_unit_count:i.household_unit_count}:{}),...(i.unit?{unit:i.unit}:{}),...(i.quantity!=null?{quantity:i.quantity}:{}),grams:i.grams,state:i.state,food_id:i.food_id,source:i.source,reference:i.reference,values_per_100g:i.values_per_100g})),is_approximate:!!snapshot.is_approximate};}
 export function dayTotals(s,date){
  const dayEntries=(s?.foodEntries||[]).filter(e=>e.date===date).map(enrichDiaryEntryForRead);
  const totals=Object.fromEntries(metrics.map(k=>[k,dayEntries.length&&dayEntries.every(e=>e.snapshot.values[k]!=null)?Math.round(dayEntries.reduce((sum,e)=>sum+Number(e.snapshot.values[k]),0)*100)/100:null]));
@@ -356,6 +356,9 @@ function applySingleFoodEntry(s,p,tz){
    ingredients:(recipe.ingredients||[]).map(ing=>({
     key:ing.key||ing.foodId,
     name:ing.name,
+    ...(ing.nameEn||ing.name_en?{name_en:ing.nameEn||ing.name_en}:{}),
+    ...(ing.nameAr||ing.name_ar?{name_ar:ing.nameAr||ing.name_ar}:{}),
+    ...(ing.ml!=null&&Number.isFinite(Number(ing.ml))&&Number(ing.ml)>0?{household_unit_key:'ml',household_unit_count:Math.round(Number(ing.ml)*scaleRatio*10)/10}:{}),
     grams:String(Math.round(Number(ing.grams)*scaleRatio*10)/10),
     state:ing.state||'as_sold',
     food_id:ing.foodId,

@@ -19,17 +19,24 @@ import {localDate,dateOffset,needsHealthConfirmation,hasActiveParqRedFlag,needsS
 function buildEligibilityStatusBlock(needsHealth,parqBlocked,needsSchedule){
  const reasons=[];
  const reasonCodes=[];
+ const decisionExplanations=[];
  if(parqBlocked){
+  const msg='Physician clearance is required before workout planning after a positive PAR-Q screening response.';
   reasonCodes.push('PARQ_CLEARANCE_REQUIRED');
-  reasons.push('Physician clearance is required before workout planning after a positive PAR-Q screening response.');
+  reasons.push(msg);
+  decisionExplanations.push({code:'PARQ_CLEARANCE_REQUIRED',domain:'clinical_safety',severity:'blocking',recoveryField:'parqRedFlag',message:msg});
  }
  if(needsHealth){
+  const msg='Confirm health readiness clearance before starting workouts.';
   reasonCodes.push('HEALTH_CONFIRMATION_REQUIRED');
-  reasons.push('Confirm health readiness clearance before starting workouts.');
+  reasons.push(msg);
+  decisionExplanations.push({code:'HEALTH_CONFIRMATION_REQUIRED',domain:'clinical_safety',severity:'action_required',recoveryField:'healthConfirmed',message:msg});
  }
  if(needsSchedule){
+  const msg='Confirm your weekly workout days before CuraFit Specialist Team reviews run.';
   reasonCodes.push('SCHEDULE_CONFIRMATION_REQUIRED');
-  reasons.push('Confirm your weekly workout days before CuraFit Specialist Team reviews run.');
+  reasons.push(msg);
+  decisionExplanations.push({code:'SCHEDULE_CONFIRMATION_REQUIRED',domain:'schedule',severity:'action_required',recoveryField:'selectedWorkoutDays',message:msg});
  }
  return {
   needsHealthConfirmation:needsHealth,
@@ -37,7 +44,8 @@ function buildEligibilityStatusBlock(needsHealth,parqBlocked,needsSchedule){
   needsScheduleConfirmation:needsSchedule,
   status:parqBlocked?'requires_review':needsHealth?'needs_health_confirmation':needsSchedule?'needs_schedule_confirmation':'eligible',
   eligibilityReasons:reasons,
-  eligibilityReasonCodes:reasonCodes
+  eligibilityReasonCodes:reasonCodes,
+  decisionExplanations
  };
 }
 

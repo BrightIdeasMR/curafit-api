@@ -539,6 +539,59 @@ export function previewPlan(d={}){
   workoutDayWaterTarget,
   warningCodes
  });
+ const decisionExplanations=[];
+ const seenDecisionCodes=new Set();
+ const pushDecisionExplanation=(entry)=>{
+  if(!entry?.code||seenDecisionCodes.has(entry.code))return;
+  seenDecisionCodes.add(entry.code);
+  decisionExplanations.push(entry);
+ };
+ for(const block of [...(elig.reasons||[]),...blockingConflicts]){
+  if(block?.code&&block?.message){
+   pushDecisionExplanation({
+    code:block.code,
+    domain:'clinical_safety',
+    severity:'blocking',
+    ...(block.field?{recoveryField:block.field}:{}),
+    message:block.message
+   });
+  }
+ }
+ if(isPregnantStatus(maternalStatus)){
+  pushDecisionExplanation({
+   code:'MATERNAL_PREGNANCY_LOSE_BLOCKED',
+   domain:'maternal_safety',
+   severity:'guardrail',
+   recoveryField:'maternalStatus',
+   message:'Calorie deficits and ketogenic or low-carbohydrate dieting stay paused during pregnancy to protect maternal nourishment.'
+  });
+ }else if(maternalStatus==='breastfeeding'){
+  pushDecisionExplanation({
+   code:'BREASTFEEDING_FAST_PACE_BLOCKED',
+   domain:'maternal_safety',
+   severity:'guardrail',
+   recoveryField:'maternalStatus',
+   message:'Fast weight-loss pace, ketogenic dieting, and intermittent fasting stay paused during breastfeeding to safeguard energy and milk supply.'
+  });
+ }
+ if(seniorMode){
+  pushDecisionExplanation({
+   code:'SENIOR_SAFETY_MODE_ACTIVE',
+   domain:'senior_safety',
+   severity:'guardrail',
+   recoveryField:'birthDate',
+   message:'Senior 70+ comfort mode keeps calorie pacing steady, protects daily protein floors, and emphasizes joint-friendly training.'
+  });
+ }
+ if(waterTarget?.clinicianGuided){
+  pushDecisionExplanation({
+   code:'HYDRATION_KIDNEY_CLINICIAN_LIMIT',
+   domain:'hydration',
+   severity:'guardrail',
+   recoveryField:'diseases',
+   message:'Daily hydration follows a conservative renal ceiling; confirm your exact fluid target with your treating clinician.'
+  });
+ }
  return {
   eligibility:elig,
   feasibility:{nutritionFeasible,workoutFeasible,blockingConflicts},
@@ -565,6 +618,7 @@ export function previewPlan(d={}){
   warningCodes,
   eligibilityReasons,
   eligibilityReasonCodes,
+  decisionExplanations,
   clinicalBlocks:elig.reasons||[],
   calibrationMetadata,
   specialistHighlights,
