@@ -18,6 +18,27 @@ import { evaluateProactiveSpecialistNote, localizedSwapNamesAr } from '../proact
 import { loadAccount } from './store.mjs';
 
 const PUSH_FETCH_TIMEOUT_MS = 6000;
+export const PUSH_OUTBOX_MAX_ATTEMPTS = 5;
+const PUSH_RETRY_BASE_MS = 30_000;
+const PUSH_RETRY_MAX_MS = 30 * 60_000;
+
+export function buildPushDedupeKey(userId, triggerType, logicalDate) {
+  return `${String(userId || '').trim()}:${String(triggerType || '').trim()}:${String(logicalDate || '').trim()}`;
+}
+
+export function computePushRetryBackoffMs(attempts) {
+  const step = Math.max(0, Number(attempts || 1) - 1);
+  return Math.min(PUSH_RETRY_MAX_MS, PUSH_RETRY_BASE_MS * (2 ** step));
+}
+
+function generateOutboxId() {
+  if (globalThis.crypto?.randomUUID) return `pdo_${globalThis.crypto.randomUUID()}`;
+  return `pdo_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+}
+
+function isMissingOutboxTableError(err) {
+  return /no such table.*push_dispatch_outbox/i.test(err?.message || '');
+}
 
 function extractFirstName(rawName) {
   const cleaned = String(rawName || '').trim();
@@ -436,12 +457,310 @@ async function markNoticed(db, userId, quotaKey, windowKey) {
   } catch {}
 }
 
+export async function enqueuePushNotification(env, job, nowMs = Date.now()) {
+  if (!env?.DB || !job?.userId || !job?.trigger) {
+    return { enqueued: false, duplicate: false, outboxId: null, dedupeKey: null };
+  }
+  const logicalDate = String(job.logicalDate || job.dedupe?.[1] || 'unknown');
+  const dedupeKey = job.dedupeKey || buildPushDedupeKey(job.userId, job.trigger, logicalDate);
+  const locale = normalizeLocale(job.locale, 'en') || 'en';
+  const copy = formatPushNotification(job.trigger, {
+    locale,
+    userName: job.userName || '',
+    params: job.extraParams || {}
+  });
+  const payload = {
+    trigger: job.trigger,
+    extraParams: job.extraParams || {},
+    dedupe: Array.isArray(job.dedupe) ? job.dedupe : null,
+    userName: job.userName || '',
+    locale: copy.locale,
+    channelId: resolveAndroidChannelId(job.trigger),
+    preview: copy
+  };
+  const outboxId = generateOutboxId();
+  const nowIso = new Date(nowMs).toISOString();
+  const maxAttempts = Number(job.maxAttempts || PUSH_OUTBOX_MAX_ATTEMPTS);
+
+  try {
+    const res = await env.DB.prepare(
+      `INSERT OR IGNORE INTO push_dispatch_outbox
+       (id, dedupe_key, user_id, trigger_type, logical_date, locale, payload_json, status, attempts, max_attempts, next_attempt_at, last_error, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'queued', 0, ?, ?, NULL, ?, ?)`
+    ).bind(
+      outboxId,
+      dedupeKey,
+      job.userId,
+      job.trigger,
+      logicalDate,
+      copy.locale,
+      JSON.stringify(payload),
+      maxAttempts,
+      nowMs,
+      nowIso,
+      nowIso
+    ).run();
+    const inserted = Number(res?.meta?.changes ?? res?.changes ?? 0) > 0;
+    if (!inserted) {
+      logEvent('info', 'push_outbox_duplicate_skipped', {
+        details: { trigger: job.trigger, dedupeKey }
+      });
+      return { enqueued: false, duplicate: true, outboxId: null, dedupeKey };
+    }
+  } catch (err) {
+    if (isMissingOutboxTableError(err)) {
+      return { enqueued: false, duplicate: false, tableMissing: true, outboxId: null, dedupeKey };
+    }
+    throw err;
+  }
+
+  if (env?.PUSH_QUEUE && typeof env.PUSH_QUEUE.send === 'function') {
+    await env.PUSH_QUEUE.send({
+      outboxId,
+      dedupeKey,
+      userId: job.userId,
+      triggerType: job.trigger,
+      logicalDate
+    });
+  }
+  logEvent('info', 'push_outbox_enqueued', {
+    details: {
+      trigger: job.trigger,
+      locale: copy.locale,
+      mode: env?.PUSH_QUEUE?.send ? 'cloudflare_queue' : 'd1_outbox'
+    }
+  });
+  return { enqueued: true, duplicate: false, outboxId, dedupeKey };
+}
+
+export async function deliverPushOutboxRecord(
+  env,
+  record,
+  { authCache = {}, nowMs = Date.now(), account = null, userRows = null } = {}
+) {
+  if (!env?.DB || !record) {
+    return { status: 'skipped', delivered: 0, pruned: 0 };
+  }
+  let payload = {};
+  try {
+    payload = typeof record.payload_json === 'string' ? JSON.parse(record.payload_json) : (record.payload_json || {});
+  } catch {
+    payload = {};
+  }
+  const trigger = payload.trigger || record.trigger_type;
+  const extraParams = payload.extraParams || {};
+  const dedupe = Array.isArray(payload.dedupe) ? payload.dedupe : null;
+  const nowIso = new Date(nowMs).toISOString();
+
+  let devices = userRows;
+  if (!Array.isArray(devices)) {
+    const res = await env.DB.prepare(
+      `SELECT t.user_id, t.device_id, t.platform, t.push_token, t.locale, t.timezone, a.body
+       FROM coaching_push_tokens t
+       LEFT JOIN coaching_accounts a ON a.user_id = t.user_id
+       WHERE t.user_id = ?`
+    ).bind(record.user_id).all();
+    devices = res?.results || [];
+  }
+
+  let resolvedAccount = account;
+  if (!resolvedAccount && devices[0]?.body) {
+    try { resolvedAccount = JSON.parse(devices[0].body); } catch {}
+  }
+
+  let delivered = 0;
+  let pruned = 0;
+  let anyDryRun = false;
+  let lastError = null;
+  const sender = typeof env?._pushSender === 'function' ? env._pushSender : sendPushMessage;
+
+  for (const row of devices) {
+    row._localDate = record.logical_date || row._localDate || null;
+    try {
+      const res = await sender(row, trigger, env, authCache, extraParams, resolvedAccount);
+      if (res?.delivered) {
+        delivered++;
+      } else if (res?.dryRun) {
+        anyDryRun = true;
+      } else if (!res?.pruneToken) {
+        lastError = String(res?.error || 'push_provider_rejected').slice(0, 240);
+      }
+      if (res?.pruneToken) {
+        await env.DB.prepare('DELETE FROM coaching_push_tokens WHERE user_id=? AND device_id=?')
+          .bind(row.user_id, row.device_id).run();
+        pruned++;
+      }
+      logEvent('info', 'push_notification_processed', {
+        details: {
+          trigger,
+          platform: row.platform,
+          delivered: Boolean(res?.delivered),
+          dryRun: Boolean(res?.dryRun),
+          pruned: Boolean(res?.pruneToken)
+        }
+      });
+    } catch (err) {
+      lastError = String(err?.message || 'push_error').slice(0, 240);
+      logEvent('warn', 'push_notification_failed', {
+        details: { trigger, platform: row.platform, error: lastError }
+      });
+    }
+  }
+
+  const allPrunedOrEmpty = devices.length === 0 || pruned === devices.length;
+  if (delivered > 0 || anyDryRun || allPrunedOrEmpty) {
+    await env.DB.prepare(
+      `UPDATE push_dispatch_outbox SET status='sent', last_error=NULL, updated_at=? WHERE id=?`
+    ).bind(nowIso, record.id).run();
+    if (dedupe && (delivered > 0 || anyDryRun)) {
+      await markNoticed(env.DB, record.user_id, dedupe[0], dedupe[1]);
+    }
+    logEvent('info', 'push_outbox_delivered', {
+      details: { trigger, delivered, dryRun: anyDryRun, pruned, attempts: Number(record.attempts || 1) }
+    });
+    return { status: 'sent', delivered, dryRun: anyDryRun, pruned };
+  }
+
+  const attempts = Number(record.attempts || 1);
+  const maxAttempts = Number(record.max_attempts || PUSH_OUTBOX_MAX_ATTEMPTS);
+  const errorText = lastError || 'push_delivery_failed';
+
+  if (attempts >= maxAttempts) {
+    await env.DB.prepare(
+      `UPDATE push_dispatch_outbox SET status='dead_letter', last_error=?, updated_at=? WHERE id=?`
+    ).bind(errorText, nowIso, record.id).run();
+    logEvent('warn', 'push_outbox_dead_letter', {
+      details: { trigger, attempts, maxAttempts, error: errorText }
+    });
+    return { status: 'dead_letter', delivered: 0, pruned, lastError: errorText };
+  }
+
+  const delayMs = computePushRetryBackoffMs(attempts);
+  const nextAttemptAt = nowMs + delayMs;
+  await env.DB.prepare(
+    `UPDATE push_dispatch_outbox SET status='queued', next_attempt_at=?, last_error=?, updated_at=? WHERE id=?`
+  ).bind(nextAttemptAt, errorText, nowIso, record.id).run();
+  logEvent('warn', 'push_outbox_retry_scheduled', {
+    details: { trigger, attempts, delayMs, nextAttemptAt, error: errorText }
+  });
+  return { status: 'retry', delayMs, nextAttemptAt, delivered: 0, pruned, lastError: errorText };
+}
+
+export async function drainPushOutbox(env, { nowMs = Date.now(), limit = 50, authCache = {} } = {}) {
+  if (!env?.DB) {
+    return { claimed: 0, delivered: 0, sent: 0, retried: 0, deadLettered: 0, pruned: 0 };
+  }
+  let dueRows = [];
+  try {
+    const res = await env.DB.prepare(
+      `SELECT * FROM push_dispatch_outbox
+       WHERE status = 'queued' AND next_attempt_at <= ?
+       ORDER BY next_attempt_at ASC, created_at ASC
+       LIMIT ?`
+    ).bind(nowMs, limit).all();
+    dueRows = res?.results || [];
+  } catch (err) {
+    if (isMissingOutboxTableError(err)) {
+      return { claimed: 0, delivered: 0, sent: 0, retried: 0, deadLettered: 0, pruned: 0, tableMissing: true };
+    }
+    throw err;
+  }
+
+  let claimed = 0;
+  let delivered = 0;
+  let sent = 0;
+  let retried = 0;
+  let deadLettered = 0;
+  let pruned = 0;
+  const nowIso = new Date(nowMs).toISOString();
+
+  for (const row of dueRows) {
+    const claimRes = await env.DB.prepare(
+      `UPDATE push_dispatch_outbox
+       SET status = 'sending', attempts = attempts + 1, updated_at = ?
+       WHERE id = ? AND status = 'queued'`
+    ).bind(nowIso, row.id).run();
+    const didClaim = Number(claimRes?.meta?.changes ?? claimRes?.changes ?? 0) > 0;
+    if (!didClaim) continue;
+    claimed++;
+    const claimedRow = { ...row, status: 'sending', attempts: Number(row.attempts || 0) + 1 };
+    const outcome = await deliverPushOutboxRecord(env, claimedRow, { authCache, nowMs });
+    delivered += outcome.delivered || 0;
+    pruned += outcome.pruned || 0;
+    if (outcome.status === 'sent') sent++;
+    else if (outcome.status === 'retry') retried++;
+    else if (outcome.status === 'dead_letter') deadLettered++;
+  }
+
+  return { claimed, delivered, sent, retried, deadLettered, pruned };
+}
+
+export async function handlePushQueueBatch(batch, env, nowMs = Date.now()) {
+  const messages = Array.isArray(batch?.messages) ? batch.messages : [];
+  const authCache = {};
+  let processed = 0;
+  let acked = 0;
+  let retried = 0;
+  let deadLettered = 0;
+  let delivered = 0;
+  let pruned = 0;
+
+  for (const msg of messages) {
+    processed++;
+    const body = msg?.body || {};
+    let row = null;
+    if (env?.DB && body.outboxId) {
+      row = await env.DB.prepare('SELECT * FROM push_dispatch_outbox WHERE id = ?').bind(body.outboxId).first();
+    } else if (env?.DB && body.dedupeKey) {
+      row = await env.DB.prepare('SELECT * FROM push_dispatch_outbox WHERE dedupe_key = ?').bind(body.dedupeKey).first();
+    }
+
+    if (!row || row.status === 'sent' || row.status === 'dead_letter') {
+      msg?.ack?.();
+      acked++;
+      continue;
+    }
+
+    const nowIso = new Date(nowMs).toISOString();
+    const claimRes = await env.DB.prepare(
+      `UPDATE push_dispatch_outbox
+       SET status = 'sending', attempts = attempts + 1, updated_at = ?
+       WHERE id = ? AND status = 'queued'`
+    ).bind(nowIso, row.id).run();
+    const didClaim = Number(claimRes?.meta?.changes ?? claimRes?.changes ?? 0) > 0;
+    if (!didClaim) {
+      msg?.ack?.();
+      acked++;
+      continue;
+    }
+
+    const claimedRow = { ...row, status: 'sending', attempts: Number(row.attempts || 0) + 1 };
+    const outcome = await deliverPushOutboxRecord(env, claimedRow, { authCache, nowMs });
+    delivered += outcome.delivered || 0;
+    pruned += outcome.pruned || 0;
+
+    if (outcome.status === 'retry') {
+      const delaySeconds = Math.max(30, Math.ceil((outcome.delayMs || PUSH_RETRY_BASE_MS) / 1000));
+      msg?.retry?.({ delaySeconds });
+      retried++;
+    } else {
+      if (outcome.status === 'dead_letter') deadLettered++;
+      msg?.ack?.();
+      acked++;
+    }
+  }
+
+  return { processed, acked, retried, deadLettered, delivered, pruned };
+}
+
 export async function runScheduledNotifications(env, nowMs = Date.now()) {
-  if (!env?.DB) return { checked: 0, queued: 0, delivered: 0, pruned: 0 };
+  if (!env?.DB) return { checked: 0, queued: 0, delivered: 0, pruned: 0, retried: 0, deadLettered: 0, enqueuedOutbox: 0 };
   let checked = 0;
   let queued = 0;
   let delivered = 0;
   let pruned = 0;
+  let enqueuedOutbox = 0;
+  let outboxTableMissing = false;
   const authCache = {};
   let lastRowId = 0;
   const BATCH_SIZE = 200;
@@ -686,6 +1005,29 @@ export async function runScheduledNotifications(env, nowMs = Date.now()) {
       }
 
       for (const item of triggers) {
+        const logicalDate = String(item.dedupe?.[1] || today);
+        if (!outboxTableMissing) {
+          const enq = await enqueuePushNotification(env, {
+            userId,
+            trigger: item.trigger,
+            logicalDate,
+            locale: primaryRow.locale || account?.profile?.locale || 'en',
+            userName: account?.profile?.name || '',
+            extraParams: item.extraParams || {},
+            dedupe: item.dedupe || null
+          }, nowMs);
+          if (enq.tableMissing) {
+            outboxTableMissing = true;
+          } else {
+            if (enq.enqueued) {
+              enqueuedOutbox++;
+              queued += userRows.length;
+            }
+            continue;
+          }
+        }
+
+        // Legacy fallback when push_dispatch_outbox table is absent in minimal mocks
         let anyDeliveredOrDryRun = false;
         for (const row of userRows) {
           queued++;
@@ -725,7 +1067,28 @@ export async function runScheduledNotifications(env, nowMs = Date.now()) {
       }
     }
   }
-  return { checked, queued, delivered, pruned };
+
+  let retried = 0;
+  let deadLettered = 0;
+  const usesExternalQueue = Boolean(env?.PUSH_QUEUE && typeof env.PUSH_QUEUE.send === 'function');
+  if (!outboxTableMissing && !usesExternalQueue) {
+    const drained = await drainPushOutbox(env, { nowMs, limit: 100, authCache });
+    delivered += drained.delivered || 0;
+    pruned += drained.pruned || 0;
+    retried = drained.retried || 0;
+    deadLettered = drained.deadLettered || 0;
+  }
+
+  return {
+    checked,
+    queued,
+    delivered,
+    pruned,
+    retried,
+    deadLettered,
+    enqueuedOutbox,
+    mode: usesExternalQueue ? 'cloudflare_queue' : (outboxTableMissing ? 'direct_legacy' : 'd1_outbox')
+  };
 }
 
 export async function sendFriendChallengeCheerPush(

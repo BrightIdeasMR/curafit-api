@@ -49,6 +49,13 @@
       "migrations_dir": "drizzle"
     }
   ],
+  // BRI-16 Launch-Day Cloudflare Queues Binding (uncomment upon Workers Paid upgrade;
+  // server/cloudflare-entry.mjs already exports queue(batch, env, ctx) and falls back
+  // automatically to D1 push_dispatch_outbox draining on the Cloudflare Free tier):
+  // "queues": {
+  //   "producers": [{ "binding": "PUSH_QUEUE", "queue": "curafit-push-dispatch" }],
+  //   "consumers": [{ "queue": "curafit-push-dispatch", "max_batch_size": 25, "max_retries": 5, "dead_letter_queue": "curafit-push-dispatch-dlq" }]
+  // },
   "env": {
     "dev": {
       "name": "curafit-api-dev",

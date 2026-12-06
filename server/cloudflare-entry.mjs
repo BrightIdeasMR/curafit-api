@@ -5,7 +5,7 @@
 // - Exposes public auth/OAuth/webhook/preview/signed-media paths cleanly and exports Cron `scheduled()`.
 import app from './worker.mjs';
 import {formatErrorBody} from './logger.mjs';
-import {runScheduledNotifications} from './push.mjs';
+import {runScheduledNotifications, handlePushQueueBatch} from './push.mjs';
 
 const hash=async value=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value)))).map(x=>x.toString(16).padStart(2,'0')).join('');
 
@@ -94,5 +94,9 @@ export default {
 
   async scheduled(event, env, ctx) {
     ctx.waitUntil(runScheduledNotifications(env, event?.scheduledTime || Date.now()));
+  },
+
+  async queue(batch, env, ctx) {
+    ctx.waitUntil(handlePushQueueBatch(batch, env, Date.now()));
   }
 };
