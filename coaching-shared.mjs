@@ -75,6 +75,26 @@ export function isPregnantStatus(maternalStatus) {
   return ['pregnant_t1', 'pregnant_t2', 'pregnant_t3', 'pregnant'].includes(maternalStatus);
 }
 
+export function isPostpartumStatus(maternalStatus) {
+  return ['postpartum_early', 'postpartum_rebuilding'].includes(maternalStatus);
+}
+
+export function resolveEffectiveWeightKg(s) {
+  const weights = Array.isArray(s?.weights) ? s.weights : [];
+  let latest = null;
+  for (const w of weights) {
+    const kg = Number(w?.kg);
+    if (!Number.isFinite(kg) || kg < 35 || kg > 260) continue;
+    const d = typeof w?.date === 'string' ? w.date : '';
+    if (!latest || d > latest.date || (d === latest.date && String(w?.at || '') > String(latest.at || ''))) {
+      latest = { kg, date: d, at: w?.at || '' };
+    }
+  }
+  if (latest) return latest.kg;
+  const profW = Number(s?.profile?.weight);
+  return Number.isFinite(profW) && profW >= 35 && profW <= 260 ? profW : 75;
+}
+
 export function minSafeEnergyFloor(profile = {}) {
   const maternal = profile?.maternalStatus || 'none';
   if (isPregnantStatus(maternal)) return CLINICAL_CONSTANTS.MIN_ENERGY_FLOOR_PREGNANT;
@@ -136,6 +156,7 @@ export function resolveLogicalEatingDate(s, now = Date.now(), timeZone = 'Africa
   if (useLogicalWakeDay === true) return dateOffset(today, -1);
   const ramadanActive = Boolean(
     s?.ramadanMode?.enabled &&
+    !(s.ramadanMode.startDate && today < s.ramadanMode.startDate) &&
     !(s.ramadanMode.endDate && today > s.ramadanMode.endDate)
   );
   if (ramadanActive) {
@@ -291,7 +312,7 @@ export function dateForLog(date, now = Date.now(), timeZone = 'Africa/Cairo') {
 }
 
 export const DIETARY_CHRONIC_CONDITIONS = Object.freeze(new Set([
-  'diabetes_t1', 'diabetes_t2', 'hypertension', 'cholesterol', 'celiac', 'ibs', 'gout', 'kidney'
+  'diabetes', 'diabetes_t1', 'diabetes_t2', 'hypertension', 'cholesterol', 'celiac', 'ibs', 'gout', 'kidney'
 ]));
 export const SUPPORTED_WELLNESS_CONDITIONS = Object.freeze(new Set([
   'hypertension', 'insulin_resistance', 'pcos', 'ibs', 'cholesterol', 'gout', 'anemia',
@@ -299,7 +320,7 @@ export const SUPPORTED_WELLNESS_CONDITIONS = Object.freeze(new Set([
   'diabetes', 'diabetes_t1', 'diabetes_t2', 'hypothyroid', 'celiac', 'kidney'
 ]));
 export const MATERNAL_STATUSES = Object.freeze(new Set([
-  'none', 'pregnant_t1', 'pregnant_t2', 'pregnant_t3', 'pregnant', 'breastfeeding'
+  'none', 'pregnant_t1', 'pregnant_t2', 'pregnant_t3', 'pregnant', 'breastfeeding', 'postpartum_early', 'postpartum_rebuilding'
 ]));
 export const ACTIVE_ONBOARDING_CONDITIONS = Object.freeze([
   'diabetes_t1', 'diabetes_t2', 'insulin_resistance', 'pcos', 'hypothyroid',
@@ -356,11 +377,14 @@ export function computeActiveProteinPillars(dietType = 'balanced', diseases = []
   if (excluded.has('red_meat') || excluded.has('meat') || conds.has('gout')) remaining.delete('red_meat');
   if (excluded.has('fish')) remaining.delete('fish');
   if (excluded.has('eggs')) remaining.delete('eggs');
-  if (excluded.has('dairy') || conds.has('lactose_intolerance')) remaining.delete('dairy');
-  if (excluded.has('legumes')) remaining.delete('legumes');
+  if (excluded.has('dairy') || conds.has('lactose_intolerance') || conds.has('ibs')) remaining.delete('dairy');
+  if (excluded.has('legumes') || conds.has('ibs')) remaining.delete('legumes');
   if (excluded.has('soy')) remaining.delete('soy');
-  if (excluded.has('nuts') || (excluded.has('tree_nuts') && excluded.has('peanuts'))) remaining.delete('nuts');
-  return [...remaining];
+  if (excluded.has('nuts') || conds.has('kidney') || (excluded.has('tree_nuts') && excluded.has('peanuts'))) remaining.delete('nuts');
+  const out = [...remaining];
+  // Keto cannot rely solely on fat-dominant nuts with zero protein anchor (BE-P0-22)
+  if (diet === 'keto' && out.length === 1 && out[0] === 'nuts') return [];
+  return out;
 }
 
 export function hasConflictingDiabetesConditions(diseases = []) {
@@ -445,6 +469,13 @@ export function evaluateClinicalSafetyGate({
       code: 'MATERNAL_WEIGHT_LOSS_FORBIDDEN',
       severity: 'requires_review',
       message: 'Weight loss goals are disabled during pregnancy for maternal and fetal safety.'
+    });
+  }
+  if (maternal === 'postpartum_early' && serviceTrack !== 'nutrition_only') {
+    reasons.push({
+      code: 'POSTPARTUM_EARLY_WORKOUT_CLEARANCE',
+      severity: 'requires_review',
+      message: 'Early postpartum recovery (< 6 weeks) requires OB/GYN clearance before structured workouts. You can use nutrition_only in the meantime.'
     });
   }
 

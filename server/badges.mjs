@@ -241,7 +241,7 @@ function computeRawBadgeProgress(s, socialMetrics, now = clockNow()) {
   let morningHydrationDays = 0;
   const ramadanIftarMins = (() => {
     const [h, m] = String(s.ramadanMode?.iftarTime || '18:05').split(':').map(Number);
-    return (h || 18) * 60 + (m || 5);
+    return (Number.isFinite(h) ? h : 18) * 60 + (Number.isFinite(m) ? m : 5);
   })();
   for (const w of s.waterLogs || []) {
     if (!validDate(w.date) || !(Number(w.cups || 0) > 0)) continue;
@@ -255,11 +255,16 @@ function computeRawBadgeProgress(s, socialMetrics, now = clockNow()) {
     if (wt.isWorkoutDay && Number(w.cups) >= targetCups) {
       workoutHydrationDays++;
     }
-    if (w.at && Number.isFinite(Date.parse(w.at))) {
-      const tp = localTimeParts(Date.parse(w.at), tz);
+    const loggedTs = w.firstLoggedAt || w.at;
+    if (loggedTs && Number.isFinite(Date.parse(loggedTs))) {
+      const tp = localTimeParts(Date.parse(loggedTs), tz);
       const [hh, mm] = tp.time.slice(0, 5).split(':').map(Number);
       const mins = hh * 60 + mm;
-      const inRamadan = Boolean(s.ramadanMode?.enabled && !(s.ramadanMode.endDate && w.date > s.ramadanMode.endDate));
+      const inRamadan = Boolean(
+        s.ramadanMode?.enabled &&
+        !(s.ramadanMode.startDate && w.date < s.ramadanMode.startDate) &&
+        !(s.ramadanMode.endDate && w.date > s.ramadanMode.endDate)
+      );
       if (inRamadan) {
         if (mins >= ramadanIftarMins && mins <= ramadanIftarMins + 60) morningHydrationDays++;
       } else if (mins < 11 * 60) {
@@ -341,7 +346,7 @@ function computeRawBadgeProgress(s, socialMetrics, now = clockNow()) {
   };
 }
 
-export async function syncAndEvaluateBadges(db, s, userId, now = clockNow()) {
+export async function syncAndEvaluateBadges(db, s, userId, now = clockNow(), { readOnly = false } = {}) {
   const track = s?.onboarding?.serviceTrack || 'nutrition_and_workouts';
   const tz = s?.profile?.timezone || clockTimeZone() || 'Africa/Cairo';
   const socialMetrics = await fetchSocialBadgeMetrics(db, userId, localDate(now, tz), s);
@@ -381,7 +386,7 @@ export async function syncAndEvaluateBadges(db, s, userId, now = clockNow()) {
       const upgraded = calcTierIdx > prevTierIdx;
       const notifiedAt = upgraded ? null : (prev?.notified_at || null);
 
-      if (db && (!prev || upgraded || effectiveProg > prevProg)) {
+      if (db && !readOnly && (!prev || upgraded || effectiveProg > prevProg)) {
         upserts.push(
           db.prepare(
             'INSERT OR REPLACE INTO user_badges(user_id,badge_id,current_tier,progress_current,unlocked_at,notified_at,updated_at) VALUES(?,?,?,?,?,?,?)'

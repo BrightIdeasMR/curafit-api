@@ -1393,13 +1393,13 @@ paths:
   /v1/foods/favorites:
     get:
       operationId: listFoodFavorites
-      summary: List pinned/favorite foods for quick logging
+      summary: List pinned/favorite foods for quick logging with per-100g, serving, and scaled nutrition fields
       parameters:
         - $ref: "#/components/parameters/OffsetQuery"
         - $ref: "#/components/parameters/LimitQuery"
       responses:
         "200":
-          description: Paginated favorite foods
+          description: Paginated favorite foods (each item includes valuesPer100g, grams, servings, scaledValues, and nutrientBasis)
           content:
             application/json:
               schema:
@@ -1407,7 +1407,7 @@ paths:
   /v1/foods/barcode/{ean}:
     get:
       operationId: lookupBarcode
-      summary: Look up packaged food by EAN/UPC barcode (local D1 MENA OpenFoodFacts + reference cache with optional live OpenFoodFacts fallback; Free tier includes 3 successful daily scans before 402 PRO_ENTITLEMENT_REQUIRED — 404/400 misses never consume quota)
+      summary: Look up packaged food by EAN/UPC barcode (local D1 Halal MENA supermarket cache with optional live OpenFoodFacts fallback; Free tier includes 3 successful daily scans before 402 PRO_ENTITLEMENT_REQUIRED — 404/400 misses never consume quota)
       parameters:
         - name: ean
           in: path
@@ -1415,7 +1415,7 @@ paths:
           schema: { type: string }
       responses:
         "200":
-          description: Barcode nutrition entry (provenance is verified_brand | openfoodfacts | seeded_reference | pending_review; isApproximate is true for pending_review and seeded_reference)
+          description: Barcode nutrition entry (provenance is verified_brand | openfoodfacts | seeded_reference | pending_review; isApproximate is true for pending_review and seeded_reference; optional inorganicPhosphorusAdditive flag indicates KDIGO 2024 phosphate additives)
           content:
             application/json:
               schema:
@@ -1431,7 +1431,7 @@ paths:
   /v1/foods/barcode:
     post:
       operationId: submitBarcode
-      summary: Submit a user-contributed barcode nutrition item (can create missing barcodes or upgrade pending_review/seeded_reference records; counts toward Free tier 3 successful daily scans only on 201 Created)
+      summary: Submit a private user-contributed barcode nutrition item (stored in private barcode_submissions queue until verified; counts toward Free tier 3 successful daily scans only on 201 Created)
       requestBody:
         required: true
         content:
@@ -3478,6 +3478,7 @@ components:
             - reschedule
             - comeback_restart
             - profile_update
+            - profile_clinical_update
             - body_measurement
             - streak_freeze
             - review
@@ -3514,6 +3515,9 @@ components:
                 serverDate:
                   type: string
                   format: date
+                logicalEatingDate:
+                  type: string
+                  format: date
                 timezone:
                   type: string
                 commandReceipt:
@@ -3536,6 +3540,17 @@ components:
                 newlyUnlockedBadges:
                   type: array
                   items: { type: object }
+                calibrationEvents:
+                  type: array
+                  items: { type: object }
+                propagationSummary:
+                  type:
+                    - object
+                    - "null"
+                painResponse:
+                  type:
+                    - object
+                    - "null"
                 affected:
                   type: array
                   items:
@@ -3731,6 +3746,14 @@ components:
           type: string
         basis_label:
           type: string
+        originalBasis:
+          type: string
+        modeledPortionGrams:
+          type: number
+        clinicalFlags:
+          type:
+            - object
+            - "null"
         values:
           type: object
           properties:

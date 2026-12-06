@@ -8,6 +8,10 @@ import {
   validDate,
   canonicalInjuries,
   isPregnantStatus,
+  isPostpartumStatus,
+  hasActiveParqRedFlag,
+  needsHealthConfirmation,
+  effectiveProfileWithLiveAge,
   MUSCLE_REGIONS
 } from '../coaching-shared.mjs';
 import {
@@ -28,7 +32,7 @@ const WORKOUT_COMPOUND_PATTERNS = new Set([
   'squat', 'hinge', 'horizontal_push', 'horizontal_pull', 'vertical_push', 'vertical_pull', 'lunge'
 ]);
 const FINISHER_EXCLUDE_RE = /\b(swim|swimming|backstroke|freestyle|breaststroke|butterfly|pool)\b/i;
-const FINISHER_INJURY_BLOCKLIST = new Set(['knee_pain', 'ankle_pain', 'hip_pain', 'lower_back_pain']);
+const FINISHER_INJURY_BLOCKLIST = new Set(['knee_pain', 'ankle_pain', 'hip_pain', 'lower_back_pain', 'diastasis_recti']);
 const MOBILITY_EXERCISES = catalog.exercises.filter(e => e.modality === 'mobility');
 const STRETCH_EXERCISES = catalog.exercises.filter(e => e.modality === 'stretch');
 const CONDITIONING_EXERCISES = catalog.exercises.filter(e =>
@@ -138,6 +142,8 @@ export function composeWarmupExercises(day, prefs = {}, profile = {}) {
 
   const eligible = MOBILITY_EXERCISES
     .filter(e =>
+      e.loadMode === 'bodyweight' &&
+      e.difficulty === 'beginner' &&
       isFriendlyForInjuries(e, injuries, profile) &&
       mobilityEquipmentAllowed(e, prefs, location)
     )
@@ -182,17 +188,25 @@ export function composeCooldownExercises(day, prefs = {}, profile = {}) {
  * Composes an opt-in 5-minute MoveKit conditioning finisher for fat-loss sessions >= 45 min
  * when the user has zero contraindicated clinical/joint flags. Returns null when unsafe or not applicable.
  */
-export function composeConditioningFinisher(day, prefs = {}, profile = {}, goal = 'maintain') {
+export function composeConditioningFinisher(day, prefs = {}, profile = {}, goal = 'maintain', ramadanMode = null) {
   const duration = day?.duration ?? prefs?.sessionDuration ?? 45;
   if (goal !== 'lose' || duration < 45) return null;
 
   const injuries = canonicalInjuries(prefs?.injuries || []);
   const diseases = Array.isArray(profile?.diseases) ? profile.diseases : [];
+  const isPreIftarRamadan = Boolean(ramadanMode?.enabled && ramadanMode.workoutTiming === 'pre_iftar');
   if (
+    isPreIftarRamadan ||
     profile?.seniorMode === true ||
+    Number(profile?.age) >= 70 ||
     isPregnantStatus(profile?.maternalStatus) ||
+    isPostpartumStatus(profile?.maternalStatus) ||
     diseases.includes('hypertension') ||
     diseases.includes('kidney') ||
+    diseases.includes('gout') ||
+    diseases.includes('diabetes') ||
+    diseases.includes('diabetes_t1') ||
+    diseases.includes('diabetes_t2') ||
     injuries.some(i => FINISHER_INJURY_BLOCKLIST.has(i))
   ) {
     return null;
@@ -238,32 +252,74 @@ export function composeConditioningFinisher(day, prefs = {}, profile = {}, goal 
  * Enriches a workout plan with MoveKit metadata, coachingCues, direct/indirect volume breakdown,
  * warm-up mobility, cooldown stretches, and opt-in conditioning finishers.
  */
-export function enrichWorkoutPlan(wp, { prefs = {}, profile = {}, goal = 'maintain' } = {}) {
+export function enrichWorkoutPlan(wp, { prefs = {}, profile = {}, goal = 'maintain', ramadanMode = null, now = clockNow() } = {}) {
   if (!wp) return wp;
+  const tz = profile?.timezone || clockTimeZone() || 'Africa/Cairo';
+  const today = localDate(now, tz);
+  const liveProfile = profile && Object.keys(profile).length ? effectiveProfileWithLiveAge(profile, today) : profile;
+  const ramadanActive = Boolean(
+    ramadanMode?.enabled &&
+    !(ramadanMode.startDate && today < ramadanMode.startDate) &&
+    !(ramadanMode.endDate && today > ramadanMode.endDate)
+  );
+  const preIftarActive = ramadanActive && ramadanMode.workoutTiming === 'pre_iftar';
   const weeklyVolumeBreakdown = wp.weeklyVolumeBreakdown || computeWeeklyVolumeBreakdown(wp.days || []);
+  const warningCodes = Array.isArray(wp.warningCodes) ? [...wp.warningCodes] : [];
+  const warnings = Array.isArray(wp.warnings) ? [...wp.warnings] : [];
+  if (preIftarActive && !warningCodes.includes('RAMADAN_PRE_IFTAR_LIGHT_INTENSITY')) {
+    warningCodes.push('RAMADAN_PRE_IFTAR_LIGHT_INTENSITY');
+    warnings.push('Pre-Iftar Ramadan session active: conditioning finishers are disabled and working intensity is guided conservatively (RIR >= 3).');
+  }
   return {
     ...wp,
+    warnings,
+    warningCodes,
     weeklyMuscleSets: wp.weeklySets,
     weeklyVolumeBreakdown,
     days: (wp.days || []).map(d => {
       let warmupAttached = false;
       const exercises = (d.exercises || []).map(e => {
-        const en = enrichExercise(e);
-        const attachWarmup = !warmupAttached && WORKOUT_COMPOUND_PATTERNS.has(e.pattern);
+        const cleaned = { ...e };
+        // Expire stale load progression suggestions older than 14 days (BE-P1-36)
+        if (cleaned.suggestedKg != null && cleaned.suggestionAt && Number.isFinite(Date.parse(cleaned.suggestionAt)) && (now - Date.parse(cleaned.suggestionAt)) > 14 * 86400000) {
+          delete cleaned.suggestedKg;
+          delete cleaned.suggestedRepMin;
+          delete cleaned.progressionReason;
+          delete cleaned.suggestionAt;
+        }
+        const en = enrichExercise(cleaned);
+        const attachWarmup = !warmupAttached && WORKOUT_COMPOUND_PATTERNS.has(cleaned.pattern);
         if (attachWarmup) warmupAttached = true;
+        // Omit inverted/meaningless loadPct on bodyweight, variable, and assisted exercises (BE-P1-17)
+        const warmupSets = attachWarmup
+          ? (cleaned.loadMode === 'external'
+            ? [{ setType: 'warmup', loadPct: 50, reps: 8 }, { setType: 'warmup', loadPct: 75, reps: 4 }]
+            : cleaned.loadMode === 'assisted'
+              ? [{ setType: 'warmup', reps: 6 }]
+              : [{ setType: 'warmup', reps: 8 }])
+          : null;
         return {
           ...en,
-          targetRepsRange: `${e.repMin}-${e.repMax}`,
-          targetRir: e.rir,
-          ...(attachWarmup ? { warmupSets: [{ setType: 'warmup', loadPct: 50, reps: 8 }, { setType: 'warmup', loadPct: 75, reps: 4 }] } : {})
+          targetRepsRange: `${cleaned.repMin}-${cleaned.repMax}`,
+          targetRir: preIftarActive ? Math.max(3, Number(cleaned.rir ?? 2)) : cleaned.rir,
+          ...(warmupSets ? { warmupSets } : {})
         };
       });
+      const warmupExercises = composeWarmupExercises(d, prefs, liveProfile);
+      const cooldownExercises = composeCooldownExercises(d, prefs, liveProfile);
+      const conditioningFinisher = composeConditioningFinisher(d, prefs, liveProfile, goal, ramadanActive ? ramadanMode : null);
+      const durationBudget = d.duration ?? prefs?.sessionDuration ?? 45;
+      const mainEstimatedMinutes = Number(d.estimatedMinutes || durationBudget);
+      const totalEstimatedMinutes = Math.min(durationBudget, Math.max(mainEstimatedMinutes, Math.ceil(mainEstimatedMinutes)));
       return {
         ...d,
         exercises,
-        warmupExercises: composeWarmupExercises(d, prefs, profile),
-        cooldownExercises: composeCooldownExercises(d, prefs, profile),
-        conditioningFinisher: composeConditioningFinisher(d, prefs, profile, goal)
+        mainEstimatedMinutes,
+        totalEstimatedMinutes,
+        finisherDurationMinutes: conditioningFinisher ? conditioningFinisher.durationMinutes : 0,
+        warmupExercises,
+        cooldownExercises,
+        conditioningFinisher
       };
     })
   };
@@ -279,22 +335,29 @@ export function composeActiveRecoverySession(s, now = clockNow()) {
   const today = localDate(now, tz);
   const ready = accountRecovery(s || {}, now, tz);
 
-  if (ready.status === 'stop' || ready.reasonCode === 'ILLNESS_HOLD') {
+  const prefs = s?.onboarding?.workoutPrefs || {};
+  const injuries = canonicalInjuries(prefs.injuries || []);
+  const profile = s?.profile ? effectiveProfileWithLiveAge(s.profile, today) : {};
+
+  if (ready.status === 'stop' || ready.reasonCode === 'ILLNESS_HOLD' || hasActiveParqRedFlag(s) || needsHealthConfirmation(s) || injuries.length >= 4) {
+    const blockCode = ready.status === 'stop' || ready.reasonCode === 'ILLNESS_HOLD'
+      ? (ready.reasonCode || 'RED_FLAGS_STOP')
+      : hasActiveParqRedFlag(s)
+        ? 'PARQ_CLEARANCE_REQUIRED'
+        : injuries.length >= 4
+          ? 'MULTI_INJURY_REQUIRES_REVIEW'
+          : 'HEALTH_CONFIRMATION_REQUIRED';
     return {
       date: today,
       recommendedToday: false,
       blocked: true,
-      reasonCode: ready.reasonCode || 'RED_FLAGS_STOP',
+      reasonCode: blockCode,
       estimatedMinutes: 0,
       targetRegions: [],
       countsTowardVolume: false,
       exercises: []
     };
   }
-
-  const prefs = s?.onboarding?.workoutPrefs || {};
-  const injuries = canonicalInjuries(prefs.injuries || []);
-  const profile = s?.profile || {};
   const since48h = dateOffset(today, -2);
 
   // Recent check-in within 48h for soreness & pain regions
@@ -303,6 +366,17 @@ export function composeActiveRecoverySession(s, now = clockNow()) {
     .sort((a, b) => a.date.localeCompare(b.date) || (Date.parse(a.at || '') || 0) - (Date.parse(b.at || '') || 0))
     .at(-1) || null;
   const painRegions = new Set(recentCheckin?.painRegions || []);
+  // Also exclude any muscle region with set.pain === true in the past 48h (BE-P0-08)
+  for (const log of s?.workoutLogs || []) {
+    if (!validDate(log.date) || log.date < since48h || log.date > today) continue;
+    if (!(log.sets || []).some(set => set.pain === true)) continue;
+    const ex = EXERCISE_BY_ID.get(log.exerciseId);
+    if (!ex) continue;
+    for (const m of ex.muscles || []) {
+      const reg = regionForMuscle(m.muscle_id);
+      if (Object.hasOwn(MUSCLE_REGIONS, reg)) painRegions.add(reg);
+    }
+  }
 
   const targetPrim = new Set();
   const targetAll = new Set();
@@ -393,7 +467,7 @@ export function composeActiveRecoverySession(s, now = clockNow()) {
     recommendedToday,
     blocked: false,
     reasonCode,
-    estimatedMinutes: Math.max(6, exercises.length * 2),
+    estimatedMinutes: exercises.length ? Math.max(6, exercises.length * 2) : 0,
     targetRegions: [...targetPrim],
     countsTowardVolume: false,
     exercises

@@ -46,6 +46,9 @@ const PUBLIC_PATHS = new Set([
   '/v1/auth/refresh',
   '/v1/auth/oauth/google',
   '/v1/auth/oauth/apple',
+  '/v1/auth/register',
+  '/v1/auth/login',
+  '/v1/auth/change-password',
   '/v1/webhooks/apple',
   '/v1/webhooks/google-play'
 ]);
@@ -63,32 +66,30 @@ export default {
       return app.fetch(new Request(request, { headers }), env, ctx);
     }
 
-    const hasBearer = /^Bearer\s+\S+/i.test(headers.get('Authorization') || '');
-    const existing = readAnonCookie(request);
-    let existingIdentity = null;
+    const rawAuth = (headers.get('Authorization') || '').trim();
+    if (!rawAuth) {
+      return Response.json(
+        formatErrorBody('Authentication required; provide a valid Bearer access token.', 401, null, { code: 'UNAUTHENTICATED' }),
+        {
+          status: 401,
+          headers: {
+            'Cache-Control': 'no-store',
+            'WWW-Authenticate': 'Bearer realm="curafit-api"'
+          }
+        }
+      );
+    }
+
+    const hasBearer = /^Bearer\s+\S+/i.test(rawAuth);
+    const existing = hasBearer ? readAnonCookie(request) : null;
     if (existing) {
+      let existingIdentity = null;
       try { existingIdentity = await anonymousIdentity(existing, env, true); }
       catch { return Response.json(formatErrorBody('Unable to verify session state; retry shortly.', 503, null, { code: 'AUTH_SESSION_CHECK_UNAVAILABLE', retryable: true }), { status: 503, headers: { 'Cache-Control': 'no-store' } }); }
       headers.set('x-anonymous-cookie-uid', existingIdentity);
     }
 
-    if (hasBearer) {
-      return await app.fetch(new Request(request, { headers }), env, ctx);
-    }
-
-    const uid = existing || crypto.randomUUID();
-    headers.set('oai-authenticated-user-id', existingIdentity || await anonymousIdentity(uid, env, false));
-
-    const response = await app.fetch(new Request(request, { headers }), env, ctx);
-    if (existing) return response;
-
-    const out = new Response(response.body, response);
-    const secureAttr = url.protocol === 'https:' ? '; Secure' : '';
-    out.headers.append(
-      'Set-Cookie',
-      `${COOKIE}=${uid}; Path=/; Max-Age=${ONE_YEAR}; HttpOnly${secureAttr}; SameSite=Lax`
-    );
-    return out;
+    return await app.fetch(new Request(request, { headers }), env, ctx);
   },
 
   async scheduled(event, env, ctx) {

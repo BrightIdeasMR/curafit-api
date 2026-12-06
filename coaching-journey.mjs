@@ -22,7 +22,14 @@ const advice={
 const fail=(code,message,status=400,extra={})=>{throw apiError(code,message,{status,...extra});};
 const active=c=>!terminal.has(c.status);
 const expired=(c,now)=>['proposed','question'].includes(c.status)&&Date.parse(c.createdAt)+7*86400000<=now;
-export function coachingContext(s,domain){return domain==='nutrition'?JSON.stringify([s.active_plan_id,s.profile?.goal]):JSON.stringify([s.workoutPlan?.id,s.profile?.goal]);}
+export function coachingContext(s,domain){
+ if(domain==='nutrition'){
+  const activeP=(s.plans||[]).find(p=>p.id===s.active_plan_id);
+  const anchor=activeP?.programId||s.active_plan_id||null;
+  return JSON.stringify([anchor,s.profile?.goal||null,...(s.preferences?.diet?[s.preferences.diet]:[])]);
+ }
+ return JSON.stringify([s.workoutPlan?.programId||s.workoutPlan?.id||null,s.profile?.goal||null]);
+}
 function evidence(s,domain,date){return {date,basedOnRevision:s.revision+1,context:coachingContext(s,domain),source:'user_report'};}
 export function currentFeedback(s,domain,today){
  const recent=(s.coachingFeedback||[]).filter(f=>f.domain===domain&&f.date<=today&&f.date>=dateOffset(today,-2)&&f.context===coachingContext(s,domain)).sort((a,b)=>a.at.localeCompare(b.at));

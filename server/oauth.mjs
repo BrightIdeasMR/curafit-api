@@ -93,14 +93,14 @@ function decodeJwtParts(token, provider) {
   }
 }
 
-async function fetchJwks(provider, env) {
+async function fetchJwks(provider, env, { forceRefresh = false } = {}) {
   const envKey = provider === 'google' ? 'OAUTH_GOOGLE_JWKS_JSON' : 'OAUTH_APPLE_JWKS_JSON';
   if (env?.[envKey]) {
     return typeof env[envKey] === 'string' ? JSON.parse(env[envKey]) : env[envKey];
   }
   const uri = provider === 'google' ? (env?.OAUTH_GOOGLE_JWKS_URI || GOOGLE_JWKS_URI) : (env?.OAUTH_APPLE_JWKS_URI || APPLE_JWKS_URI);
   const cached = OAUTH_JWKS_CACHE.get(uri);
-  if (cached && cached.expiresAt > Date.now()) return cached.jwks;
+  if (!forceRefresh && cached && cached.expiresAt > Date.now()) return cached.jwks;
   let res;
   try {
     res = await fetchWithTimeout(uri);
@@ -124,8 +124,12 @@ async function verifyOidcToken(provider, rawToken, env, nowMs = Date.now()) {
     });
   }
 
-  const jwks = await fetchJwks(provider, env);
-  const jwk = header.kid ? (jwks?.keys || []).find(k => k.kid === header.kid) : (jwks?.keys || [])[0];
+  let jwks = await fetchJwks(provider, env);
+  let jwk = header.kid ? (jwks?.keys || []).find(k => k.kid === header.kid) : (jwks?.keys || [])[0];
+  if (!jwk && header.kid) {
+    jwks = await fetchJwks(provider, env, { forceRefresh: true });
+    jwk = (jwks?.keys || []).find(k => k.kid === header.kid);
+  }
   if (!jwk) {
     throw createApiError('Identity provider token is invalid or expired.', 401, {
       code: 'AUTH_OAUTH_TOKEN_INVALID',
@@ -168,16 +172,20 @@ async function verifyOidcToken(provider, rawToken, env, nowMs = Date.now()) {
 
   const expectedAudRaw = provider === 'google'
     ? (env?.GOOGLE_OAUTH_CLIENT_IDS || env?.OAUTH_GOOGLE_CLIENT_IDS)
-    : (env?.APPLE_CLIENT_ID || env?.OAUTH_APPLE_CLIENT_IDS);
-  if (expectedAudRaw) {
-    const allowed = String(expectedAudRaw).split(',').map(x => x.trim()).filter(Boolean);
-    const tokenAud = Array.isArray(payload.aud) ? payload.aud : [payload.aud];
-    if (!tokenAud.some(a => allowed.includes(a))) {
-      throw createApiError('Identity provider token is invalid or expired.', 401, {
-        code: 'AUTH_OAUTH_TOKEN_INVALID',
-        params: { provider }
-      });
-    }
+    : (env?.APPLE_CLIENT_ID || env?.APPLE_BUNDLE_ID || env?.OAUTH_APPLE_CLIENT_IDS);
+  const allowed = String(expectedAudRaw || '').split(',').map(x => x.trim()).filter(Boolean);
+  if (!allowed.length) {
+    throw createApiError('OAuth client audience configuration is missing on the server.', 503, {
+      code: 'AUTH_PROVIDER_NOT_CONFIGURED',
+      params: { provider }
+    });
+  }
+  const tokenAud = Array.isArray(payload.aud) ? payload.aud : [payload.aud];
+  if (!tokenAud.some(a => allowed.includes(a))) {
+    throw createApiError('Identity provider token is invalid or expired.', 401, {
+      code: 'AUTH_OAUTH_TOKEN_INVALID',
+      params: { provider }
+    });
   }
 
   if (typeof payload.sub !== 'string' || !payload.sub.trim() || payload.sub.length > 200) {
@@ -254,24 +262,26 @@ export async function authenticateSocialOAuth(db, env, provider, body, request) 
   }
 
   // 2. If not linked yet, check email collision / prevent silent takeover of existing accounts
+  // Never allow unauthenticated cross-provider linking (must authenticate first and call POST /v1/auth/oauth/link).
+  const verifiedEmail = claims.emailVerified && claims.email ? claims.email : null;
   if (!userRow && claims.email) {
     const byEmail = await db.prepare(
       'SELECT user_id, email, display_name, avatar_url, entitlement, created_at FROM coaching_users WHERE email=?'
     ).bind(claims.email).first();
     if (byEmail) {
-      const otherOauth = await db.prepare(
-        'SELECT provider FROM coaching_oauth_identities WHERE user_id=? AND provider!=? LIMIT 1'
-      ).bind(byEmail.user_id, provider).first();
       if (!claims.emailVerified) {
         throw createApiError('Identity provider email is not verified; link or sign in with a verified email.', 409, {
           code: 'AUTH_OAUTH_EMAIL_UNVERIFIED',
           params: { provider }
         });
       }
-      if (otherOauth && body?.linkExisting !== true) {
-        throw createApiError('An account with this email is already linked to another sign-in method.', 409, {
+      const existingOauth = await db.prepare(
+        'SELECT provider FROM coaching_oauth_identities WHERE user_id=? LIMIT 1'
+      ).bind(byEmail.user_id).first();
+      if (existingOauth) {
+        throw createApiError('An account with this email is already linked to another sign-in method. Sign in with your existing method and link this provider in Account Settings.', 409, {
           code: 'AUTH_PROVIDER_EMAIL_CONFLICT',
-          params: { existingProvider: otherOauth?.provider || 'other' }
+          params: { existingProvider: existingOauth.provider || 'other' }
         });
       }
       userRow = byEmail;
@@ -291,7 +301,7 @@ export async function authenticateSocialOAuth(db, env, provider, body, request) 
   if (!userRow) {
     isNewUser = true;
     const userId = `user:${crypto.randomUUID()}`;
-    const syntheticEmail = claims.email || `${provider}_${claims.subject.slice(0, 32).replace(/[^a-zA-Z0-9_-]/g, '')}@privaterelay.curafit.invalid`;
+    const syntheticEmail = verifiedEmail || `${provider}_${claims.subject.slice(0, 32).replace(/[^a-zA-Z0-9_-]/g, '')}@privaterelay.curafit.invalid`;
     userRow = {
       user_id: userId,
       email: syntheticEmail,
@@ -322,7 +332,7 @@ export async function authenticateSocialOAuth(db, env, provider, body, request) 
   stmts.push(
     db.prepare(
       'INSERT OR REPLACE INTO coaching_oauth_identities(provider,subject,user_id,email,apple_refresh_token_enc,created_at) VALUES(?,?,?,?,COALESCE(?,(SELECT apple_refresh_token_enc FROM coaching_oauth_identities WHERE provider=? AND subject=?)),?)'
-    ).bind(provider, claims.subject, userRow.user_id, claims.email || userRow.email, appleTokenEnc, provider, claims.subject, nowIso)
+    ).bind(provider, claims.subject, userRow.user_id, verifiedEmail || userRow.email, appleTokenEnc, provider, claims.subject, nowIso)
   );
 
   const sessionId = `sess_${crypto.randomUUID()}`;
@@ -373,8 +383,8 @@ export async function linkOAuthProvider(db, env, userId, provider, body = {}) {
   }
   const nowIso = new Date().toISOString();
   await db.prepare(
-    'INSERT OR REPLACE INTO coaching_oauth_identities(provider,subject,user_id,email,apple_refresh_token_enc,created_at) VALUES(?,?,?,?,?,?)'
-  ).bind(provider, claims.subject, userId, claims.email || null, appleTokenEnc, nowIso).run();
+    'INSERT OR REPLACE INTO coaching_oauth_identities(provider,subject,user_id,email,apple_refresh_token_enc,created_at) VALUES(?,?,?,?,COALESCE(?,(SELECT apple_refresh_token_enc FROM coaching_oauth_identities WHERE provider=? AND subject=?)),?)'
+  ).bind(provider, claims.subject, userId, (claims.emailVerified ? claims.email : null), appleTokenEnc, provider, claims.subject, nowIso).run();
   if (claims.picture) {
     await db.prepare(
       "UPDATE coaching_users SET avatar_url=?, updated_at=? WHERE user_id=? AND (avatar_url IS NULL OR avatar_url='')"

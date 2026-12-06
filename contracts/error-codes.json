@@ -279,6 +279,18 @@
       "params": [],
       "retryable": false
     },
+    "ANONYMOUS_NOT_ALLOWED": {
+      "httpStatus": 403,
+      "message": "Sign in with a verified CuraFit account to use this feature.",
+      "params": [],
+      "retryable": false
+    },
+    "PHOTO_ALREADY_UPLOADED": {
+      "httpStatus": 409,
+      "message": "This signed upload URL has already been used.",
+      "params": [],
+      "retryable": false
+    },
     "AUTH_HEADER_INVALID": {
       "httpStatus": 401,
       "message": "Authorization header must use Bearer token format.",
@@ -2181,6 +2193,84 @@
       "params": [
         "ingredientKey",
         "reasonCode"
+      ],
+      "retryable": false
+    },
+    "MATERNAL_MIN_CARBS_UNMET": {
+      "httpStatus": 400,
+      "message": "Daily carbohydrates are below the safe minimum ({minCarbsG} g) required during pregnancy.",
+      "params": [
+        "minCarbsG",
+        "actualCarbsG"
+      ],
+      "retryable": false
+    },
+    "EARLY_RENEWAL_LIMIT_REACHED": {
+      "httpStatus": 409,
+      "message": "Early plan renewal is only available within the final 2 days of your current week (max 2 early renewals per 7 days).",
+      "params": [
+        "remainingDays",
+        "maxEarlyRenewalsPerWeek"
+      ],
+      "retryable": false
+    },
+    "UNDERWEIGHT_DEFICIT_BLOCKED": {
+      "httpStatus": 422,
+      "message": "Calorie reductions are disabled when current BMI is below 18.5 for safety.",
+      "params": [
+        "bmi"
+      ],
+      "retryable": false
+    },
+    "POSTPARTUM_EARLY_WORKOUT_CLEARANCE": {
+      "httpStatus": 422,
+      "message": "Physician clearance is required before starting resistance training during early postpartum recovery.",
+      "params": [
+        "deliveryType",
+        "minWeeks"
+      ],
+      "retryable": false
+    },
+    "CYCLE_RETENTION_DEFICIT_BLOCKED": {
+      "httpStatus": 409,
+      "message": "Calorie reductions are paused during temporary late-luteal or menstrual water retention.",
+      "params": [
+        "cyclePhase"
+      ],
+      "retryable": false
+    },
+    "RAMADAN_DEFICIT_BLOCKED": {
+      "httpStatus": 409,
+      "message": "Further calorie reductions are paused while Ramadan mode is active.",
+      "params": [],
+      "retryable": false
+    },
+    "SEASONAL_FLEX_DEFICIT_BLOCKED": {
+      "httpStatus": 409,
+      "message": "Calorie reductions are paused while Seasonal Flex mode is active.",
+      "params": [],
+      "retryable": false
+    },
+    "KETO_VEGAN_INFEASIBLE": {
+      "httpStatus": 400,
+      "message": "Ketogenic nutrition requires non-nut protein pillars; add eggs, dairy, fish, or poultry, or choose a balanced or plant-forward diet.",
+      "params": [],
+      "retryable": false
+    },
+    "REFERENCE_UNIT_ONLY": {
+      "httpStatus": 400,
+      "message": "This catalog item only supports reference portion units and cannot be switched to gram weight.",
+      "params": [
+        "foodId"
+      ],
+      "retryable": false
+    },
+    "DUPLICATE_DAY_SESSION": {
+      "httpStatus": 409,
+      "message": "Another distinct workout day session is already logged on this date.",
+      "params": [
+        "date",
+        "dayIndex"
       ],
       "retryable": false
     }

@@ -52,23 +52,70 @@ export async function signHs256Jwt(payload, secret, headerExtra = {}) {
   return `${data}.${base64UrlEncodeBytes(sig)}`;
 }
 
+function parseHs256Keyring(env) {
+  const activeKid = typeof env?.AUTH_JWT_SIGNING_KID === 'string' && env.AUTH_JWT_SIGNING_KID.trim()
+    ? env.AUTH_JWT_SIGNING_KID.trim()
+    : null;
+  const activeSecret = typeof env?.AUTH_JWT_SECRET === 'string' && env.AUTH_JWT_SECRET ? env.AUTH_JWT_SECRET : null;
+  const byKid = new Map();
+  const candidates = [];
+  if (activeSecret) {
+    if (activeKid) byKid.set(activeKid, activeSecret);
+    candidates.push(activeSecret);
+  }
+  const prevRaw = env?.AUTH_JWT_PREVIOUS_SECRETS;
+  if (typeof prevRaw === 'string' && prevRaw.trim()) {
+    const trimmed = prevRaw.trim();
+    if (trimmed.startsWith('{')) {
+      try {
+        const obj = JSON.parse(trimmed);
+        for (const [k, v] of Object.entries(obj || {})) {
+          if (typeof v === 'string' && v.length >= 16) {
+            byKid.set(String(k), v);
+            if (!candidates.includes(v)) candidates.push(v);
+          }
+        }
+      } catch {}
+    } else {
+      for (const part of trimmed.split(',').map(x => x.trim()).filter(Boolean)) {
+        const sep = part.indexOf(':');
+        if (sep > 0 && part.slice(sep + 1).length >= 16) {
+          const k = part.slice(0, sep).trim();
+          const v = part.slice(sep + 1).trim();
+          byKid.set(k, v);
+          if (!candidates.includes(v)) candidates.push(v);
+        } else if (part.length >= 16 && !candidates.includes(part)) {
+          candidates.push(part);
+        }
+      }
+    }
+  }
+  return { byKid, candidates };
+}
+
 async function verifySignature(alg, rawHeaderPayload, signatureBytes, env, kid) {
   const enc = new TextEncoder();
   const data = enc.encode(rawHeaderPayload);
 
   if (alg === 'HS256') {
-    const secret = env?.AUTH_JWT_SECRET;
-    if (!secret) {
+    const { byKid, candidates } = parseHs256Keyring(env);
+    if (!candidates.length) {
       throw createApiError('Authentication provider key material is not configured on the server.', 401, { code: 'AUTH_PROVIDER_NOT_CONFIGURED' });
     }
-    const key = await crypto.subtle.importKey(
-      'raw',
-      enc.encode(secret),
-      { name: 'HMAC', hash: 'SHA-256' },
-      false,
-      ['verify']
-    );
-    return await crypto.subtle.verify('HMAC', key, signatureBytes, data);
+    const secretsToTry = kid && byKid.has(kid) ? [byKid.get(kid)] : candidates;
+    for (const secret of secretsToTry) {
+      const key = await crypto.subtle.importKey(
+        'raw',
+        enc.encode(secret),
+        { name: 'HMAC', hash: 'SHA-256' },
+        false,
+        ['verify']
+      );
+      if (await crypto.subtle.verify('HMAC', key, signatureBytes, data)) {
+        return true;
+      }
+    }
+    return false;
   }
 
   if (alg === 'RS256' || alg === 'ES256') {
@@ -120,13 +167,24 @@ export async function verifyBearerToken(token, env, nowMs = Date.now()) {
   const [h64, p64, s64] = parts;
   const header = base64UrlDecodeJson(h64);
   const payload = base64UrlDecodeJson(p64);
-  const sigBytes = base64UrlDecodeBytes(s64);
+  let sigBytes;
+  try {
+    sigBytes = base64UrlDecodeBytes(s64);
+  } catch {
+    throw createApiError('Malformed JWT access token.', 401, { code: 'AUTH_TOKEN_MALFORMED' });
+  }
 
   if (!header || typeof header.alg !== 'string' || header.alg === 'none') {
     throw createApiError('Unsupported JWT signing method.', 401, { code: 'AUTH_UNSUPPORTED_ALG' });
   }
 
-  const validSig = await verifySignature(header.alg, `${h64}.${p64}`, sigBytes, env, header.kid);
+  let validSig = false;
+  try {
+    validSig = await verifySignature(header.alg, `${h64}.${p64}`, sigBytes, env, header.kid);
+  } catch (sigErr) {
+    if (sigErr?.code?.startsWith('AUTH_')) throw sigErr;
+    throw createApiError('Malformed JWT access token.', 401, { code: 'AUTH_TOKEN_MALFORMED' });
+  }
   if (!validSig) {
     throw createApiError('Invalid JWT signature.', 401, { code: 'AUTH_INVALID_SIGNATURE' });
   }
@@ -165,21 +223,24 @@ export async function verifyBearerToken(token, env, nowMs = Date.now()) {
   const userId = payload.sub.startsWith('user:') ? payload.sub : `user:${payload.sub}`;
   if (env?.DB) {
     try {
-      const revoked = await env.DB.prepare(
-        'SELECT revoked_at FROM coaching_auth_sessions WHERE user_id=? AND session_id=?'
-      ).bind(userId, sessionId).first();
-      if (revoked?.revoked_at) {
-        throw createApiError('Session has been revoked; sign in again.', 401, { code: 'AUTH_SESSION_REVOKED' });
+      const res = await env.DB.prepare(
+        "SELECT session_id, revoked_at FROM coaching_auth_sessions WHERE user_id=? AND session_id IN (?, '__deleted__', '__all__')"
+      ).bind(userId, sessionId).all();
+      const rows = res?.results || [];
+      let sessionRevoked = null;
+      let accountDeleted = null;
+      let globalRevoke = null;
+      for (const r of rows) {
+        if (r.session_id === '__deleted__') accountDeleted = r;
+        else if (r.session_id === '__all__') globalRevoke = r;
+        else if (r.session_id === sessionId) sessionRevoked = r;
       }
-      const deleted = await env.DB.prepare(
-        'SELECT revoked_at FROM coaching_auth_sessions WHERE user_id=? AND session_id=?'
-      ).bind(userId, '__deleted__').first();
-      if (deleted?.revoked_at) {
+      if (accountDeleted?.revoked_at) {
         throw createApiError('This account has been permanently deleted.', 401, { code: 'ACCOUNT_DELETED' });
       }
-      const globalRevoke = await env.DB.prepare(
-        'SELECT revoked_at FROM coaching_auth_sessions WHERE user_id=? AND session_id=?'
-      ).bind(userId, '__all__').first();
+      if (sessionRevoked?.revoked_at) {
+        throw createApiError('Session has been revoked; sign in again.', 401, { code: 'AUTH_SESSION_REVOKED' });
+      }
       if (globalRevoke?.revoked_at && payload.iat && (payload.iat + 1) * 1000 <= Date.parse(globalRevoke.revoked_at)) {
         throw createApiError('All sessions were revoked; sign in again.', 401, { code: 'AUTH_ALL_SESSIONS_REVOKED' });
       }
@@ -252,7 +313,9 @@ const MEM_RATE_LIMITS = new Map();
 
 export function checkRateLimit(userId, actionCategory = 'read', env = {}) {
   const defaultLimit = actionCategory === 'auth' ? 30 : (actionCategory === 'write' ? 120 : 300);
-  const maxPerMinute = Number(env?.RATE_LIMIT_PER_MINUTE) || defaultLimit;
+  const maxPerMinute = actionCategory === 'auth'
+    ? (Number(env?.RATE_LIMIT_AUTH_PER_MINUTE) || defaultLimit)
+    : (Number(env?.RATE_LIMIT_PER_MINUTE) || defaultLimit);
   const now = Date.now();
   const windowKey = `${userId}:${actionCategory}:${Math.floor(now / RATE_WINDOW_MS)}`;
   const current = (MEM_RATE_LIMITS.get(windowKey) || 0) + 1;
@@ -275,4 +338,19 @@ export function checkRateLimit(userId, actionCategory = 'read', env = {}) {
     });
   }
   return { remaining: Math.max(0, maxPerMinute - current), limit: maxPerMinute };
+}
+
+export async function checkEdgeRateLimit(key, actionCategory = 'read', env = {}) {
+  const limiter = actionCategory === 'auth' ? env?.RATE_LIMITER_AUTH : env?.RATE_LIMITER_API;
+  if (limiter && typeof limiter.limit === 'function') {
+    const outcome = await limiter.limit({ key: `${actionCategory}:${key}` });
+    if (outcome && outcome.success === false) {
+      throw createApiError('Too many requests per minute; wait a moment and retry.', 429, {
+        code: 'RATE_LIMITED',
+        params: { retryAfterSeconds: 60 },
+        retryable: true
+      });
+    }
+  }
+  return checkRateLimit(key, actionCategory, env);
 }

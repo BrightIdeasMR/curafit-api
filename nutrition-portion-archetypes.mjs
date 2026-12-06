@@ -2,6 +2,7 @@
 // Runtime-hygiene safe: zero Arabic regexes; 100% structured English keys, roles, categories, and slug tokens.
 
 import deepResearchOverrides from './data/deep-research-regional-overrides.json' with { type: 'json' };
+import foodPortionsRegistry from './data/food-portions-registry.json' with { type: 'json' };
 
 export const STANDARD_FRACTION_MULTIPLIERS = Object.freeze([0.25, 0.5, 0.75, 1, 1.5, 2]);
 
@@ -494,12 +495,14 @@ export function resolveStructuredAllergens(entryOrItem) {
   const text = `${entryOrItem?.id || ''} ${entryOrItem?.slug || ''} ${entryOrItem?.planningKey || ''} ${entryOrItem?.name_en || ''}`.toLowerCase();
   const tags = new Set();
 
-  // Safe plant-milk / gluten-free / lactose-free explicit exceptions
+  // Safe plant-milk / gluten-free / nut-butter explicit exceptions
   const isPlantMilk = hasAnyWord(text, ['almond milk', 'oat milk', 'soy milk', 'coconut milk', 'almond_milk', 'oat_milk', 'soy_milk', 'coconut_milk']);
+  const isNutButter = hasAnyWord(text, ['peanut butter', 'almond butter', 'cashew butter', 'peanut_butter', 'almond_butter', 'cashew_butter', 'peanutbutter']);
   const isGlutenFree = hasAnyWord(text, ['gluten_free', 'gluten-free', 'gluten free']);
-  const isLactoseFree = hasAnyWord(text, ['lactose_free', 'lactose-free', 'lactose free']);
+  const textWithoutNonGlutenBaladiOrGoat = text.replace(/\b(?:baladi_ghee|qishta_baladi|ghee_baladi|goat)\b/g, ' ');
+  const textWithoutNutButter = isNutButter ? text.replace(/\b(?:peanut|almond|cashew)[\s_]?butter\b/g, ' ') : text;
 
-  if ((hasAnyWord(text, ['fava', 'foul', 'taameya', 'broad bean', 'besara'])) && !hasAnyWord(text, ['peanut', 'soy', 'chickpea_falafel'])) {
+  if ((hasAnyWord(text, ['fava', 'foul', 'taameya', 'falafel', 'broad bean', 'besara'])) && !hasAnyWord(text, ['peanut', 'soy', 'chickpea_falafel'])) {
     tags.add('fava');
     tags.add('legumes');
   }
@@ -520,10 +523,10 @@ export function resolveStructuredAllergens(entryOrItem) {
   if (hasAnyWord(text, ['soy', 'tofu', 'edamame'])) {
     tags.add('soy');
   }
-  if (!isGlutenFree && hasAnyWord(text, ['bread', 'wheat', 'baladi', 'fino', 'shami', 'toast', 'pita', 'pasta', 'macaroni', 'spaghetti', 'noodle', 'bulgur', 'couscous', 'freekeh', 'semolina', 'flour', 'bechamel', 'kunafa', 'basbousa', 'baklava', 'feteer', 'hawawshi', 'koshary', 'biscuit', 'cake', 'oat'])) {
+  if (!isGlutenFree && hasAnyWord(textWithoutNonGlutenBaladiOrGoat, ['bread', 'wheat', 'baladi', 'fino', 'shami', 'toast', 'pita', 'pasta', 'macaroni', 'spaghetti', 'noodle', 'bulgur', 'couscous', 'freekeh', 'semolina', 'flour', 'bechamel', 'kunafa', 'basbousa', 'baklava', 'feteer', 'hawawshi', 'koshary', 'biscuit', 'cake', 'oat', 'barley', 'rye', 'malt', 'spelt', 'seitan'])) {
     tags.add('gluten');
   }
-  if (!isPlantMilk && !isLactoseFree && hasAnyWord(text, ['milk', 'yogurt', 'yoghurt', 'cheese', 'feta', 'areesh', 'kareesh', 'cottage', 'roumi', 'halloumi', 'mozzarella', 'cheddar', 'labneh', 'cream', 'butter', 'whey', 'bechamel', 'om_ali', 'roz_bel_laban', 'sahlab'])) {
+  if (!isPlantMilk && hasAnyWord(textWithoutNutButter, ['milk', 'yogurt', 'yoghurt', 'cheese', 'feta', 'areesh', 'kareesh', 'cottage', 'roumi', 'halloumi', 'mozzarella', 'cheddar', 'labneh', 'cream', 'butter', 'ghee', 'samna', 'qishta', 'whey', 'bechamel', 'om_ali', 'roz_bel_laban', 'sahlab', 'feteer_meshaltet'])) {
     tags.add('dairy');
   }
   if (hasAnyWord(text, ['egg', 'omelet', 'shakshuka', 'bechamel', 'mayonnaise']) && !hasAnyWord(text, ['eggplant'])) {
@@ -594,8 +597,9 @@ export function resolveCuratedClinicalValues(entry) {
   // 4. Total / Free Sugars (g / 100g) — vital for Diabetes & Fatty Liver (NAFLD)
   let sugars = v.sugars != null ? Number(v.sugars) : (override?.sugars ?? null);
   if (sugars == null) {
+    const isSavorySweetVeg = hasAnyWord(slug, ['sweet potato', 'sweet_potato', 'sweetpotato', 'sweet corn', 'sweet_corn', 'sweet pepper', 'sweet_pepper']);
     if (carbs <= 0.5) sugars = 0;
-    else if (hasAnyWord(slug, ['honey', 'sugar', 'molasses', 'asal', 'jam', 'halawa', 'dates', 'kunafa', 'basbousa', 'atayef', 'baklava', 'sweet', 'sugarcane', 'sobia', 'qamar'])) sugars = Math.round(carbs * 0.72 * 10) / 10;
+    else if (!isSavorySweetVeg && hasAnyWord(slug, ['honey', 'sugar', 'molasses', 'asal', 'jam', 'halawa', 'dates', 'kunafa', 'basbousa', 'atayef', 'baklava', 'sweet', 'sugarcane', 'sobia', 'qamar'])) sugars = Math.round(carbs * 0.72 * 10) / 10;
     else if (entry.category === 'fruits' || hasAnyWord(slug, ['juice', 'mango', 'orange', 'guava', 'banana', 'apple', 'watermelon', 'grape', 'fig'])) sugars = Math.round(Math.max(0, carbs - (fiber || 0)) * 0.78 * 10) / 10;
     else if (hasAnyWord(slug, ['milk', 'yogurt', 'rayeb'])) sugars = Math.round(carbs * 0.85 * 10) / 10;
     else sugars = Math.round(Math.min(3.5, carbs * 0.08) * 10) / 10;
@@ -631,4 +635,12 @@ export function getCuratedMenaDishes() {
 
 export function getClinicalDecisionRules() {
   return Array.isArray(deepResearchOverrides.clinicalDecisionRules) ? deepResearchOverrides.clinicalDecisionRules : [];
+}
+
+export function getPortionRegistry() {
+  return Array.isArray(foodPortionsRegistry.portionRegistry) ? foodPortionsRegistry.portionRegistry : [];
+}
+
+export function getCookingYieldsRegistry() {
+  return Array.isArray(foodPortionsRegistry.cookingYields) ? foodPortionsRegistry.cookingYields : [];
 }

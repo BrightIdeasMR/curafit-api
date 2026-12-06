@@ -1,0 +1,3558 @@
+{
+  "version": "2026.12.0-halal-mena",
+  "source": "curafit-mena-v5",
+  "clinicalStandards": {
+    "phosphorus_bioavailability_kdigo_2024": {
+      "organic_plant_absorption_pct": "20-50",
+      "organic_animal_absorption_pct": "40-60",
+      "inorganic_additive_absorption_pct": "90-100"
+    },
+    "purine_groups_mg_per_100g": {
+      "1": "<50 (very_low)",
+      "2": "50-100 (low_moderate)",
+      "3": "100-200 (moderate_high)",
+      "4": ">200 (high)"
+    },
+    "fodmap_reference_basis": "Monash_per_100g_edible_portion"
+  },
+  "count": 45,
+  "dishes": [
+    {
+      "id": "mena_v5_g2a_01",
+      "recordId": "G2A_01",
+      "set": "2a",
+      "slug": "v5_egyptian_baladi_bread_82_wheat",
+      "name_ar": "عيش بلدي مصري (استخراج 82%)",
+      "name_en": "Egyptian Baladi Bread (82% Wheat)",
+      "aliases": [
+        "عيش بلدي مصري (استخراج 82%)",
+        "Egyptian Baladi Bread (82% Wheat)"
+      ],
+      "region": "EG",
+      "regions": [
+        "egypt"
+      ],
+      "category": "carbs",
+      "role": "carb",
+      "state": "ready_to_eat",
+      "dataTier": "T1",
+      "evidenceTier": "AOAC_Wet_Lab_Plus_USDA_Submacro",
+      "sourceTitle": "NNI_Egypt_2006_Item12",
+      "values": {
+        "energy": "254",
+        "protein": "8.8",
+        "carbs": "52.5",
+        "fat": "1",
+        "fiber": "3.8",
+        "saturated": "0.2",
+        "sugars": "1.8",
+        "sodium": "338",
+        "potassium": "236",
+        "phosphorus": "134",
+        "iron": "2.89"
+      },
+      "portions": [
+        {
+          "unit_key": "baladi_loaf",
+          "label_ar": "حصة صغيرة (45 جم)",
+          "grams": 45
+        },
+        {
+          "unit_key": "baladi_loaf",
+          "label_ar": "حصة متوسطة (90 جم)",
+          "grams": 90
+        },
+        {
+          "unit_key": "baladi_loaf",
+          "label_ar": "حصة كبيرة (110 جم)",
+          "grams": 110
+        }
+      ],
+      "default_portion": {
+        "unit_key": "baladi_loaf",
+        "label_ar": "حصة متوسطة (90 جم)",
+        "grams": 90
+      },
+      "handCueEn": "1 MoSIT round loaf (open hand span, ~18 cm)",
+      "portionRegistryId": "P01",
+      "clinicalFlags": {
+        "phosphorusSpeciation": {
+          "tot": 134,
+          "plant": 134,
+          "animal": 0,
+          "inorg_add": 0
+        },
+        "ironSpeciation": {
+          "tot": 2.89,
+          "heme": 0,
+          "non_heme": 2.89
+        },
+        "pSource": "organic_plant",
+        "ironType": "non_heme",
+        "purineGroup": 1,
+        "fodmap": "high",
+        "evidenceTier": "AOAC_Wet_Lab_Plus_USDA_Submacro",
+        "source": "NNI_Egypt_2006_Item12"
+      }
+    },
+    {
+      "id": "mena_v5_g2a_02",
+      "recordId": "G2A_02",
+      "set": "2a",
+      "slug": "v5_chicken_shawarma_carved_meat_only",
+      "name_ar": "شاورما دجاج (لحم صافي بدون خبز)",
+      "name_en": "Chicken Shawarma (Carved Meat Only)",
+      "aliases": [
+        "شاورما دجاج (لحم صافي بدون خبز)",
+        "Chicken Shawarma (Carved Meat Only)"
+      ],
+      "region": "SA",
+      "regions": [
+        "egypt",
+        "levant",
+        "gulf"
+      ],
+      "category": "protein",
+      "role": "protein",
+      "state": "cooked",
+      "dataTier": "T1",
+      "evidenceTier": "AOAC_Wet_Lab_Plus_USDA_KP",
+      "sourceTitle": "Hoteit_2020_2021_Bahrain_FCT_2025",
+      "values": {
+        "energy": "197",
+        "protein": "29.7",
+        "carbs": "1.1",
+        "fat": "8.2",
+        "fiber": "0.2",
+        "saturated": "3.2",
+        "sugars": "1.1",
+        "sodium": "445",
+        "potassium": "310",
+        "phosphorus": "215",
+        "iron": "1.5"
+      },
+      "portions": [
+        {
+          "unit_key": "meat_piece",
+          "label_ar": "حصة صغيرة (80 جم)",
+          "grams": 80
+        },
+        {
+          "unit_key": "meat_piece",
+          "label_ar": "حصة متوسطة (150 جم)",
+          "grams": 150
+        },
+        {
+          "unit_key": "meat_piece",
+          "label_ar": "حصة كبيرة (250 جم)",
+          "grams": 250
+        }
+      ],
+      "default_portion": {
+        "unit_key": "meat_piece",
+        "label_ar": "حصة متوسطة (150 جم)",
+        "grams": 150
+      },
+      "handCueEn": "1 cupped palmful of shaved roasted chicken",
+      "portionRegistryId": "P48",
+      "clinicalFlags": {
+        "phosphorusSpeciation": {
+          "tot": 215,
+          "plant": 5,
+          "animal": 210,
+          "inorg_add": 0
+        },
+        "ironSpeciation": {
+          "tot": 1.5,
+          "heme": 0.6,
+          "non_heme": 0.9
+        },
+        "pSource": "organic_animal",
+        "ironType": "mixed_heme",
+        "purineGroup": 3,
+        "fodmap": "moderate",
+        "evidenceTier": "AOAC_Wet_Lab_Plus_USDA_KP",
+        "source": "Hoteit_2020_2021_Bahrain_FCT_2025"
+      }
+    },
+    {
+      "id": "mena_v5_g2a_03",
+      "recordId": "G2A_03",
+      "set": "2a",
+      "slug": "v5_chicken_shawarma_sandwich_wrap",
+      "name_ar": "ساندوتش شاورما دجاج (مع الثومية والمخلل)",
+      "name_en": "Chicken Shawarma Sandwich (Wrap)",
+      "aliases": [
+        "ساندوتش شاورما دجاج (مع الثومية والمخلل)",
+        "Chicken Shawarma Sandwich (Wrap)"
+      ],
+      "region": "SA",
+      "regions": [
+        "egypt",
+        "levant",
+        "gulf"
+      ],
+      "category": "dishes",
+      "role": "one_pot_dish",
+      "state": "ready_to_eat",
+      "dataTier": "T2",
+      "evidenceTier": "FAO_Recipe_Calc",
+      "sourceTitle": "Bawadi_2009_Hoteit_2021",
+      "values": {
+        "energy": "248",
+        "protein": "17.8",
+        "carbs": "22.4",
+        "fat": "9.8",
+        "fiber": "1.5",
+        "saturated": "2.4",
+        "sugars": "1.9",
+        "sodium": "540",
+        "potassium": "225",
+        "phosphorus": "162",
+        "iron": "1.65"
+      },
+      "portions": [
+        {
+          "unit_key": "sandwich",
+          "label_ar": "حصة صغيرة (120 جم)",
+          "grams": 120
+        },
+        {
+          "unit_key": "sandwich",
+          "label_ar": "حصة متوسطة (185 جم)",
+          "grams": 185
+        },
+        {
+          "unit_key": "sandwich",
+          "label_ar": "حصة كبيرة (280 جم)",
+          "grams": 280
+        }
+      ],
+      "default_portion": {
+        "unit_key": "sandwich",
+        "label_ar": "حصة متوسطة (185 جم)",
+        "grams": 185
+      },
+      "handCueEn": "1 standard Arabic/Saj wrap (160-230g UAE range)",
+      "portionRegistryId": "P49",
+      "clinicalFlags": {
+        "phosphorusSpeciation": {
+          "tot": 162,
+          "plant": 52,
+          "animal": 110,
+          "inorg_add": 0
+        },
+        "ironSpeciation": {
+          "tot": 1.65,
+          "heme": 0.35,
+          "non_heme": 1.3
+        },
+        "pSource": "organic_animal",
+        "ironType": "mixed_heme",
+        "purineGroup": 3,
+        "fodmap": "high",
+        "evidenceTier": "FAO_Recipe_Calc",
+        "source": "Bawadi_2009_Hoteit_2021"
+      }
+    },
+    {
+      "id": "mena_v5_g2a_04",
+      "recordId": "G2A_04",
+      "set": "2a",
+      "slug": "v5_beef_shawarma_carved_meat_only",
+      "name_ar": "شاورما لحم (لحم صافي بدون خبز)",
+      "name_en": "Beef Shawarma (Carved Meat Only)",
+      "aliases": [
+        "شاورما لحم (لحم صافي بدون خبز)",
+        "Beef Shawarma (Carved Meat Only)"
+      ],
+      "region": "SA",
+      "regions": [
+        "egypt",
+        "levant",
+        "gulf"
+      ],
+      "category": "protein",
+      "role": "protein",
+      "state": "cooked",
+      "dataTier": "T1",
+      "evidenceTier": "AOAC_Wet_Lab_Plus_USDA_KP",
+      "sourceTitle": "Hoteit_2020_2021_Bahrain_FCT_2025",
+      "values": {
+        "energy": "179",
+        "protein": "17.5",
+        "carbs": "2.6",
+        "fat": "11",
+        "fiber": "0.3",
+        "saturated": "4.9",
+        "sugars": "1",
+        "sodium": "412",
+        "potassium": "305",
+        "phosphorus": "195",
+        "iron": "1.4"
+      },
+      "portions": [
+        {
+          "unit_key": "meat_piece",
+          "label_ar": "حصة صغيرة (75 جم)",
+          "grams": 75
+        },
+        {
+          "unit_key": "meat_piece",
+          "label_ar": "حصة متوسطة (150 جم)",
+          "grams": 150
+        },
+        {
+          "unit_key": "meat_piece",
+          "label_ar": "حصة كبيرة (250 جم)",
+          "grams": 250
+        }
+      ],
+      "default_portion": {
+        "unit_key": "meat_piece",
+        "label_ar": "حصة متوسطة (150 جم)",
+        "grams": 150
+      },
+      "handCueEn": "1 cupped palmful of shaved beef/lamb",
+      "portionRegistryId": "P50",
+      "clinicalFlags": {
+        "phosphorusSpeciation": {
+          "tot": 195,
+          "plant": 7,
+          "animal": 188,
+          "inorg_add": 0
+        },
+        "ironSpeciation": {
+          "tot": 1.4,
+          "heme": 0.84,
+          "non_heme": 0.56
+        },
+        "pSource": "organic_animal",
+        "ironType": "mixed_heme",
+        "purineGroup": 3,
+        "fodmap": "moderate",
+        "evidenceTier": "AOAC_Wet_Lab_Plus_USDA_KP",
+        "source": "Hoteit_2020_2021_Bahrain_FCT_2025"
+      }
+    },
+    {
+      "id": "mena_v5_g2a_05",
+      "recordId": "G2A_05",
+      "set": "2a",
+      "slug": "v5_beef_shawarma_sandwich_wrap",
+      "name_ar": "ساندوتش شاورما لحم (مع الطحينة والبصل)",
+      "name_en": "Beef Shawarma Sandwich (Wrap)",
+      "aliases": [
+        "ساندوتش شاورما لحم (مع الطحينة والبصل)",
+        "Beef Shawarma Sandwich (Wrap)"
+      ],
+      "region": "SA",
+      "regions": [
+        "egypt",
+        "levant",
+        "gulf"
+      ],
+      "category": "dishes",
+      "role": "one_pot_dish",
+      "state": "ready_to_eat",
+      "dataTier": "T2",
+      "evidenceTier": "FAO_Recipe_Calc",
+      "sourceTitle": "Bawadi_2009_NNI_Baladi",
+      "values": {
+        "energy": "258",
+        "protein": "15.6",
+        "carbs": "23.8",
+        "fat": "11.2",
+        "fiber": "1.8",
+        "saturated": "4.1",
+        "sugars": "2.1",
+        "sodium": "525",
+        "potassium": "240",
+        "phosphorus": "168",
+        "iron": "2.35"
+      },
+      "portions": [
+        {
+          "unit_key": "sandwich",
+          "label_ar": "حصة صغيرة (120 جم)",
+          "grams": 120
+        },
+        {
+          "unit_key": "sandwich",
+          "label_ar": "حصة متوسطة (180 جم)",
+          "grams": 180
+        },
+        {
+          "unit_key": "sandwich",
+          "label_ar": "حصة كبيرة (270 جم)",
+          "grams": 270
+        }
+      ],
+      "default_portion": {
+        "unit_key": "sandwich",
+        "label_ar": "حصة متوسطة (180 جم)",
+        "grams": 180
+      },
+      "handCueEn": "1 standard Arabic/Fino wrap with tahini",
+      "portionRegistryId": "P51",
+      "clinicalFlags": {
+        "phosphorusSpeciation": {
+          "tot": 168,
+          "plant": 68,
+          "animal": 100,
+          "inorg_add": 0
+        },
+        "ironSpeciation": {
+          "tot": 2.35,
+          "heme": 0.85,
+          "non_heme": 1.5
+        },
+        "pSource": "organic_animal",
+        "ironType": "mixed_heme",
+        "purineGroup": 3,
+        "fodmap": "high",
+        "evidenceTier": "FAO_Recipe_Calc",
+        "source": "Bawadi_2009_NNI_Baladi"
+      }
+    },
+    {
+      "id": "mena_v5_g2a_06",
+      "recordId": "G2A_06",
+      "set": "2a",
+      "slug": "v5_egyptian_taameya_deep_fried_fava_bean",
+      "name_ar": "طعمية مصرية مقلية (بالفول المدشوش)",
+      "name_en": "Egyptian Taameya (Deep-Fried Fava Bean)",
+      "aliases": [
+        "طعمية مصرية مقلية (بالفول المدشوش)",
+        "Egyptian Taameya (Deep-Fried Fava Bean)"
+      ],
+      "region": "EG",
+      "regions": [
+        "egypt"
+      ],
+      "category": "breakfast",
+      "role": "protein",
+      "state": "ready_to_eat",
+      "dataTier": "T2",
+      "evidenceTier": "FAO_Recipe_Calc_Plus_Lab_Analogue",
+      "sourceTitle": "USDA_Fava_Hoteit_Bahrain_Falafel",
+      "values": {
+        "energy": "318",
+        "protein": "12.6",
+        "carbs": "30.8",
+        "fat": "16.2",
+        "fiber": "6.8",
+        "saturated": "2.3",
+        "sugars": "2.6",
+        "sodium": "540",
+        "potassium": "395",
+        "phosphorus": "185",
+        "iron": "3.1"
+      },
+      "portions": [
+        {
+          "unit_key": "taameya_patty",
+          "label_ar": "حصة صغيرة (20 جم)",
+          "grams": 20
+        },
+        {
+          "unit_key": "taameya_patty",
+          "label_ar": "حصة متوسطة (25 جم)",
+          "grams": 25
+        },
+        {
+          "unit_key": "taameya_patty",
+          "label_ar": "حصة كبيرة (35 جم)",
+          "grams": 35
+        }
+      ],
+      "default_portion": {
+        "unit_key": "taameya_patty",
+        "label_ar": "حصة متوسطة (25 جم)",
+        "grams": 25
+      },
+      "handCueEn": "1 standard street-cart green fava patty (2 thumbs)",
+      "portionRegistryId": "P13",
+      "clinicalFlags": {
+        "phosphorusSpeciation": {
+          "tot": 185,
+          "plant": 180,
+          "animal": 0,
+          "inorg_add": 5
+        },
+        "ironSpeciation": {
+          "tot": 3.1,
+          "heme": 0,
+          "non_heme": 3.1
+        },
+        "pSource": "inorganic_additive",
+        "ironType": "non_heme",
+        "purineGroup": 3,
+        "fodmap": "high",
+        "evidenceTier": "FAO_Recipe_Calc_Plus_Lab_Analogue",
+        "source": "USDA_Fava_Hoteit_Bahrain_Falafel"
+      }
+    },
+    {
+      "id": "mena_v5_g2a_07",
+      "recordId": "G2A_07",
+      "set": "2a",
+      "slug": "v5_egyptian_taameya_air_fried_light_oil",
+      "name_ar": "طعمية مصرية في القلاية الهوائية",
+      "name_en": "Egyptian Taameya (Air-Fried, Light Oil)",
+      "aliases": [
+        "طعمية مصرية في القلاية الهوائية",
+        "Egyptian Taameya (Air-Fried, Light Oil)"
+      ],
+      "region": "EG",
+      "regions": [
+        "egypt"
+      ],
+      "category": "breakfast",
+      "role": "protein",
+      "state": "ready_to_eat",
+      "dataTier": "T3",
+      "evidenceTier": "FAO_Retention_Model",
+      "sourceTitle": "Bognar_2002_Oil_Reduction_Model",
+      "values": {
+        "energy": "216",
+        "protein": "14.4",
+        "carbs": "34.8",
+        "fat": "3.4",
+        "fiber": "7.7",
+        "saturated": "0.5",
+        "sugars": "2.9",
+        "sodium": "590",
+        "potassium": "445",
+        "phosphorus": "210",
+        "iron": "3.5"
+      },
+      "portions": [
+        {
+          "unit_key": "taameya_patty",
+          "label_ar": "حصة صغيرة (20 جم)",
+          "grams": 20
+        },
+        {
+          "unit_key": "taameya_patty",
+          "label_ar": "حصة متوسطة (25 جم)",
+          "grams": 25
+        },
+        {
+          "unit_key": "taameya_patty",
+          "label_ar": "حصة كبيرة (35 جم)",
+          "grams": 35
+        }
+      ],
+      "default_portion": {
+        "unit_key": "taameya_patty",
+        "label_ar": "حصة متوسطة (25 جم)",
+        "grams": 25
+      },
+      "handCueEn": "1 standard street-cart green fava patty (2 thumbs)",
+      "portionRegistryId": "P13",
+      "clinicalFlags": {
+        "phosphorusSpeciation": {
+          "tot": 210,
+          "plant": 205,
+          "animal": 0,
+          "inorg_add": 5
+        },
+        "ironSpeciation": {
+          "tot": 3.5,
+          "heme": 0,
+          "non_heme": 3.5
+        },
+        "pSource": "inorganic_additive",
+        "ironType": "non_heme",
+        "purineGroup": 3,
+        "fodmap": "high",
+        "evidenceTier": "FAO_Retention_Model",
+        "source": "Bognar_2002_Oil_Reduction_Model"
+      }
+    },
+    {
+      "id": "mena_v5_g2a_08",
+      "recordId": "G2A_08",
+      "set": "2a",
+      "slug": "v5_tabbouleh_salad",
+      "name_ar": "تبولة شامية",
+      "name_en": "Tabbouleh Salad",
+      "aliases": [
+        "تبولة شامية",
+        "Tabbouleh Salad"
+      ],
+      "region": "SA",
+      "regions": [
+        "levant",
+        "gulf"
+      ],
+      "category": "vegetables",
+      "role": "veg_side",
+      "state": "ready_to_eat",
+      "dataTier": "T1",
+      "evidenceTier": "AOAC_Wet_Lab_Plus_USDA_KP",
+      "sourceTitle": "Hoteit_2020_2021_2024",
+      "values": {
+        "energy": "53",
+        "protein": "1.9",
+        "carbs": "6.1",
+        "fat": "2.3",
+        "fiber": "2.2",
+        "saturated": "0.4",
+        "sugars": "1",
+        "sodium": "464",
+        "potassium": "265",
+        "phosphorus": "42",
+        "iron": "1.4"
+      },
+      "portions": [
+        {
+          "unit_key": "small_plate",
+          "label_ar": "حصة صغيرة (80 جم)",
+          "grams": 80
+        },
+        {
+          "unit_key": "small_plate",
+          "label_ar": "حصة متوسطة (150 جم)",
+          "grams": 150
+        },
+        {
+          "unit_key": "small_plate",
+          "label_ar": "حصة كبيرة (250 جم)",
+          "grams": 250
+        }
+      ],
+      "default_portion": {
+        "unit_key": "small_plate",
+        "label_ar": "حصة متوسطة (150 جم)",
+        "grams": 150
+      },
+      "handCueEn": "1 heaped cup / side salad bowl",
+      "portionRegistryId": "P67",
+      "clinicalFlags": {
+        "phosphorusSpeciation": {
+          "tot": 42,
+          "plant": 42,
+          "animal": 0,
+          "inorg_add": 0
+        },
+        "ironSpeciation": {
+          "tot": 1.4,
+          "heme": 0,
+          "non_heme": 1.4
+        },
+        "pSource": "organic_plant",
+        "ironType": "non_heme",
+        "purineGroup": 1,
+        "fodmap": "low",
+        "evidenceTier": "AOAC_Wet_Lab_Plus_USDA_KP",
+        "source": "Hoteit_2020_2021_2024"
+      }
+    },
+    {
+      "id": "mena_v5_g2a_09",
+      "recordId": "G2A_09",
+      "set": "2a",
+      "slug": "v5_fattoush_salad",
+      "name_ar": "فتوش شامي",
+      "name_en": "Fattoush Salad",
+      "aliases": [
+        "فتوش شامي",
+        "Fattoush Salad"
+      ],
+      "region": "SA",
+      "regions": [
+        "levant",
+        "gulf"
+      ],
+      "category": "vegetables",
+      "role": "veg_side",
+      "state": "ready_to_eat",
+      "dataTier": "T1",
+      "evidenceTier": "AOAC_Wet_Lab_Plus_USDA_KP",
+      "sourceTitle": "Hoteit_2020_2021_2024",
+      "values": {
+        "energy": "52",
+        "protein": "1.5",
+        "carbs": "7.2",
+        "fat": "1.9",
+        "fiber": "1.8",
+        "saturated": "0.4",
+        "sugars": "2.3",
+        "sodium": "292",
+        "potassium": "195",
+        "phosphorus": "36",
+        "iron": "1"
+      },
+      "portions": [
+        {
+          "unit_key": "small_plate",
+          "label_ar": "حصة صغيرة (80 جم)",
+          "grams": 80
+        },
+        {
+          "unit_key": "small_plate",
+          "label_ar": "حصة متوسطة (150 جم)",
+          "grams": 150
+        },
+        {
+          "unit_key": "small_plate",
+          "label_ar": "حصة كبيرة (250 جم)",
+          "grams": 250
+        }
+      ],
+      "default_portion": {
+        "unit_key": "small_plate",
+        "label_ar": "حصة متوسطة (150 جم)",
+        "grams": 150
+      },
+      "handCueEn": "1 heaped cup / side salad bowl",
+      "portionRegistryId": "P67",
+      "clinicalFlags": {
+        "phosphorusSpeciation": {
+          "tot": 36,
+          "plant": 36,
+          "animal": 0,
+          "inorg_add": 0
+        },
+        "ironSpeciation": {
+          "tot": 1,
+          "heme": 0,
+          "non_heme": 1
+        },
+        "pSource": "organic_plant",
+        "ironType": "non_heme",
+        "purineGroup": 1,
+        "fodmap": "moderate",
+        "evidenceTier": "AOAC_Wet_Lab_Plus_USDA_KP",
+        "source": "Hoteit_2020_2021_2024"
+      }
+    },
+    {
+      "id": "mena_v5_g2a_10",
+      "recordId": "G2A_10",
+      "set": "2a",
+      "slug": "v5_baba_ghanoush_levantine_veg_olive_oil",
+      "name_ar": "بابا غنوج شامي (بالخضار وزيت الزيتون)",
+      "name_en": "Baba Ghanoush (Levantine Veg & Olive Oil)",
+      "aliases": [
+        "بابا غنوج شامي (بالخضار وزيت الزيتون)",
+        "Baba Ghanoush (Levantine Veg & Olive Oil)"
+      ],
+      "region": "LB",
+      "regions": [
+        "levant"
+      ],
+      "category": "vegetables",
+      "role": "veg_side",
+      "state": "ready_to_eat",
+      "dataTier": "T1",
+      "evidenceTier": "AOAC_Wet_Lab_Plus_USDA_KP",
+      "sourceTitle": "Hoteit_2020_2021",
+      "values": {
+        "energy": "39",
+        "protein": "1.1",
+        "carbs": "4.5",
+        "fat": "1.8",
+        "fiber": "2.1",
+        "saturated": "0.3",
+        "sugars": "2.2",
+        "sodium": "346",
+        "potassium": "215",
+        "phosphorus": "28",
+        "iron": "0.7"
+      },
+      "portions": [
+        {
+          "unit_key": "small_plate",
+          "label_ar": "حصة صغيرة (30 جم)",
+          "grams": 30
+        },
+        {
+          "unit_key": "small_plate",
+          "label_ar": "حصة متوسطة (90 جم)",
+          "grams": 90
+        },
+        {
+          "unit_key": "small_plate",
+          "label_ar": "حصة كبيرة (150 جم)",
+          "grams": 150
+        }
+      ],
+      "default_portion": {
+        "unit_key": "small_plate",
+        "label_ar": "حصة متوسطة (90 جم)",
+        "grams": 90
+      },
+      "handCueEn": "~1/2 cup mezze saucer (S=2 tbsp)",
+      "portionRegistryId": "P66",
+      "clinicalFlags": {
+        "phosphorusSpeciation": {
+          "tot": 28,
+          "plant": 28,
+          "animal": 0,
+          "inorg_add": 0
+        },
+        "ironSpeciation": {
+          "tot": 0.7,
+          "heme": 0,
+          "non_heme": 0.7
+        },
+        "pSource": "organic_plant",
+        "ironType": "non_heme",
+        "purineGroup": 1,
+        "fodmap": "low",
+        "evidenceTier": "AOAC_Wet_Lab_Plus_USDA_KP",
+        "source": "Hoteit_2020_2021"
+      }
+    },
+    {
+      "id": "mena_v5_g2b_01",
+      "recordId": "G2B_01",
+      "set": "2b",
+      "slug": "v5_maqluba_chicken_rice_fried_eggplant",
+      "name_ar": "مقلوبة دجاج بالباذنجان",
+      "name_en": "Maqluba (Chicken, Rice & Fried Eggplant)",
+      "aliases": [
+        "مقلوبة دجاج بالباذنجان",
+        "Maqluba (Chicken, Rice & Fried Eggplant)"
+      ],
+      "region": "LB",
+      "regions": [
+        "levant"
+      ],
+      "category": "dishes",
+      "role": "one_pot_dish",
+      "state": "cooked",
+      "dataTier": "T2",
+      "evidenceTier": "FAO_Recipe_Calc",
+      "sourceTitle": "Hoteit_Analogue_EuroFIR",
+      "values": {
+        "energy": "168",
+        "protein": "8.4",
+        "carbs": "19.8",
+        "fat": "6.2",
+        "fiber": "1.8",
+        "saturated": "1.4",
+        "sugars": "1.5",
+        "sodium": "380",
+        "potassium": "210",
+        "phosphorus": "108",
+        "iron": "1.15"
+      },
+      "portions": [
+        {
+          "unit_key": "medium_plate",
+          "label_ar": "حصة صغيرة (250 جم)",
+          "grams": 250
+        },
+        {
+          "unit_key": "medium_plate",
+          "label_ar": "حصة متوسطة (400 جم)",
+          "grams": 400
+        },
+        {
+          "unit_key": "medium_plate",
+          "label_ar": "حصة كبيرة (600 جم)",
+          "grams": 600
+        }
+      ],
+      "default_portion": {
+        "unit_key": "medium_plate",
+        "label_ar": "حصة متوسطة (400 جم)",
+        "grams": 400
+      },
+      "handCueEn": "1 standard diner plate (2 cupped hands rice + meat)",
+      "portionRegistryId": "P20",
+      "clinicalFlags": {
+        "phosphorusSpeciation": {
+          "tot": 108,
+          "plant": 46,
+          "animal": 62,
+          "inorg_add": 0
+        },
+        "ironSpeciation": {
+          "tot": 1.15,
+          "heme": 0.25,
+          "non_heme": 0.9
+        },
+        "pSource": "organic_animal",
+        "ironType": "mixed_heme",
+        "purineGroup": 2,
+        "fodmap": "moderate",
+        "evidenceTier": "FAO_Recipe_Calc",
+        "source": "Hoteit_Analogue_EuroFIR"
+      }
+    },
+    {
+      "id": "mena_v5_g2b_02",
+      "recordId": "G2B_02",
+      "set": "2b",
+      "slug": "v5_musakhan_sumac_chicken_on_taboon_bread",
+      "name_ar": "مسخن فلسطيني بالدجاج والسماق",
+      "name_en": "Musakhan (Sumac Chicken on Taboon Bread)",
+      "aliases": [
+        "مسخن فلسطيني بالدجاج والسماق",
+        "Musakhan (Sumac Chicken on Taboon Bread)"
+      ],
+      "region": "LB",
+      "regions": [
+        "levant"
+      ],
+      "category": "dishes",
+      "role": "one_pot_dish",
+      "state": "cooked",
+      "dataTier": "T2",
+      "evidenceTier": "FAO_Recipe_Calc",
+      "sourceTitle": "Palestine_Jordan_EuroFIR",
+      "values": {
+        "energy": "242",
+        "protein": "13.2",
+        "carbs": "20.5",
+        "fat": "11.8",
+        "fiber": "2.1",
+        "saturated": "2.2",
+        "sugars": "2.4",
+        "sodium": "430",
+        "potassium": "220",
+        "phosphorus": "145",
+        "iron": "1.6"
+      },
+      "portions": [
+        {
+          "unit_key": "medium_plate",
+          "label_ar": "حصة صغيرة (169 جم)",
+          "grams": 169
+        },
+        {
+          "unit_key": "medium_plate",
+          "label_ar": "حصة متوسطة (260 جم)",
+          "grams": 260
+        },
+        {
+          "unit_key": "medium_plate",
+          "label_ar": "حصة كبيرة (364 جم)",
+          "grams": 364
+        }
+      ],
+      "default_portion": {
+        "unit_key": "medium_plate",
+        "label_ar": "حصة متوسطة (260 جم)",
+        "grams": 260
+      },
+      "handCueEn": null,
+      "portionRegistryId": null,
+      "clinicalFlags": {
+        "phosphorusSpeciation": {
+          "tot": 145,
+          "plant": 55,
+          "animal": 90,
+          "inorg_add": 0
+        },
+        "ironSpeciation": {
+          "tot": 1.6,
+          "heme": 0.4,
+          "non_heme": 1.2
+        },
+        "pSource": "organic_animal",
+        "ironType": "mixed_heme",
+        "purineGroup": 3,
+        "fodmap": "high",
+        "evidenceTier": "FAO_Recipe_Calc",
+        "source": "Palestine_Jordan_EuroFIR"
+      }
+    },
+    {
+      "id": "mena_v5_g2b_03",
+      "recordId": "G2B_03",
+      "set": "2b",
+      "slug": "v5_mulukhiyah_cooked_jew_s_mallow_stew",
+      "name_ar": "ملوخية مطبوخة بالتقلية",
+      "name_en": "Mulukhiyah (Cooked Jew's Mallow Stew)",
+      "aliases": [
+        "ملوخية مطبوخة بالتقلية",
+        "Mulukhiyah (Cooked Jew's Mallow Stew)"
+      ],
+      "region": "LB",
+      "regions": [
+        "egypt",
+        "levant"
+      ],
+      "category": "dishes",
+      "role": "veg_side",
+      "state": "cooked",
+      "dataTier": "T1",
+      "evidenceTier": "AOAC_Wet_Lab",
+      "sourceTitle": "NNI_Egypt_2006_Item40_Hoteit_2020",
+      "values": {
+        "energy": "91",
+        "protein": "3.5",
+        "carbs": "9.8",
+        "fat": "6",
+        "fiber": "4.2",
+        "saturated": "1.9",
+        "sugars": "0.7",
+        "sodium": "300",
+        "potassium": "250",
+        "phosphorus": "74",
+        "iron": "1.4"
+      },
+      "portions": [
+        {
+          "unit_key": "ladle",
+          "label_ar": "حصة صغيرة (143 جم)",
+          "grams": 143
+        },
+        {
+          "unit_key": "ladle",
+          "label_ar": "حصة متوسطة (220 جم)",
+          "grams": 220
+        },
+        {
+          "unit_key": "ladle",
+          "label_ar": "حصة كبيرة (308 جم)",
+          "grams": 308
+        }
+      ],
+      "default_portion": {
+        "unit_key": "ladle",
+        "label_ar": "حصة متوسطة (220 جم)",
+        "grams": 220
+      },
+      "handCueEn": null,
+      "portionRegistryId": null,
+      "clinicalFlags": {
+        "phosphorusSpeciation": {
+          "tot": 74,
+          "plant": 68,
+          "animal": 6,
+          "inorg_add": 0
+        },
+        "ironSpeciation": {
+          "tot": 1.4,
+          "heme": 0.05,
+          "non_heme": 1.35
+        },
+        "pSource": "organic_plant",
+        "ironType": "mixed_heme",
+        "purineGroup": 1,
+        "fodmap": "high",
+        "evidenceTier": "AOAC_Wet_Lab",
+        "source": "NNI_Egypt_2006_Item40_Hoteit_2020"
+      }
+    },
+    {
+      "id": "mena_v5_g2b_04",
+      "recordId": "G2B_04",
+      "set": "2b",
+      "slug": "v5_shish_tawook_grilled_chicken_skewers",
+      "name_ar": "شيش طاووق مشوي",
+      "name_en": "Shish Tawook (Grilled Chicken Skewers)",
+      "aliases": [
+        "شيش طاووق مشوي",
+        "Shish Tawook (Grilled Chicken Skewers)"
+      ],
+      "region": "SA",
+      "regions": [
+        "egypt",
+        "levant",
+        "gulf"
+      ],
+      "category": "protein",
+      "role": "protein",
+      "state": "cooked",
+      "dataTier": "T2",
+      "evidenceTier": "FAO_Recipe_Calc",
+      "sourceTitle": "Qatar_FEL_2025_USDA",
+      "values": {
+        "energy": "156",
+        "protein": "24.8",
+        "carbs": "2.4",
+        "fat": "5.2",
+        "fiber": "0.2",
+        "saturated": "1.3",
+        "sugars": "1.1",
+        "sodium": "420",
+        "potassium": "290",
+        "phosphorus": "218",
+        "iron": "1.1"
+      },
+      "portions": [
+        {
+          "unit_key": "chicken_piece",
+          "label_ar": "حصة صغيرة (75 جم)",
+          "grams": 75
+        },
+        {
+          "unit_key": "chicken_piece",
+          "label_ar": "حصة متوسطة (100 جم)",
+          "grams": 100
+        },
+        {
+          "unit_key": "chicken_piece",
+          "label_ar": "حصة كبيرة (200 جم)",
+          "grams": 200
+        }
+      ],
+      "default_portion": {
+        "unit_key": "chicken_piece",
+        "label_ar": "حصة متوسطة (100 جم)",
+        "grams": 100
+      },
+      "handCueEn": "1 standard skewer (5-6 marinated cubes, palm size)",
+      "portionRegistryId": "P46",
+      "clinicalFlags": {
+        "phosphorusSpeciation": {
+          "tot": 218,
+          "plant": 8,
+          "animal": 210,
+          "inorg_add": 0
+        },
+        "ironSpeciation": {
+          "tot": 1.1,
+          "heme": 0.44,
+          "non_heme": 0.66
+        },
+        "pSource": "organic_animal",
+        "ironType": "mixed_heme",
+        "purineGroup": 3,
+        "fodmap": "moderate",
+        "evidenceTier": "FAO_Recipe_Calc",
+        "source": "Qatar_FEL_2025_USDA"
+      }
+    },
+    {
+      "id": "mena_v5_g2b_05",
+      "recordId": "G2B_05",
+      "set": "2b",
+      "slug": "v5_dawood_basha_beef_meatballs_in_tomato_sauce",
+      "name_ar": "داوود باشا بصلصة الطماطم",
+      "name_en": "Dawood Basha (Beef Meatballs in Tomato Sauce)",
+      "aliases": [
+        "داوود باشا بصلصة الطماطم",
+        "Dawood Basha (Beef Meatballs in Tomato Sauce)"
+      ],
+      "region": "LB",
+      "regions": [
+        "egypt",
+        "levant"
+      ],
+      "category": "dishes",
+      "role": "one_pot_dish",
+      "state": "cooked",
+      "dataTier": "T2",
+      "evidenceTier": "FAO_Recipe_Calc",
+      "sourceTitle": "Hoteit_Kafta_Analogue_USDA",
+      "values": {
+        "energy": "158",
+        "protein": "10.6",
+        "carbs": "8.4",
+        "fat": "9.2",
+        "fiber": "1.4",
+        "saturated": "3.6",
+        "sugars": "3.8",
+        "sodium": "410",
+        "potassium": "285",
+        "phosphorus": "122",
+        "iron": "1.85"
+      },
+      "portions": [
+        {
+          "unit_key": "medium_plate",
+          "label_ar": "حصة صغيرة (143 جم)",
+          "grams": 143
+        },
+        {
+          "unit_key": "medium_plate",
+          "label_ar": "حصة متوسطة (220 جم)",
+          "grams": 220
+        },
+        {
+          "unit_key": "medium_plate",
+          "label_ar": "حصة كبيرة (308 جم)",
+          "grams": 308
+        }
+      ],
+      "default_portion": {
+        "unit_key": "medium_plate",
+        "label_ar": "حصة متوسطة (220 جم)",
+        "grams": 220
+      },
+      "handCueEn": null,
+      "portionRegistryId": null,
+      "clinicalFlags": {
+        "phosphorusSpeciation": {
+          "tot": 122,
+          "plant": 27,
+          "animal": 95,
+          "inorg_add": 0
+        },
+        "ironSpeciation": {
+          "tot": 1.85,
+          "heme": 0.85,
+          "non_heme": 1
+        },
+        "pSource": "organic_animal",
+        "ironType": "mixed_heme",
+        "purineGroup": 3,
+        "fodmap": "high",
+        "evidenceTier": "FAO_Recipe_Calc",
+        "source": "Hoteit_Kafta_Analogue_USDA"
+      }
+    },
+    {
+      "id": "mena_v5_g2b_06",
+      "recordId": "G2B_06",
+      "set": "2b",
+      "slug": "v5_kibbeh_baked_in_tray_bil_sanieh",
+      "name_ar": "كبة بالصينية مشوية",
+      "name_en": "Kibbeh Baked in Tray (Bil Sanieh)",
+      "aliases": [
+        "كبة بالصينية مشوية",
+        "Kibbeh Baked in Tray (Bil Sanieh)"
+      ],
+      "region": "LB",
+      "regions": [
+        "levant"
+      ],
+      "category": "dishes",
+      "role": "one_pot_dish",
+      "state": "cooked",
+      "dataTier": "T1",
+      "evidenceTier": "AOAC_Wet_Lab_Plus_USDA_KP",
+      "sourceTitle": "Hoteit_2020_2021",
+      "values": {
+        "energy": "266",
+        "protein": "11.3",
+        "carbs": "19.7",
+        "fat": "15.8",
+        "fiber": "2.6",
+        "saturated": "3.7",
+        "sugars": "2.3",
+        "sodium": "478",
+        "potassium": "235",
+        "phosphorus": "148",
+        "iron": "1.8"
+      },
+      "portions": [
+        {
+          "unit_key": "casserole_piece",
+          "label_ar": "حصة صغيرة (104 جم)",
+          "grams": 104
+        },
+        {
+          "unit_key": "casserole_piece",
+          "label_ar": "حصة متوسطة (160 جم)",
+          "grams": 160
+        },
+        {
+          "unit_key": "casserole_piece",
+          "label_ar": "حصة كبيرة (224 جم)",
+          "grams": 224
+        }
+      ],
+      "default_portion": {
+        "unit_key": "casserole_piece",
+        "label_ar": "حصة متوسطة (160 جم)",
+        "grams": 160
+      },
+      "handCueEn": null,
+      "portionRegistryId": null,
+      "clinicalFlags": {
+        "phosphorusSpeciation": {
+          "tot": 148,
+          "plant": 68,
+          "animal": 80,
+          "inorg_add": 0
+        },
+        "ironSpeciation": {
+          "tot": 1.8,
+          "heme": 0.65,
+          "non_heme": 1.15
+        },
+        "pSource": "organic_animal",
+        "ironType": "mixed_heme",
+        "purineGroup": 3,
+        "fodmap": "high",
+        "evidenceTier": "AOAC_Wet_Lab_Plus_USDA_KP",
+        "source": "Hoteit_2020_2021"
+      }
+    },
+    {
+      "id": "mena_v5_g2b_07",
+      "recordId": "G2B_07",
+      "set": "2b",
+      "slug": "v5_kibbeh_fried_makliyeh_torpedoes",
+      "name_ar": "كبة مقلية محشية باللحم والصنوبر",
+      "name_en": "Kibbeh Fried (Makliyeh Torpedoes)",
+      "aliases": [
+        "كبة مقلية محشية باللحم والصنوبر",
+        "Kibbeh Fried (Makliyeh Torpedoes)"
+      ],
+      "region": "SA",
+      "regions": [
+        "levant",
+        "gulf"
+      ],
+      "category": "dishes",
+      "role": "one_pot_dish",
+      "state": "cooked",
+      "dataTier": "T2",
+      "evidenceTier": "FAO_Recipe_Calc",
+      "sourceTitle": "Qatar_FEL_2025_Bognar_2002",
+      "values": {
+        "energy": "286",
+        "protein": "11.8",
+        "carbs": "22.4",
+        "fat": "16.8",
+        "fiber": "2.8",
+        "saturated": "4.2",
+        "sugars": "1.8",
+        "sodium": "495",
+        "potassium": "240",
+        "phosphorus": "154",
+        "iron": "1.95"
+      },
+      "portions": [
+        {
+          "unit_key": "medium_item",
+          "label_ar": "حصة صغيرة (30 جم)",
+          "grams": 30
+        },
+        {
+          "unit_key": "medium_item",
+          "label_ar": "حصة متوسطة (50 جم)",
+          "grams": 50
+        },
+        {
+          "unit_key": "medium_item",
+          "label_ar": "حصة كبيرة (75 جم)",
+          "grams": 75
+        }
+      ],
+      "default_portion": {
+        "unit_key": "medium_item",
+        "label_ar": "حصة متوسطة (50 جم)",
+        "grams": 50
+      },
+      "handCueEn": "1 lemon-sized stuffed bulgur torpedo",
+      "portionRegistryId": "P62",
+      "clinicalFlags": {
+        "phosphorusSpeciation": {
+          "tot": 154,
+          "plant": 72,
+          "animal": 82,
+          "inorg_add": 0
+        },
+        "ironSpeciation": {
+          "tot": 1.95,
+          "heme": 0.7,
+          "non_heme": 1.25
+        },
+        "pSource": "organic_animal",
+        "ironType": "mixed_heme",
+        "purineGroup": 3,
+        "fodmap": "high",
+        "evidenceTier": "FAO_Recipe_Calc",
+        "source": "Qatar_FEL_2025_Bognar_2002"
+      }
+    },
+    {
+      "id": "mena_v5_g2b_08",
+      "recordId": "G2B_08",
+      "set": "2b",
+      "slug": "v5_manakish_zaatar",
+      "name_ar": "مناقيش زعتر بالزيت",
+      "name_en": "Manakish Zaatar",
+      "aliases": [
+        "مناقيش زعتر بالزيت",
+        "Manakish Zaatar"
+      ],
+      "region": "SA",
+      "regions": [
+        "levant",
+        "gulf"
+      ],
+      "category": "breakfast",
+      "role": "carb",
+      "state": "ready_to_eat",
+      "dataTier": "T2",
+      "evidenceTier": "FAO_Recipe_Calc",
+      "sourceTitle": "Bawadi_2009_USDA",
+      "values": {
+        "energy": "286",
+        "protein": "8.8",
+        "carbs": "35.5",
+        "fat": "12",
+        "fiber": "3.2",
+        "saturated": "1.9",
+        "sugars": "1.6",
+        "sodium": "545",
+        "potassium": "165",
+        "phosphorus": "128",
+        "iron": "2.75"
+      },
+      "portions": [
+        {
+          "unit_key": "arabic_loaf",
+          "label_ar": "حصة صغيرة (55 جم)",
+          "grams": 55
+        },
+        {
+          "unit_key": "arabic_loaf",
+          "label_ar": "حصة متوسطة (115 جم)",
+          "grams": 115
+        },
+        {
+          "unit_key": "arabic_loaf",
+          "label_ar": "حصة كبيرة (170 جم)",
+          "grams": 170
+        }
+      ],
+      "default_portion": {
+        "unit_key": "arabic_loaf",
+        "label_ar": "حصة متوسطة (115 جم)",
+        "grams": 115
+      },
+      "handCueEn": "1 standard bakery round pie (open hand span)",
+      "portionRegistryId": "P63",
+      "clinicalFlags": {
+        "phosphorusSpeciation": {
+          "tot": 128,
+          "plant": 128,
+          "animal": 0,
+          "inorg_add": 0
+        },
+        "ironSpeciation": {
+          "tot": 2.75,
+          "heme": 0,
+          "non_heme": 2.75
+        },
+        "pSource": "organic_plant",
+        "ironType": "non_heme",
+        "purineGroup": 1,
+        "fodmap": "high",
+        "evidenceTier": "FAO_Recipe_Calc",
+        "source": "Bawadi_2009_USDA"
+      }
+    },
+    {
+      "id": "mena_v5_g2b_09",
+      "recordId": "G2B_09",
+      "set": "2b",
+      "slug": "v5_manakish_cheese_akkawi",
+      "name_ar": "مناقيش جبنة عكاوي",
+      "name_en": "Manakish Cheese (Akkawi)",
+      "aliases": [
+        "مناقيش جبنة عكاوي",
+        "Manakish Cheese (Akkawi)"
+      ],
+      "region": "SA",
+      "regions": [
+        "levant",
+        "gulf"
+      ],
+      "category": "breakfast",
+      "role": "carb",
+      "state": "ready_to_eat",
+      "dataTier": "T2",
+      "evidenceTier": "FAO_Recipe_Calc",
+      "sourceTitle": "Bawadi_2009_USDA",
+      "values": {
+        "energy": "289",
+        "protein": "13.8",
+        "carbs": "32.8",
+        "fat": "11.4",
+        "fiber": "1.6",
+        "saturated": "6.8",
+        "sugars": "1.8",
+        "sodium": "640",
+        "potassium": "135",
+        "phosphorus": "215",
+        "iron": "1.65"
+      },
+      "portions": [
+        {
+          "unit_key": "arabic_loaf",
+          "label_ar": "حصة صغيرة (55 جم)",
+          "grams": 55
+        },
+        {
+          "unit_key": "arabic_loaf",
+          "label_ar": "حصة متوسطة (115 جم)",
+          "grams": 115
+        },
+        {
+          "unit_key": "arabic_loaf",
+          "label_ar": "حصة كبيرة (170 جم)",
+          "grams": 170
+        }
+      ],
+      "default_portion": {
+        "unit_key": "arabic_loaf",
+        "label_ar": "حصة متوسطة (115 جم)",
+        "grams": 115
+      },
+      "handCueEn": "1 standard bakery round pie (open hand span)",
+      "portionRegistryId": "P63",
+      "clinicalFlags": {
+        "phosphorusSpeciation": {
+          "tot": 215,
+          "plant": 65,
+          "animal": 150,
+          "inorg_add": 0
+        },
+        "ironSpeciation": {
+          "tot": 1.65,
+          "heme": 0,
+          "non_heme": 1.65
+        },
+        "pSource": "organic_animal",
+        "ironType": "non_heme",
+        "purineGroup": 1,
+        "fodmap": "high",
+        "evidenceTier": "FAO_Recipe_Calc",
+        "source": "Bawadi_2009_USDA"
+      }
+    },
+    {
+      "id": "mena_v5_g2b_10",
+      "recordId": "G2B_10",
+      "set": "2b",
+      "slug": "v5_mutabbal_eggplant_tahini_blend",
+      "name_ar": "متبل باذنجان بالطحينة",
+      "name_en": "Mutabbal (Eggplant & Tahini Blend)",
+      "aliases": [
+        "متبل باذنجان بالطحينة",
+        "Mutabbal (Eggplant & Tahini Blend)"
+      ],
+      "region": "SA",
+      "regions": [
+        "egypt",
+        "levant",
+        "gulf"
+      ],
+      "category": "vegetables",
+      "role": "veg_side",
+      "state": "ready_to_eat",
+      "dataTier": "T3",
+      "evidenceTier": "Exchange_List_Plus_FAO_Min",
+      "sourceTitle": "Qatar_FEL_PMC12787736_2025",
+      "values": {
+        "energy": "142",
+        "protein": "3.5",
+        "carbs": "6.9",
+        "fat": "10.9",
+        "fiber": "2.9",
+        "saturated": "1.8",
+        "sugars": "2.6",
+        "sodium": "365",
+        "potassium": "245",
+        "phosphorus": "92",
+        "iron": "1.35"
+      },
+      "portions": [
+        {
+          "unit_key": "small_plate",
+          "label_ar": "حصة صغيرة (30 جم)",
+          "grams": 30
+        },
+        {
+          "unit_key": "small_plate",
+          "label_ar": "حصة متوسطة (90 جم)",
+          "grams": 90
+        },
+        {
+          "unit_key": "small_plate",
+          "label_ar": "حصة كبيرة (150 جم)",
+          "grams": 150
+        }
+      ],
+      "default_portion": {
+        "unit_key": "small_plate",
+        "label_ar": "حصة متوسطة (90 جم)",
+        "grams": 90
+      },
+      "handCueEn": "~1/2 cup mezze saucer (S=2 tbsp)",
+      "portionRegistryId": "P66",
+      "clinicalFlags": {
+        "phosphorusSpeciation": {
+          "tot": 92,
+          "plant": 82,
+          "animal": 10,
+          "inorg_add": 0
+        },
+        "ironSpeciation": {
+          "tot": 1.35,
+          "heme": 0,
+          "non_heme": 1.35
+        },
+        "pSource": "organic_plant",
+        "ironType": "non_heme",
+        "purineGroup": 1,
+        "fodmap": "low",
+        "evidenceTier": "Exchange_List_Plus_FAO_Min",
+        "source": "Qatar_FEL_PMC12787736_2025"
+      }
+    },
+    {
+      "id": "mena_v5_g2b_11",
+      "recordId": "G2B_11",
+      "set": "2b",
+      "slug": "v5_jareesh_crushed_wheat_chicken_laban",
+      "name_ar": "جريش سعودي بالدجاج واللبن",
+      "name_en": "Jareesh (Crushed Wheat, Chicken & Laban)",
+      "aliases": [
+        "جريش سعودي بالدجاج واللبن",
+        "Jareesh (Crushed Wheat, Chicken & Laban)"
+      ],
+      "region": "SA",
+      "regions": [
+        "gulf"
+      ],
+      "category": "dishes",
+      "role": "one_pot_dish",
+      "state": "cooked",
+      "dataTier": "T2",
+      "evidenceTier": "ESHA_Recipe_Model_Plus_FAO_Min",
+      "sourceTitle": "Basaqr_PMC12641437_Summary",
+      "values": {
+        "energy": "120",
+        "protein": "5.1",
+        "carbs": "15.7",
+        "fat": "3.9",
+        "fiber": "2.4",
+        "saturated": "1.8",
+        "sugars": "1.6",
+        "sodium": "285",
+        "potassium": "165",
+        "phosphorus": "96",
+        "iron": "0.95"
+      },
+      "portions": [
+        {
+          "unit_key": "medium_plate",
+          "label_ar": "حصة صغيرة (156 جم)",
+          "grams": 156
+        },
+        {
+          "unit_key": "medium_plate",
+          "label_ar": "حصة متوسطة (240 جم)",
+          "grams": 240
+        },
+        {
+          "unit_key": "medium_plate",
+          "label_ar": "حصة كبيرة (336 جم)",
+          "grams": 336
+        }
+      ],
+      "default_portion": {
+        "unit_key": "medium_plate",
+        "label_ar": "حصة متوسطة (240 جم)",
+        "grams": 240
+      },
+      "handCueEn": null,
+      "portionRegistryId": null,
+      "clinicalFlags": {
+        "phosphorusSpeciation": {
+          "tot": 96,
+          "plant": 56,
+          "animal": 40,
+          "inorg_add": 0
+        },
+        "ironSpeciation": {
+          "tot": 0.95,
+          "heme": 0.15,
+          "non_heme": 0.8
+        },
+        "pSource": "organic_plant",
+        "ironType": "mixed_heme",
+        "purineGroup": 2,
+        "fodmap": "high",
+        "evidenceTier": "ESHA_Recipe_Model_Plus_FAO_Min",
+        "source": "Basaqr_PMC12641437_Summary"
+      }
+    },
+    {
+      "id": "mena_v5_g2b_12",
+      "recordId": "G2B_12",
+      "set": "2b",
+      "slug": "v5_marqooq_margoug_whole_wheat_stew",
+      "name_ar": "مرقوق سعودي باللحم والخضار",
+      "name_en": "Marqooq / Margoug (Whole-Wheat Stew)",
+      "aliases": [
+        "مرقوق سعودي باللحم والخضار",
+        "Marqooq / Margoug (Whole-Wheat Stew)"
+      ],
+      "region": "SA",
+      "regions": [
+        "gulf"
+      ],
+      "category": "dishes",
+      "role": "one_pot_dish",
+      "state": "cooked",
+      "dataTier": "T2",
+      "evidenceTier": "ESHA_Recipe_Model_Plus_FAO_Min",
+      "sourceTitle": "Basaqr_PMC12641437_2025",
+      "values": {
+        "energy": "89",
+        "protein": "4.1",
+        "carbs": "11",
+        "fat": "3.6",
+        "fiber": "1.9",
+        "saturated": "1.1",
+        "sugars": "2.1",
+        "sodium": "260",
+        "potassium": "215",
+        "phosphorus": "68",
+        "iron": "1.05"
+      },
+      "portions": [
+        {
+          "unit_key": "medium_plate",
+          "label_ar": "حصة صغيرة (169 جم)",
+          "grams": 169
+        },
+        {
+          "unit_key": "medium_plate",
+          "label_ar": "حصة متوسطة (260 جم)",
+          "grams": 260
+        },
+        {
+          "unit_key": "medium_plate",
+          "label_ar": "حصة كبيرة (364 جم)",
+          "grams": 364
+        }
+      ],
+      "default_portion": {
+        "unit_key": "medium_plate",
+        "label_ar": "حصة متوسطة (260 جم)",
+        "grams": 260
+      },
+      "handCueEn": null,
+      "portionRegistryId": null,
+      "clinicalFlags": {
+        "phosphorusSpeciation": {
+          "tot": 68,
+          "plant": 38,
+          "animal": 30,
+          "inorg_add": 0
+        },
+        "ironSpeciation": {
+          "tot": 1.05,
+          "heme": 0.3,
+          "non_heme": 0.75
+        },
+        "pSource": "organic_plant",
+        "ironType": "mixed_heme",
+        "purineGroup": 2,
+        "fodmap": "high",
+        "evidenceTier": "ESHA_Recipe_Model_Plus_FAO_Min",
+        "source": "Basaqr_PMC12641437_2025"
+      }
+    },
+    {
+      "id": "mena_v5_g2b_13",
+      "recordId": "G2B_13",
+      "set": "2b",
+      "slug": "v5_saleeg_hejazi_milk_broth_chicken_rice",
+      "name_ar": "سليق حجازي بالدجاج والحليب",
+      "name_en": "Saleeg (Hejazi Milk-Broth Chicken Rice)",
+      "aliases": [
+        "سليق حجازي بالدجاج والحليب",
+        "Saleeg (Hejazi Milk-Broth Chicken Rice)"
+      ],
+      "region": "SA",
+      "regions": [
+        "gulf"
+      ],
+      "category": "dishes",
+      "role": "one_pot_dish",
+      "state": "cooked",
+      "dataTier": "T2",
+      "evidenceTier": "ESHA_Recipe_Model_Plus_FAO_Min",
+      "sourceTitle": "Basaqr_PMC12641437_Summary",
+      "values": {
+        "energy": "112",
+        "protein": "6.5",
+        "carbs": "11.1",
+        "fat": "4.3",
+        "fiber": "0.4",
+        "saturated": "1.7",
+        "sugars": "1.5",
+        "sodium": "275",
+        "potassium": "135",
+        "phosphorus": "88",
+        "iron": "0.55"
+      },
+      "portions": [
+        {
+          "unit_key": "medium_plate",
+          "label_ar": "حصة صغيرة (169 جم)",
+          "grams": 169
+        },
+        {
+          "unit_key": "medium_plate",
+          "label_ar": "حصة متوسطة (260 جم)",
+          "grams": 260
+        },
+        {
+          "unit_key": "medium_plate",
+          "label_ar": "حصة كبيرة (364 جم)",
+          "grams": 364
+        }
+      ],
+      "default_portion": {
+        "unit_key": "medium_plate",
+        "label_ar": "حصة متوسطة (260 جم)",
+        "grams": 260
+      },
+      "handCueEn": null,
+      "portionRegistryId": null,
+      "clinicalFlags": {
+        "phosphorusSpeciation": {
+          "tot": 88,
+          "plant": 24,
+          "animal": 64,
+          "inorg_add": 0
+        },
+        "ironSpeciation": {
+          "tot": 0.55,
+          "heme": 0.18,
+          "non_heme": 0.37
+        },
+        "pSource": "organic_animal",
+        "ironType": "mixed_heme",
+        "purineGroup": 2,
+        "fodmap": "moderate",
+        "evidenceTier": "ESHA_Recipe_Model_Plus_FAO_Min",
+        "source": "Basaqr_PMC12641437_Summary"
+      }
+    },
+    {
+      "id": "mena_v5_g2b_14",
+      "recordId": "G2B_14",
+      "set": "2b",
+      "slug": "v5_mutabbaq_savory_egg_leek_minced_beef",
+      "name_ar": "مطبق مالح باللحم والبيض والكراث",
+      "name_en": "Mutabbaq Savory (Egg, Leek & Minced Beef)",
+      "aliases": [
+        "مطبق مالح باللحم والبيض والكراث",
+        "Mutabbaq Savory (Egg, Leek & Minced Beef)"
+      ],
+      "region": "SA",
+      "regions": [
+        "gulf"
+      ],
+      "category": "dishes",
+      "role": "one_pot_dish",
+      "state": "cooked",
+      "dataTier": "T2",
+      "evidenceTier": "ESHA_Recipe_Model_Plus_FAO_Min",
+      "sourceTitle": "Basaqr_PMC12641437_2025_Item11",
+      "values": {
+        "energy": "157",
+        "protein": "7",
+        "carbs": "16",
+        "fat": "6.9",
+        "fiber": "2",
+        "saturated": "2.1",
+        "sugars": "1.4",
+        "sodium": "390",
+        "potassium": "155",
+        "phosphorus": "104",
+        "iron": "1.45"
+      },
+      "portions": [
+        {
+          "unit_key": "casserole_piece",
+          "label_ar": "حصة صغيرة (104 جم)",
+          "grams": 104
+        },
+        {
+          "unit_key": "casserole_piece",
+          "label_ar": "حصة متوسطة (160 جم)",
+          "grams": 160
+        },
+        {
+          "unit_key": "casserole_piece",
+          "label_ar": "حصة كبيرة (224 جم)",
+          "grams": 224
+        }
+      ],
+      "default_portion": {
+        "unit_key": "casserole_piece",
+        "label_ar": "حصة متوسطة (160 جم)",
+        "grams": 160
+      },
+      "handCueEn": null,
+      "portionRegistryId": null,
+      "clinicalFlags": {
+        "phosphorusSpeciation": {
+          "tot": 104,
+          "plant": 42,
+          "animal": 62,
+          "inorg_add": 0
+        },
+        "ironSpeciation": {
+          "tot": 1.45,
+          "heme": 0.35,
+          "non_heme": 1.1
+        },
+        "pSource": "organic_animal",
+        "ironType": "mixed_heme",
+        "purineGroup": 2,
+        "fodmap": "high",
+        "evidenceTier": "ESHA_Recipe_Model_Plus_FAO_Min",
+        "source": "Basaqr_PMC12641437_2025_Item11"
+      }
+    },
+    {
+      "id": "mena_v5_g2b_15",
+      "recordId": "G2B_15",
+      "set": "2b",
+      "slug": "v5_samboosa_baked_minced_beef_pastry",
+      "name_ar": "سمبوسة لحم مخبوزة بالفرن",
+      "name_en": "Samboosa Baked (Minced Beef Pastry)",
+      "aliases": [
+        "سمبوسة لحم مخبوزة بالفرن",
+        "Samboosa Baked (Minced Beef Pastry)"
+      ],
+      "region": "SA",
+      "regions": [
+        "gulf"
+      ],
+      "category": "dishes",
+      "role": "one_pot_dish",
+      "state": "cooked",
+      "dataTier": "T2",
+      "evidenceTier": "FAO_Recipe_Calc",
+      "sourceTitle": "Bawadi_2009_Baked_Retention",
+      "values": {
+        "energy": "238",
+        "protein": "12.8",
+        "carbs": "29.5",
+        "fat": "7.6",
+        "fiber": "1.9",
+        "saturated": "2.8",
+        "sugars": "1.5",
+        "sodium": "440",
+        "potassium": "185",
+        "phosphorus": "126",
+        "iron": "2.1"
+      },
+      "portions": [
+        {
+          "unit_key": "medium_item",
+          "label_ar": "حصة صغيرة (25 جم)",
+          "grams": 25
+        },
+        {
+          "unit_key": "medium_item",
+          "label_ar": "حصة متوسطة (40 جم)",
+          "grams": 40
+        },
+        {
+          "unit_key": "medium_item",
+          "label_ar": "حصة كبيرة (50 جم)",
+          "grams": 50
+        }
+      ],
+      "default_portion": {
+        "unit_key": "medium_item",
+        "label_ar": "حصة متوسطة (40 جم)",
+        "grams": 40
+      },
+      "handCueEn": "1 standard 3-finger pastry triangle",
+      "portionRegistryId": "P61",
+      "clinicalFlags": {
+        "phosphorusSpeciation": {
+          "tot": 126,
+          "plant": 52,
+          "animal": 74,
+          "inorg_add": 0
+        },
+        "ironSpeciation": {
+          "tot": 2.1,
+          "heme": 0.75,
+          "non_heme": 1.35
+        },
+        "pSource": "organic_animal",
+        "ironType": "mixed_heme",
+        "purineGroup": 3,
+        "fodmap": "high",
+        "evidenceTier": "FAO_Recipe_Calc",
+        "source": "Bawadi_2009_Baked_Retention"
+      }
+    },
+    {
+      "id": "mena_v5_g2b_16",
+      "recordId": "G2B_16",
+      "set": "2b",
+      "slug": "v5_samboosa_fried_minced_beef_pastry",
+      "name_ar": "سمبوسة لحم مقلية",
+      "name_en": "Samboosa Fried (Minced Beef Pastry)",
+      "aliases": [
+        "سمبوسة لحم مقلية",
+        "Samboosa Fried (Minced Beef Pastry)"
+      ],
+      "region": "SA",
+      "regions": [
+        "gulf"
+      ],
+      "category": "dishes",
+      "role": "one_pot_dish",
+      "state": "cooked",
+      "dataTier": "T2",
+      "evidenceTier": "FAO_Recipe_Calc",
+      "sourceTitle": "Bawadi_2009_USDA_FNDDS",
+      "values": {
+        "energy": "322",
+        "protein": "11.8",
+        "carbs": "31",
+        "fat": "16.8",
+        "fiber": "1.8",
+        "saturated": "4.4",
+        "sugars": "1.4",
+        "sodium": "465",
+        "potassium": "175",
+        "phosphorus": "118",
+        "iron": "1.95"
+      },
+      "portions": [
+        {
+          "unit_key": "medium_item",
+          "label_ar": "حصة صغيرة (25 جم)",
+          "grams": 25
+        },
+        {
+          "unit_key": "medium_item",
+          "label_ar": "حصة متوسطة (40 جم)",
+          "grams": 40
+        },
+        {
+          "unit_key": "medium_item",
+          "label_ar": "حصة كبيرة (50 جم)",
+          "grams": 50
+        }
+      ],
+      "default_portion": {
+        "unit_key": "medium_item",
+        "label_ar": "حصة متوسطة (40 جم)",
+        "grams": 40
+      },
+      "handCueEn": "1 standard 3-finger pastry triangle",
+      "portionRegistryId": "P61",
+      "clinicalFlags": {
+        "phosphorusSpeciation": {
+          "tot": 118,
+          "plant": 48,
+          "animal": 70,
+          "inorg_add": 0
+        },
+        "ironSpeciation": {
+          "tot": 1.95,
+          "heme": 0.7,
+          "non_heme": 1.25
+        },
+        "pSource": "organic_animal",
+        "ironType": "mixed_heme",
+        "purineGroup": 3,
+        "fodmap": "high",
+        "evidenceTier": "FAO_Recipe_Calc",
+        "source": "Bawadi_2009_USDA_FNDDS"
+      }
+    },
+    {
+      "id": "mena_v5_g2b_17",
+      "recordId": "G2B_17",
+      "set": "2b",
+      "slug": "v5_luqaimat_awameh_fried_sweet_dumplings",
+      "name_ar": "لقيمات / عوامة بالقطر أو الدبس",
+      "name_en": "Luqaimat / Awameh (Fried Sweet Dumplings)",
+      "aliases": [
+        "لقيمات / عوامة بالقطر أو الدبس",
+        "Luqaimat / Awameh (Fried Sweet Dumplings)"
+      ],
+      "region": "SA",
+      "regions": [
+        "gulf"
+      ],
+      "category": "desserts",
+      "role": "one_pot_dish",
+      "state": "ready_to_eat",
+      "dataTier": "T3",
+      "evidenceTier": "Exchange_Lab_Reconciled",
+      "sourceTitle": "Qatar_FEL_PMC12787736_UAEU",
+      "values": {
+        "energy": "328",
+        "protein": "3.8",
+        "carbs": "56.5",
+        "fat": "9.8",
+        "fiber": "1.1",
+        "saturated": "2.2",
+        "sugars": "31",
+        "sodium": "165",
+        "potassium": "95",
+        "phosphorus": "58",
+        "iron": "0.95"
+      },
+      "portions": [
+        {
+          "unit_key": "serving",
+          "label_ar": "حصة صغيرة (59 جم)",
+          "grams": 59
+        },
+        {
+          "unit_key": "serving",
+          "label_ar": "حصة متوسطة (90 جم)",
+          "grams": 90
+        },
+        {
+          "unit_key": "serving",
+          "label_ar": "حصة كبيرة (126 جم)",
+          "grams": 126
+        }
+      ],
+      "default_portion": {
+        "unit_key": "serving",
+        "label_ar": "حصة متوسطة (90 جم)",
+        "grams": 90
+      },
+      "handCueEn": null,
+      "portionRegistryId": null,
+      "clinicalFlags": {
+        "phosphorusSpeciation": {
+          "tot": 58,
+          "plant": 46,
+          "animal": 12,
+          "inorg_add": 0
+        },
+        "ironSpeciation": {
+          "tot": 0.95,
+          "heme": 0,
+          "non_heme": 0.95
+        },
+        "pSource": "organic_plant",
+        "ironType": "non_heme",
+        "purineGroup": 1,
+        "fodmap": "high",
+        "evidenceTier": "Exchange_Lab_Reconciled",
+        "source": "Qatar_FEL_PMC12787736_UAEU"
+      }
+    },
+    {
+      "id": "mena_v5_g2b_18",
+      "recordId": "G2B_18",
+      "set": "2b",
+      "slug": "v5_moroccan_harira_soup",
+      "name_ar": "حريرة مغربية تقليدية",
+      "name_en": "Moroccan Harira Soup",
+      "aliases": [
+        "حريرة مغربية تقليدية",
+        "Moroccan Harira Soup"
+      ],
+      "region": "MA",
+      "regions": [
+        "maghreb"
+      ],
+      "category": "dishes",
+      "role": "one_pot_dish",
+      "state": "cooked",
+      "dataTier": "T2",
+      "evidenceTier": "FAO_Recipe_Calc",
+      "sourceTitle": "Moroccan_VIGISAN_2021_Ingredients",
+      "values": {
+        "energy": "78",
+        "protein": "4.4",
+        "carbs": "11.2",
+        "fat": "1.8",
+        "fiber": "2.6",
+        "saturated": "0.6",
+        "sugars": "2.1",
+        "sodium": "340",
+        "potassium": "235",
+        "phosphorus": "72",
+        "iron": "1.35"
+      },
+      "portions": [
+        {
+          "unit_key": "ladle",
+          "label_ar": "حصة صغيرة (100 جم)",
+          "grams": 100
+        },
+        {
+          "unit_key": "ladle",
+          "label_ar": "حصة متوسطة (200 جم)",
+          "grams": 200
+        },
+        {
+          "unit_key": "ladle",
+          "label_ar": "حصة كبيرة (280 جم)",
+          "grams": 280
+        }
+      ],
+      "default_portion": {
+        "unit_key": "ladle",
+        "label_ar": "حصة متوسطة (200 جم)",
+        "grams": 200
+      },
+      "handCueEn": "1 standard soup cup (S=1/2 cup, L=deep bowl)",
+      "portionRegistryId": "P27",
+      "clinicalFlags": {
+        "phosphorusSpeciation": {
+          "tot": 72,
+          "plant": 52,
+          "animal": 20,
+          "inorg_add": 0
+        },
+        "ironSpeciation": {
+          "tot": 1.35,
+          "heme": 0.2,
+          "non_heme": 1.15
+        },
+        "pSource": "organic_plant",
+        "ironType": "mixed_heme",
+        "purineGroup": 2,
+        "fodmap": "high",
+        "evidenceTier": "FAO_Recipe_Calc",
+        "source": "Moroccan_VIGISAN_2021_Ingredients"
+      }
+    },
+    {
+      "id": "mena_v5_g2b_19",
+      "recordId": "G2B_19",
+      "set": "2b",
+      "slug": "v5_couscous_with_seven_vegetables",
+      "name_ar": "كسكسي مغاربي بالسبع خضار والحمص",
+      "name_en": "Couscous with Seven Vegetables",
+      "aliases": [
+        "كسكسي مغاربي بالسبع خضار والحمص",
+        "Couscous with Seven Vegetables"
+      ],
+      "region": "MA",
+      "regions": [
+        "maghreb"
+      ],
+      "category": "dishes",
+      "role": "one_pot_dish",
+      "state": "cooked",
+      "dataTier": "T2",
+      "evidenceTier": "FAO_Recipe_Calc",
+      "sourceTitle": "Moroccan_VIGISAN_2021_CIQUAL",
+      "values": {
+        "energy": "118",
+        "protein": "3.9",
+        "carbs": "20.4",
+        "fat": "2.4",
+        "fiber": "3.1",
+        "saturated": "0.5",
+        "sugars": "2.8",
+        "sodium": "295",
+        "potassium": "210",
+        "phosphorus": "68",
+        "iron": "1.1"
+      },
+      "portions": [
+        {
+          "unit_key": "medium_plate",
+          "label_ar": "حصة صغيرة (60 جم)",
+          "grams": 60
+        },
+        {
+          "unit_key": "medium_plate",
+          "label_ar": "حصة متوسطة (157 جم)",
+          "grams": 157
+        },
+        {
+          "unit_key": "medium_plate",
+          "label_ar": "حصة كبيرة (250 جم)",
+          "grams": 250
+        }
+      ],
+      "default_portion": {
+        "unit_key": "medium_plate",
+        "label_ar": "حصة متوسطة (157 جم)",
+        "grams": 157
+      },
+      "handCueEn": "1 cup = 157g (1 tbsp=12g, 5 tbsp=60g, 1 plate=250g)",
+      "portionRegistryId": "P24",
+      "clinicalFlags": {
+        "phosphorusSpeciation": {
+          "tot": 68,
+          "plant": 68,
+          "animal": 0,
+          "inorg_add": 0
+        },
+        "ironSpeciation": {
+          "tot": 1.1,
+          "heme": 0,
+          "non_heme": 1.1
+        },
+        "pSource": "organic_plant",
+        "ironType": "non_heme",
+        "purineGroup": 2,
+        "fodmap": "high",
+        "evidenceTier": "FAO_Recipe_Calc",
+        "source": "Moroccan_VIGISAN_2021_CIQUAL"
+      }
+    },
+    {
+      "id": "mena_v5_g2b_20",
+      "recordId": "G2B_20",
+      "set": "2b",
+      "slug": "v5_couscous_with_chicken_vegetables",
+      "name_ar": "كسكسي مغاربي بالدجاج والخضار",
+      "name_en": "Couscous with Chicken & Vegetables",
+      "aliases": [
+        "كسكسي مغاربي بالدجاج والخضار",
+        "Couscous with Chicken & Vegetables"
+      ],
+      "region": "MA",
+      "regions": [
+        "maghreb"
+      ],
+      "category": "dishes",
+      "role": "one_pot_dish",
+      "state": "cooked",
+      "dataTier": "T2",
+      "evidenceTier": "FAO_Recipe_Calc",
+      "sourceTitle": "Moroccan_VIGISAN_2021_CIQUAL",
+      "values": {
+        "energy": "142",
+        "protein": "9.2",
+        "carbs": "18.2",
+        "fat": "3.6",
+        "fiber": "2.4",
+        "saturated": "0.9",
+        "sugars": "2.1",
+        "sodium": "330",
+        "potassium": "225",
+        "phosphorus": "112",
+        "iron": "1.15"
+      },
+      "portions": [
+        {
+          "unit_key": "medium_plate",
+          "label_ar": "حصة صغيرة (60 جم)",
+          "grams": 60
+        },
+        {
+          "unit_key": "medium_plate",
+          "label_ar": "حصة متوسطة (157 جم)",
+          "grams": 157
+        },
+        {
+          "unit_key": "medium_plate",
+          "label_ar": "حصة كبيرة (250 جم)",
+          "grams": 250
+        }
+      ],
+      "default_portion": {
+        "unit_key": "medium_plate",
+        "label_ar": "حصة متوسطة (157 جم)",
+        "grams": 157
+      },
+      "handCueEn": "1 cup = 157g (1 tbsp=12g, 5 tbsp=60g, 1 plate=250g)",
+      "portionRegistryId": "P24",
+      "clinicalFlags": {
+        "phosphorusSpeciation": {
+          "tot": 112,
+          "plant": 50,
+          "animal": 62,
+          "inorg_add": 0
+        },
+        "ironSpeciation": {
+          "tot": 1.15,
+          "heme": 0.22,
+          "non_heme": 0.93
+        },
+        "pSource": "organic_animal",
+        "ironType": "mixed_heme",
+        "purineGroup": 2,
+        "fodmap": "high",
+        "evidenceTier": "FAO_Recipe_Calc",
+        "source": "Moroccan_VIGISAN_2021_CIQUAL"
+      }
+    },
+    {
+      "id": "mena_v5_g2b_21",
+      "recordId": "G2B_21",
+      "set": "2b",
+      "slug": "v5_chicken_tagine_with_olives_preserved_lemon",
+      "name_ar": "طاجين دجاج بالزيتون والليمون المرقد",
+      "name_en": "Chicken Tagine with Olives & Preserved Lemon",
+      "aliases": [
+        "طاجين دجاج بالزيتون والليمون المرقد",
+        "Chicken Tagine with Olives & Preserved Lemon"
+      ],
+      "region": "MA",
+      "regions": [
+        "maghreb"
+      ],
+      "category": "dishes",
+      "role": "one_pot_dish",
+      "state": "cooked",
+      "dataTier": "T2",
+      "evidenceTier": "FAO_Recipe_Calc",
+      "sourceTitle": "Moroccan_VIGISAN_2021_USDA",
+      "values": {
+        "energy": "148",
+        "protein": "14.6",
+        "carbs": "3.8",
+        "fat": "8.2",
+        "fiber": "1.1",
+        "saturated": "1.8",
+        "sugars": "1.2",
+        "sodium": "520",
+        "potassium": "245",
+        "phosphorus": "142",
+        "iron": "1.25"
+      },
+      "portions": [
+        {
+          "unit_key": "medium_plate",
+          "label_ar": "حصة صغيرة (163 جم)",
+          "grams": 163
+        },
+        {
+          "unit_key": "medium_plate",
+          "label_ar": "حصة متوسطة (250 جم)",
+          "grams": 250
+        },
+        {
+          "unit_key": "medium_plate",
+          "label_ar": "حصة كبيرة (350 جم)",
+          "grams": 350
+        }
+      ],
+      "default_portion": {
+        "unit_key": "medium_plate",
+        "label_ar": "حصة متوسطة (250 جم)",
+        "grams": 250
+      },
+      "handCueEn": null,
+      "portionRegistryId": null,
+      "clinicalFlags": {
+        "phosphorusSpeciation": {
+          "tot": 142,
+          "plant": 18,
+          "animal": 124,
+          "inorg_add": 0
+        },
+        "ironSpeciation": {
+          "tot": 1.25,
+          "heme": 0.42,
+          "non_heme": 0.83
+        },
+        "pSource": "organic_animal",
+        "ironType": "mixed_heme",
+        "purineGroup": 3,
+        "fodmap": "moderate",
+        "evidenceTier": "FAO_Recipe_Calc",
+        "source": "Moroccan_VIGISAN_2021_USDA"
+      }
+    },
+    {
+      "id": "mena_v5_g2b_22",
+      "recordId": "G2B_22",
+      "set": "2b",
+      "slug": "v5_beef_lamb_tagine_with_prunes_almonds",
+      "name_ar": "طاجين لحم مغربي بالبرقوق واللوز",
+      "name_en": "Beef/Lamb Tagine with Prunes & Almonds",
+      "aliases": [
+        "طاجين لحم مغربي بالبرقوق واللوز",
+        "Beef/Lamb Tagine with Prunes & Almonds"
+      ],
+      "region": "MA",
+      "regions": [
+        "maghreb"
+      ],
+      "category": "dishes",
+      "role": "one_pot_dish",
+      "state": "cooked",
+      "dataTier": "T2",
+      "evidenceTier": "FAO_Recipe_Calc",
+      "sourceTitle": "Moroccan_VIGISAN_2021_USDA",
+      "values": {
+        "energy": "192",
+        "protein": "13.8",
+        "carbs": "11.4",
+        "fat": "10.2",
+        "fiber": "2.2",
+        "saturated": "3.6",
+        "sugars": "7.4",
+        "sodium": "360",
+        "potassium": "340",
+        "phosphorus": "152",
+        "iron": "2.15"
+      },
+      "portions": [
+        {
+          "unit_key": "medium_plate",
+          "label_ar": "حصة صغيرة (163 جم)",
+          "grams": 163
+        },
+        {
+          "unit_key": "medium_plate",
+          "label_ar": "حصة متوسطة (250 جم)",
+          "grams": 250
+        },
+        {
+          "unit_key": "medium_plate",
+          "label_ar": "حصة كبيرة (350 جم)",
+          "grams": 350
+        }
+      ],
+      "default_portion": {
+        "unit_key": "medium_plate",
+        "label_ar": "حصة متوسطة (250 جم)",
+        "grams": 250
+      },
+      "handCueEn": null,
+      "portionRegistryId": null,
+      "clinicalFlags": {
+        "phosphorusSpeciation": {
+          "tot": 152,
+          "plant": 36,
+          "animal": 116,
+          "inorg_add": 0
+        },
+        "ironSpeciation": {
+          "tot": 2.15,
+          "heme": 1.05,
+          "non_heme": 1.1
+        },
+        "pSource": "organic_animal",
+        "ironType": "mixed_heme",
+        "purineGroup": 3,
+        "fodmap": "high",
+        "evidenceTier": "FAO_Recipe_Calc",
+        "source": "Moroccan_VIGISAN_2021_USDA"
+      }
+    },
+    {
+      "id": "mena_v5_g2b_23",
+      "recordId": "G2B_23",
+      "set": "2b",
+      "slug": "v5_shakshuka_poached_eggs_in_tomato_pepper",
+      "name_ar": "شكشوكة بالبيض والطماطم والفلفل",
+      "name_en": "Shakshuka (Poached Eggs in Tomato-Pepper)",
+      "aliases": [
+        "شكشوكة بالبيض والطماطم والفلفل",
+        "Shakshuka (Poached Eggs in Tomato-Pepper)"
+      ],
+      "region": "SA",
+      "regions": [
+        "egypt",
+        "gulf",
+        "maghreb"
+      ],
+      "category": "breakfast",
+      "role": "one_pot_dish",
+      "state": "cooked",
+      "dataTier": "T2",
+      "evidenceTier": "FAO_Recipe_Calc",
+      "sourceTitle": "MENA_Standard_USDA",
+      "values": {
+        "energy": "116",
+        "protein": "5.8",
+        "carbs": "5.6",
+        "fat": "7.8",
+        "fiber": "1.4",
+        "saturated": "1.9",
+        "sugars": "3.4",
+        "sodium": "345",
+        "potassium": "230",
+        "phosphorus": "94",
+        "iron": "1.35"
+      },
+      "portions": [
+        {
+          "unit_key": "small_plate",
+          "label_ar": "حصة صغيرة (130 جم)",
+          "grams": 130
+        },
+        {
+          "unit_key": "small_plate",
+          "label_ar": "حصة متوسطة (200 جم)",
+          "grams": 200
+        },
+        {
+          "unit_key": "small_plate",
+          "label_ar": "حصة كبيرة (280 جم)",
+          "grams": 280
+        }
+      ],
+      "default_portion": {
+        "unit_key": "small_plate",
+        "label_ar": "حصة متوسطة (200 جم)",
+        "grams": 200
+      },
+      "handCueEn": null,
+      "portionRegistryId": null,
+      "clinicalFlags": {
+        "phosphorusSpeciation": {
+          "tot": 94,
+          "plant": 24,
+          "animal": 70,
+          "inorg_add": 0
+        },
+        "ironSpeciation": {
+          "tot": 1.35,
+          "heme": 0,
+          "non_heme": 1.35
+        },
+        "pSource": "organic_animal",
+        "ironType": "non_heme",
+        "purineGroup": 1,
+        "fodmap": "moderate",
+        "evidenceTier": "FAO_Recipe_Calc",
+        "source": "MENA_Standard_USDA"
+      }
+    },
+    {
+      "id": "mena_v5_g2b_24",
+      "recordId": "G2B_24",
+      "set": "2b",
+      "slug": "v5_ful_medames_with_oil_lemon",
+      "name_ar": "فول مدمس بالزيت والليمون",
+      "name_en": "Ful Medames with Oil & Lemon",
+      "aliases": [
+        "فول مدمس بالزيت والليمون",
+        "Ful Medames with Oil & Lemon"
+      ],
+      "region": "LB",
+      "regions": [
+        "egypt",
+        "levant"
+      ],
+      "category": "breakfast",
+      "role": "protein",
+      "state": "cooked",
+      "dataTier": "T1",
+      "evidenceTier": "AOAC_Wet_Lab_Plus_USDA_KP",
+      "sourceTitle": "Hoteit_2020_2021_Bawadi_2009",
+      "values": {
+        "energy": "132",
+        "protein": "6.8",
+        "carbs": "15.2",
+        "fat": "5.2",
+        "fiber": "4.6",
+        "saturated": "0.7",
+        "sugars": "1.6",
+        "sodium": "440",
+        "potassium": "255",
+        "phosphorus": "108",
+        "iron": "1.55"
+      },
+      "portions": [
+        {
+          "unit_key": "ladle",
+          "label_ar": "حصة صغيرة (60 جم)",
+          "grams": 60
+        },
+        {
+          "unit_key": "ladle",
+          "label_ar": "حصة متوسطة (115 جم)",
+          "grams": 115
+        },
+        {
+          "unit_key": "ladle",
+          "label_ar": "حصة كبيرة (230 جم)",
+          "grams": 230
+        }
+      ],
+      "default_portion": {
+        "unit_key": "ladle",
+        "label_ar": "حصة متوسطة (115 جم)",
+        "grams": 115
+      },
+      "handCueEn": "1/2 cup (1 cupped fist; S=3 tbsp, L=full bowl)",
+      "portionRegistryId": "P16",
+      "clinicalFlags": {
+        "phosphorusSpeciation": {
+          "tot": 108,
+          "plant": 108,
+          "animal": 0,
+          "inorg_add": 0
+        },
+        "ironSpeciation": {
+          "tot": 1.55,
+          "heme": 0,
+          "non_heme": 1.55
+        },
+        "pSource": "organic_plant",
+        "ironType": "non_heme",
+        "purineGroup": 2,
+        "fodmap": "high",
+        "evidenceTier": "AOAC_Wet_Lab_Plus_USDA_KP",
+        "source": "Hoteit_2020_2021_Bawadi_2009"
+      }
+    },
+    {
+      "id": "mena_v5_g2b_25",
+      "recordId": "G2B_25",
+      "set": "2b",
+      "slug": "v5_ful_medames_with_tahini_oil",
+      "name_ar": "فول مدمس بالطحينة",
+      "name_en": "Ful Medames with Tahini & Oil",
+      "aliases": [
+        "فول مدمس بالطحينة",
+        "Ful Medames with Tahini & Oil"
+      ],
+      "region": "LB",
+      "regions": [
+        "egypt",
+        "levant"
+      ],
+      "category": "breakfast",
+      "role": "protein",
+      "state": "cooked",
+      "dataTier": "T2",
+      "evidenceTier": "FAO_Recipe_Calc",
+      "sourceTitle": "Bawadi_Hoteit_USDA_Tahini",
+      "values": {
+        "energy": "154",
+        "protein": "7.8",
+        "carbs": "15.6",
+        "fat": "7.2",
+        "fiber": "4.9",
+        "saturated": "1",
+        "sugars": "1.5",
+        "sodium": "455",
+        "potassium": "275",
+        "phosphorus": "138",
+        "iron": "2.05"
+      },
+      "portions": [
+        {
+          "unit_key": "ladle",
+          "label_ar": "حصة صغيرة (60 جم)",
+          "grams": 60
+        },
+        {
+          "unit_key": "ladle",
+          "label_ar": "حصة متوسطة (115 جم)",
+          "grams": 115
+        },
+        {
+          "unit_key": "ladle",
+          "label_ar": "حصة كبيرة (230 جم)",
+          "grams": 230
+        }
+      ],
+      "default_portion": {
+        "unit_key": "ladle",
+        "label_ar": "حصة متوسطة (115 جم)",
+        "grams": 115
+      },
+      "handCueEn": "1/2 cup (1 cupped fist; S=3 tbsp, L=full bowl)",
+      "portionRegistryId": "P16",
+      "clinicalFlags": {
+        "phosphorusSpeciation": {
+          "tot": 138,
+          "plant": 138,
+          "animal": 0,
+          "inorg_add": 0
+        },
+        "ironSpeciation": {
+          "tot": 2.05,
+          "heme": 0,
+          "non_heme": 2.05
+        },
+        "pSource": "organic_plant",
+        "ironType": "non_heme",
+        "purineGroup": 2,
+        "fodmap": "high",
+        "evidenceTier": "FAO_Recipe_Calc",
+        "source": "Bawadi_Hoteit_USDA_Tahini"
+      }
+    },
+    {
+      "id": "mena_v5_g2b_26",
+      "recordId": "G2B_26",
+      "set": "2b",
+      "slug": "v5_egyptian_koshary_complete_bowl",
+      "name_ar": "كشري مصري متكامل",
+      "name_en": "Egyptian Koshary (Complete Bowl)",
+      "aliases": [
+        "كشري مصري متكامل",
+        "Egyptian Koshary (Complete Bowl)"
+      ],
+      "region": "EG",
+      "regions": [
+        "egypt"
+      ],
+      "category": "dishes",
+      "role": "one_pot_dish",
+      "state": "cooked",
+      "dataTier": "T2",
+      "evidenceTier": "FAO_Recipe_Calc_Plus_Lipid_Lab",
+      "sourceTitle": "PMC8470785_USDA_FAO",
+      "values": {
+        "energy": "146",
+        "protein": "4.6",
+        "carbs": "23.4",
+        "fat": "4.1",
+        "fiber": "3.1",
+        "saturated": "0.6",
+        "sugars": "2.2",
+        "sodium": "340",
+        "potassium": "195",
+        "phosphorus": "86",
+        "iron": "1.45"
+      },
+      "portions": [
+        {
+          "unit_key": "medium_plate",
+          "label_ar": "حصة صغيرة (195 جم)",
+          "grams": 195
+        },
+        {
+          "unit_key": "medium_plate",
+          "label_ar": "حصة متوسطة (300 جم)",
+          "grams": 300
+        },
+        {
+          "unit_key": "medium_plate",
+          "label_ar": "حصة كبيرة (420 جم)",
+          "grams": 420
+        }
+      ],
+      "default_portion": {
+        "unit_key": "medium_plate",
+        "label_ar": "حصة متوسطة (300 جم)",
+        "grams": 300
+      },
+      "handCueEn": null,
+      "portionRegistryId": null,
+      "clinicalFlags": {
+        "phosphorusSpeciation": {
+          "tot": 86,
+          "plant": 86,
+          "animal": 0,
+          "inorg_add": 0
+        },
+        "ironSpeciation": {
+          "tot": 1.45,
+          "heme": 0,
+          "non_heme": 1.45
+        },
+        "pSource": "organic_plant",
+        "ironType": "non_heme",
+        "purineGroup": 2,
+        "fodmap": "high",
+        "evidenceTier": "FAO_Recipe_Calc_Plus_Lipid_Lab",
+        "source": "PMC8470785_USDA_FAO"
+      }
+    },
+    {
+      "id": "mena_v5_g2b_27",
+      "recordId": "G2B_27",
+      "set": "2b",
+      "slug": "v5_mahshi_grape_leaves_warak_enab",
+      "name_ar": "محشي ورق عنب",
+      "name_en": "Mahshi Grape Leaves (Warak Enab)",
+      "aliases": [
+        "محشي ورق عنب",
+        "Mahshi Grape Leaves (Warak Enab)"
+      ],
+      "region": "LB",
+      "regions": [
+        "egypt",
+        "levant"
+      ],
+      "category": "dishes",
+      "role": "one_pot_dish",
+      "state": "cooked",
+      "dataTier": "T1",
+      "evidenceTier": "AOAC_Wet_Lab_Plus_USDA_KP",
+      "sourceTitle": "Hoteit_2020_2021",
+      "values": {
+        "energy": "102",
+        "protein": "4.4",
+        "carbs": "17.7",
+        "fat": "1.5",
+        "fiber": "2.8",
+        "saturated": "0.4",
+        "sugars": "1.1",
+        "sodium": "416",
+        "potassium": "210",
+        "phosphorus": "64",
+        "iron": "1.3"
+      },
+      "portions": [
+        {
+          "unit_key": "six_mahshi",
+          "label_ar": "حصة صغيرة (60 جم)",
+          "grams": 60
+        },
+        {
+          "unit_key": "six_mahshi",
+          "label_ar": "حصة متوسطة (120 جم)",
+          "grams": 120
+        },
+        {
+          "unit_key": "six_mahshi",
+          "label_ar": "حصة كبيرة (180 جم)",
+          "grams": 180
+        }
+      ],
+      "default_portion": {
+        "unit_key": "six_mahshi",
+        "label_ar": "حصة متوسطة (120 جم)",
+        "grams": 120
+      },
+      "handCueEn": "8 finger-sized rolls (1 roll≈15g; S=4, L=12)",
+      "portionRegistryId": "P64",
+      "clinicalFlags": {
+        "phosphorusSpeciation": {
+          "tot": 64,
+          "plant": 56,
+          "animal": 8,
+          "inorg_add": 0
+        },
+        "ironSpeciation": {
+          "tot": 1.3,
+          "heme": 0.15,
+          "non_heme": 1.15
+        },
+        "pSource": "organic_plant",
+        "ironType": "mixed_heme",
+        "purineGroup": 1,
+        "fodmap": "moderate",
+        "evidenceTier": "AOAC_Wet_Lab_Plus_USDA_KP",
+        "source": "Hoteit_2020_2021"
+      }
+    },
+    {
+      "id": "mena_v5_g2b_28",
+      "recordId": "G2B_28",
+      "set": "2b",
+      "slug": "v5_mahshi_cabbage_rolls_koromb_malfouf",
+      "name_ar": "محشي كرنب (ملفوف)",
+      "name_en": "Mahshi Cabbage Rolls (Koromb / Malfouf)",
+      "aliases": [
+        "محشي كرنب (ملفوف)",
+        "Mahshi Cabbage Rolls (Koromb / Malfouf)"
+      ],
+      "region": "LB",
+      "regions": [
+        "egypt",
+        "levant"
+      ],
+      "category": "dishes",
+      "role": "one_pot_dish",
+      "state": "cooked",
+      "dataTier": "T1",
+      "evidenceTier": "AOAC_Wet_Lab_Plus_USDA_KP",
+      "sourceTitle": "NNI_Egypt_2006_Item12_Hoteit_2020",
+      "values": {
+        "energy": "140",
+        "protein": "5",
+        "carbs": "17.3",
+        "fat": "6.2",
+        "fiber": "2.4",
+        "saturated": "2.1",
+        "sugars": "2",
+        "sodium": "626",
+        "potassium": "195",
+        "phosphorus": "68",
+        "iron": "1.4"
+      },
+      "portions": [
+        {
+          "unit_key": "six_mahshi",
+          "label_ar": "حصة صغيرة (60 جم)",
+          "grams": 60
+        },
+        {
+          "unit_key": "six_mahshi",
+          "label_ar": "حصة متوسطة (120 جم)",
+          "grams": 120
+        },
+        {
+          "unit_key": "six_mahshi",
+          "label_ar": "حصة كبيرة (180 جم)",
+          "grams": 180
+        }
+      ],
+      "default_portion": {
+        "unit_key": "six_mahshi",
+        "label_ar": "حصة متوسطة (120 جم)",
+        "grams": 120
+      },
+      "handCueEn": "8 finger-sized rolls (1 roll≈15g; S=4, L=12)",
+      "portionRegistryId": "P64",
+      "clinicalFlags": {
+        "phosphorusSpeciation": {
+          "tot": 68,
+          "plant": 48,
+          "animal": 20,
+          "inorg_add": 0
+        },
+        "ironSpeciation": {
+          "tot": 1.4,
+          "heme": 0.25,
+          "non_heme": 1.15
+        },
+        "pSource": "organic_plant",
+        "ironType": "mixed_heme",
+        "purineGroup": 2,
+        "fodmap": "high",
+        "evidenceTier": "AOAC_Wet_Lab_Plus_USDA_KP",
+        "source": "NNI_Egypt_2006_Item12_Hoteit_2020"
+      }
+    },
+    {
+      "id": "mena_v5_g2b_29",
+      "recordId": "G2B_29",
+      "set": "2b",
+      "slug": "v5_mahshi_zucchini_koussa_mehchi",
+      "name_ar": "محشي كوسة",
+      "name_en": "Mahshi Zucchini (Koussa Mehchi)",
+      "aliases": [
+        "محشي كوسة",
+        "Mahshi Zucchini (Koussa Mehchi)"
+      ],
+      "region": "LB",
+      "regions": [
+        "egypt",
+        "levant"
+      ],
+      "category": "dishes",
+      "role": "one_pot_dish",
+      "state": "cooked",
+      "dataTier": "T1",
+      "evidenceTier": "AOAC_Wet_Lab_Plus_USDA_KP",
+      "sourceTitle": "Hoteit_2020_2021",
+      "values": {
+        "energy": "123",
+        "protein": "3.8",
+        "carbs": "20.3",
+        "fat": "2.9",
+        "fiber": "1.9",
+        "saturated": "1.4",
+        "sugars": "1",
+        "sodium": "461",
+        "potassium": "225",
+        "phosphorus": "62",
+        "iron": "1.4"
+      },
+      "portions": [
+        {
+          "unit_key": "medium_item",
+          "label_ar": "حصة صغيرة (50 جم)",
+          "grams": 50
+        },
+        {
+          "unit_key": "medium_item",
+          "label_ar": "حصة متوسطة (100 جم)",
+          "grams": 100
+        },
+        {
+          "unit_key": "medium_item",
+          "label_ar": "حصة كبيرة (200 جم)",
+          "grams": 200
+        }
+      ],
+      "default_portion": {
+        "unit_key": "medium_item",
+        "label_ar": "حصة متوسطة (100 جم)",
+        "grams": 100
+      },
+      "handCueEn": "2 medium stuffed courgettes (1 piece=50g)",
+      "portionRegistryId": "P65",
+      "clinicalFlags": {
+        "phosphorusSpeciation": {
+          "tot": 62,
+          "plant": 46,
+          "animal": 16,
+          "inorg_add": 0
+        },
+        "ironSpeciation": {
+          "tot": 1.4,
+          "heme": 0.2,
+          "non_heme": 1.2
+        },
+        "pSource": "organic_plant",
+        "ironType": "mixed_heme",
+        "purineGroup": 1,
+        "fodmap": "moderate",
+        "evidenceTier": "AOAC_Wet_Lab_Plus_USDA_KP",
+        "source": "Hoteit_2020_2021"
+      }
+    },
+    {
+      "id": "mena_v5_g2b_30",
+      "recordId": "G2B_30",
+      "set": "2b",
+      "slug": "v5_macarona_bechamel_baked_beef_penne",
+      "name_ar": "مكرونة بالبشاميل واللحم المفروم",
+      "name_en": "Macarona Bechamel (Baked Beef Penne)",
+      "aliases": [
+        "مكرونة بالبشاميل واللحم المفروم",
+        "Macarona Bechamel (Baked Beef Penne)"
+      ],
+      "region": "EG",
+      "regions": [
+        "egypt"
+      ],
+      "category": "dishes",
+      "role": "one_pot_dish",
+      "state": "cooked",
+      "dataTier": "T2",
+      "evidenceTier": "FAO_Recipe_Calc",
+      "sourceTitle": "EuroFIR_Egypt_Standard",
+      "values": {
+        "energy": "188",
+        "protein": "9.2",
+        "carbs": "18.6",
+        "fat": "8.6",
+        "fiber": "1.2",
+        "saturated": "4.4",
+        "sugars": "2.4",
+        "sodium": "385",
+        "potassium": "175",
+        "phosphorus": "128",
+        "iron": "1.45"
+      },
+      "portions": [
+        {
+          "unit_key": "casserole_piece",
+          "label_ar": "حصة صغيرة (156 جم)",
+          "grams": 156
+        },
+        {
+          "unit_key": "casserole_piece",
+          "label_ar": "حصة متوسطة (240 جم)",
+          "grams": 240
+        },
+        {
+          "unit_key": "casserole_piece",
+          "label_ar": "حصة كبيرة (336 جم)",
+          "grams": 336
+        }
+      ],
+      "default_portion": {
+        "unit_key": "casserole_piece",
+        "label_ar": "حصة متوسطة (240 جم)",
+        "grams": 240
+      },
+      "handCueEn": null,
+      "portionRegistryId": null,
+      "clinicalFlags": {
+        "phosphorusSpeciation": {
+          "tot": 128,
+          "plant": 42,
+          "animal": 86,
+          "inorg_add": 0
+        },
+        "ironSpeciation": {
+          "tot": 1.45,
+          "heme": 0.5,
+          "non_heme": 0.95
+        },
+        "pSource": "organic_animal",
+        "ironType": "mixed_heme",
+        "purineGroup": 2,
+        "fodmap": "high",
+        "evidenceTier": "FAO_Recipe_Calc",
+        "source": "EuroFIR_Egypt_Standard"
+      }
+    },
+    {
+      "id": "mena_v5_g2b_31",
+      "recordId": "G2B_31",
+      "set": "2b",
+      "slug": "v5_egyptian_hawawshi_beef_in_baladi_loaf",
+      "name_ar": "حواوشي بلدي مصري باللحم",
+      "name_en": "Egyptian Hawawshi (Beef in Baladi Loaf)",
+      "aliases": [
+        "حواوشي بلدي مصري باللحم",
+        "Egyptian Hawawshi (Beef in Baladi Loaf)"
+      ],
+      "region": "EG",
+      "regions": [
+        "egypt"
+      ],
+      "category": "dishes",
+      "role": "one_pot_dish",
+      "state": "cooked",
+      "dataTier": "T2",
+      "evidenceTier": "FAO_Recipe_Calc",
+      "sourceTitle": "NNI_Baladi_Beef_EuroFIR",
+      "values": {
+        "energy": "248",
+        "protein": "13.4",
+        "carbs": "22.8",
+        "fat": "11.6",
+        "fiber": "2.4",
+        "saturated": "4.6",
+        "sugars": "1.8",
+        "sodium": "540",
+        "potassium": "245",
+        "phosphorus": "156",
+        "iron": "2.45"
+      },
+      "portions": [
+        {
+          "unit_key": "sandwich",
+          "label_ar": "حصة صغيرة (143 جم)",
+          "grams": 143
+        },
+        {
+          "unit_key": "sandwich",
+          "label_ar": "حصة متوسطة (220 جم)",
+          "grams": 220
+        },
+        {
+          "unit_key": "sandwich",
+          "label_ar": "حصة كبيرة (308 جم)",
+          "grams": 308
+        }
+      ],
+      "default_portion": {
+        "unit_key": "sandwich",
+        "label_ar": "حصة متوسطة (220 جم)",
+        "grams": 220
+      },
+      "handCueEn": null,
+      "portionRegistryId": null,
+      "clinicalFlags": {
+        "phosphorusSpeciation": {
+          "tot": 156,
+          "plant": 66,
+          "animal": 90,
+          "inorg_add": 0
+        },
+        "ironSpeciation": {
+          "tot": 2.45,
+          "heme": 0.85,
+          "non_heme": 1.6
+        },
+        "pSource": "organic_animal",
+        "ironType": "mixed_heme",
+        "purineGroup": 3,
+        "fodmap": "high",
+        "evidenceTier": "FAO_Recipe_Calc",
+        "source": "NNI_Baladi_Beef_EuroFIR"
+      }
+    },
+    {
+      "id": "mena_v5_g2b_32",
+      "recordId": "G2B_32",
+      "set": "2b",
+      "slug": "v5_feteer_meshaltet_plain_baladi_ghee",
+      "name_ar": "فطير مشلتت فلاحي بالسمن البلدي",
+      "name_en": "Feteer Meshaltet (Plain Baladi Ghee)",
+      "aliases": [
+        "فطير مشلتت فلاحي بالسمن البلدي",
+        "Feteer Meshaltet (Plain Baladi Ghee)"
+      ],
+      "region": "EG",
+      "regions": [
+        "egypt"
+      ],
+      "category": "dishes",
+      "role": "carb",
+      "state": "ready_to_eat",
+      "dataTier": "T2",
+      "evidenceTier": "FAO_Recipe_Calc",
+      "sourceTitle": "EuroFIR_Egypt_Pastry",
+      "values": {
+        "energy": "356",
+        "protein": "6.8",
+        "carbs": "41.5",
+        "fat": "18.2",
+        "fiber": "1.6",
+        "saturated": "10.8",
+        "sugars": "1.2",
+        "sodium": "360",
+        "potassium": "85",
+        "phosphorus": "78",
+        "iron": "1.35"
+      },
+      "portions": [
+        {
+          "unit_key": "casserole_piece",
+          "label_ar": "حصة صغيرة (78 جم)",
+          "grams": 78
+        },
+        {
+          "unit_key": "casserole_piece",
+          "label_ar": "حصة متوسطة (120 جم)",
+          "grams": 120
+        },
+        {
+          "unit_key": "casserole_piece",
+          "label_ar": "حصة كبيرة (168 جم)",
+          "grams": 168
+        }
+      ],
+      "default_portion": {
+        "unit_key": "casserole_piece",
+        "label_ar": "حصة متوسطة (120 جم)",
+        "grams": 120
+      },
+      "handCueEn": null,
+      "portionRegistryId": null,
+      "clinicalFlags": {
+        "phosphorusSpeciation": {
+          "tot": 78,
+          "plant": 72,
+          "animal": 6,
+          "inorg_add": 0
+        },
+        "ironSpeciation": {
+          "tot": 1.35,
+          "heme": 0,
+          "non_heme": 1.35
+        },
+        "pSource": "organic_plant",
+        "ironType": "non_heme",
+        "purineGroup": 1,
+        "fodmap": "high",
+        "evidenceTier": "FAO_Recipe_Calc",
+        "source": "EuroFIR_Egypt_Pastry"
+      }
+    },
+    {
+      "id": "mena_v5_g2b_33",
+      "recordId": "G2B_33",
+      "set": "2b",
+      "slug": "v5_saudi_areekah_whole_wheat_dates_ghee",
+      "name_ar": "عريكة جنوبية بالتمر والسمن",
+      "name_en": "Saudi Areekah (Whole Wheat, Dates & Ghee)",
+      "aliases": [
+        "عريكة جنوبية بالتمر والسمن",
+        "Saudi Areekah (Whole Wheat, Dates & Ghee)"
+      ],
+      "region": "SA",
+      "regions": [
+        "gulf"
+      ],
+      "category": "dishes",
+      "role": "one_pot_dish",
+      "state": "ready_to_eat",
+      "dataTier": "T2",
+      "evidenceTier": "ESHA_Recipe_Model_Plus_FAO_Min",
+      "sourceTitle": "Basaqr_PMC12641437_2025_Item1",
+      "values": {
+        "energy": "307",
+        "protein": "5.6",
+        "carbs": "50.2",
+        "fat": "10.3",
+        "fiber": "5.7",
+        "saturated": "5.8",
+        "sugars": "6.1",
+        "sodium": "106",
+        "potassium": "310",
+        "phosphorus": "132",
+        "iron": "1.95"
+      },
+      "portions": [
+        {
+          "unit_key": "small_plate",
+          "label_ar": "حصة صغيرة (98 جم)",
+          "grams": 98
+        },
+        {
+          "unit_key": "small_plate",
+          "label_ar": "حصة متوسطة (150 جم)",
+          "grams": 150
+        },
+        {
+          "unit_key": "small_plate",
+          "label_ar": "حصة كبيرة (210 جم)",
+          "grams": 210
+        }
+      ],
+      "default_portion": {
+        "unit_key": "small_plate",
+        "label_ar": "حصة متوسطة (150 جم)",
+        "grams": 150
+      },
+      "handCueEn": null,
+      "portionRegistryId": null,
+      "clinicalFlags": {
+        "phosphorusSpeciation": {
+          "tot": 132,
+          "plant": 126,
+          "animal": 6,
+          "inorg_add": 0
+        },
+        "ironSpeciation": {
+          "tot": 1.95,
+          "heme": 0,
+          "non_heme": 1.95
+        },
+        "pSource": "organic_plant",
+        "ironType": "non_heme",
+        "purineGroup": 1,
+        "fodmap": "high",
+        "evidenceTier": "ESHA_Recipe_Model_Plus_FAO_Min",
+        "source": "Basaqr_PMC12641437_2025_Item1"
+      }
+    },
+    {
+      "id": "mena_v5_g2b_34",
+      "recordId": "G2B_34",
+      "set": "2b",
+      "slug": "v5_gulf_thareed_tashreeb_laham",
+      "name_ar": "ثريد / تشريب لحم خليجي",
+      "name_en": "Gulf Thareed / Tashreeb Laham",
+      "aliases": [
+        "ثريد / تشريب لحم خليجي",
+        "Gulf Thareed / Tashreeb Laham"
+      ],
+      "region": "SA",
+      "regions": [
+        "gulf"
+      ],
+      "category": "dishes",
+      "role": "one_pot_dish",
+      "state": "cooked",
+      "dataTier": "T2",
+      "evidenceTier": "FAO_Recipe_Calc",
+      "sourceTitle": "Qatar_FEL_2025_Bahrain_FCT",
+      "values": {
+        "energy": "128",
+        "protein": "7.4",
+        "carbs": "14.2",
+        "fat": "4.6",
+        "fiber": "1.8",
+        "saturated": "1.8",
+        "sugars": "2",
+        "sodium": "335",
+        "potassium": "230",
+        "phosphorus": "98",
+        "iron": "1.45"
+      },
+      "portions": [
+        {
+          "unit_key": "medium_plate",
+          "label_ar": "حصة صغيرة (182 جم)",
+          "grams": 182
+        },
+        {
+          "unit_key": "medium_plate",
+          "label_ar": "حصة متوسطة (280 جم)",
+          "grams": 280
+        },
+        {
+          "unit_key": "medium_plate",
+          "label_ar": "حصة كبيرة (392 جم)",
+          "grams": 392
+        }
+      ],
+      "default_portion": {
+        "unit_key": "medium_plate",
+        "label_ar": "حصة متوسطة (280 جم)",
+        "grams": 280
+      },
+      "handCueEn": null,
+      "portionRegistryId": null,
+      "clinicalFlags": {
+        "phosphorusSpeciation": {
+          "tot": 98,
+          "plant": 42,
+          "animal": 56,
+          "inorg_add": 0
+        },
+        "ironSpeciation": {
+          "tot": 1.45,
+          "heme": 0.55,
+          "non_heme": 0.9
+        },
+        "pSource": "organic_animal",
+        "ironType": "mixed_heme",
+        "purineGroup": 2,
+        "fodmap": "high",
+        "evidenceTier": "FAO_Recipe_Calc",
+        "source": "Qatar_FEL_2025_Bahrain_FCT"
+      }
+    },
+    {
+      "id": "mena_v5_g2b_35",
+      "recordId": "G2B_35",
+      "set": "2b",
+      "slug": "v5_chorba_frik_shorabit_freekeh_soup",
+      "name_ar": "شوربة فريك مغاربية / شامية باللحم",
+      "name_en": "Chorba Frik / Shorabit Freekeh Soup",
+      "aliases": [
+        "شوربة فريك مغاربية / شامية باللحم",
+        "Chorba Frik / Shorabit Freekeh Soup"
+      ],
+      "region": "LB",
+      "regions": [
+        "levant",
+        "maghreb"
+      ],
+      "category": "dishes",
+      "role": "one_pot_dish",
+      "state": "cooked",
+      "dataTier": "T2",
+      "evidenceTier": "FAO_Recipe_Calc",
+      "sourceTitle": "Qatar_FEL_2025_Maghreb",
+      "values": {
+        "energy": "92",
+        "protein": "5.6",
+        "carbs": "11.4",
+        "fat": "2.6",
+        "fiber": "2.3",
+        "saturated": "0.8",
+        "sugars": "1.6",
+        "sodium": "360",
+        "potassium": "195",
+        "phosphorus": "84",
+        "iron": "1.3"
+      },
+      "portions": [
+        {
+          "unit_key": "ladle",
+          "label_ar": "حصة صغيرة (100 جم)",
+          "grams": 100
+        },
+        {
+          "unit_key": "ladle",
+          "label_ar": "حصة متوسطة (200 جم)",
+          "grams": 200
+        },
+        {
+          "unit_key": "ladle",
+          "label_ar": "حصة كبيرة (280 جم)",
+          "grams": 280
+        }
+      ],
+      "default_portion": {
+        "unit_key": "ladle",
+        "label_ar": "حصة متوسطة (200 جم)",
+        "grams": 200
+      },
+      "handCueEn": "1 standard soup cup (S=1/2 cup, L=deep bowl)",
+      "portionRegistryId": "P27",
+      "clinicalFlags": {
+        "phosphorusSpeciation": {
+          "tot": 84,
+          "plant": 48,
+          "animal": 36,
+          "inorg_add": 0
+        },
+        "ironSpeciation": {
+          "tot": 1.3,
+          "heme": 0.35,
+          "non_heme": 0.95
+        },
+        "pSource": "organic_plant",
+        "ironType": "mixed_heme",
+        "purineGroup": 2,
+        "fodmap": "high",
+        "evidenceTier": "FAO_Recipe_Calc",
+        "source": "Qatar_FEL_2025_Maghreb"
+      }
+    }
+  ]
+}

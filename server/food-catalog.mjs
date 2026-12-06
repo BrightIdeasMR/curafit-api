@@ -1,14 +1,14 @@
 import { REGIONAL_RECIPES } from '../regional-foods.mjs';
 import { snapshotTemplate } from '../planner-core.mjs';
 // Food Catalog Adapter & Egyptian Nutrition Search Engine
-// Decouples `/v1/foods` and `/v1/beverages` from the 86-ingredient meal planner library,
-// indexing the full reference dataset (`data/index.json`, `data/egypt_catalog.json`, `data/recipe_estimates.json`, `data/meta.json`)
+// Decouples `/v1/foods` and `/v1/beverages` from the 94-ingredient meal planner library,
+// indexing the full reference dataset (`data/index.json`, `data/mena-clinical-dishes-v5.json`, `data/recipe_estimates.json`, `data/meta.json`)
 // and providing a clean adapter interface for importing snapshots from the external `Egypt Nutrition Database`.
 
 import library from '../data/planning-library.json' with {type:'json'};
 import rawIndex from '../data/index.json' with {type:'json'};
-import egyptCatalog from '../data/egypt_catalog.json' with {type:'json'};
 import egyptianCurated from '../data/egyptian-curated-catalog.json' with {type:'json'};
+import menaClinicalV5 from '../data/mena-clinical-dishes-v5.json' with {type:'json'};
 import recipeEstimates from '../data/recipe_estimates.json' with {type:'json'};
 import meta from '../data/meta.json' with {type:'json'};
 import { normalize as normalizeAr, nameScore } from '../core.mjs';
@@ -224,13 +224,12 @@ function buildLegacyValues(item, planIng, estModel) {
   };
 }
 
-function buildLegacySearchNames(item, planIng, egEntry, estModel) {
+function buildLegacySearchNames(item, planIng, estModel) {
   return [...new Set([
     item.name,
     item.english,
     ...(item.names || []),
     ...(planIng ? [planIng.label, ...(planIng.aliases || [])] : []),
-    ...(egEntry ? [egEntry.name_ar, egEntry.name_en, ...(egEntry.aliases || [])] : []),
     ...(estModel ? [estModel.name_ar, ...(estModel.aliases || [])] : [])
   ].filter(Boolean))];
 }
@@ -330,9 +329,9 @@ function hydrateMenaItem(entry, region = 'egypt', includePortions = true) {
     categories: cats,
     region: entry.region || 'MENA',
     regions: entry.regions || ['gulf', 'levant'],
-    source: 'curafit-mena-v4',
+    source: entry.recordId ? 'curafit-mena-v5' : 'curafit-mena-v4',
     sourceMeta: {
-      id: 'curafit-mena-v4',
+      id: entry.recordId ? 'curafit-mena-v5' : 'curafit-mena-v4',
       title: entry.sourceTitle || 'CuraFit MENA Clinical Food Reference (NNI / LU / Bahrain / Saudi / USDA)',
       region: entry.region || 'MENA',
       license: 'CuraFit Reference'
@@ -354,14 +353,34 @@ function hydrateMenaItem(entry, region = 'egypt', includePortions = true) {
 function hydrateLegacyItem(item, lookup, region = 'egypt', includePortions = true) {
   const normReg = normalizeRegionId(region || 'egypt');
   const planIng = lookup.planningByFoodId.get(item.id);
-  const egEntry = lookup.egyptByFoodId.get(item.id);
   const estModel = lookup.estimateById.get(item.id);
   const isApproved = item.status === 'approved';
   const qualityTier = isApproved
     ? 'Verified Source'
     : (item.source === 'editorial-estimates' ? 'Calculated from Verified Ingredients (Requires Specialist Review)' : 'Pending Review');
   const reviewStatus = isApproved ? 'Approved' : 'Pending Review';
-  const values = buildLegacyValues(item, planIng, estModel);
+  let values = buildLegacyValues(item, planIng, estModel);
+  let normalizedBasis = item.basis;
+  let normalizedBasisLabel = item.basis_label;
+  let modeledPortionGrams = null;
+  if (item.basis === 'modeled_portion' && estModel) {
+    const inputMassG = Number(estModel.calculation?.quantity_basis?.input_mass_g || 0) ||
+      (Array.isArray(estModel.ingredients)
+        ? estModel.ingredients.reduce((sum, ing) => sum + (Number(ing.grams) || 0), 0) / Math.max(1, Number(estModel.servings) || 1)
+        : 0);
+    if (Number.isFinite(inputMassG) && inputMassG > 0) {
+      modeledPortionGrams = Math.round(inputMassG);
+      const scaleTo100g = 100 / inputMassG;
+      values = Object.fromEntries(
+        Object.entries(values).map(([k, v]) => [
+          k,
+          v == null || !Number.isFinite(Number(v)) ? null : String(Number((Number(v) * scaleTo100g).toFixed(2)))
+        ])
+      );
+      normalizedBasis = '100g';
+      normalizedBasisLabel = '100g';
+    }
+  }
   const rawDisplayName = planIng?.label || item.name_presentation?.display_name || item.name;
   const displayName = sanitizeFoodDisplayName(rawDisplayName, planIng?.key || null);
   const resolvedCategories = resolveLegacyConsumerCategories(item, planIng);
@@ -369,11 +388,12 @@ function hydrateLegacyItem(item, lookup, region = 'egypt', includePortions = tru
     id: item.id,
     key: planIng?.key || item.id,
     planningKey: planIng?.key || null,
-    name_en: item.english || egEntry?.name_en || item.name_presentation?.source_title || null,
+    name_en: item.english || item.name_presentation?.source_title || null,
     categories: resolvedCategories,
     beverage: Boolean(item.beverage),
     kind: item.kind,
-    state: item.state
+    state: item.state,
+    ...(modeledPortionGrams ? { servingGrams: modeledPortionGrams } : {})
   };
   const humanPortions = includePortions ? buildArchetypePortions(archetypeMetaSeed, normReg) : [];
   const defaultPortion = humanPortions.find(p => p.isDefault) || humanPortions[0] || null;
@@ -382,9 +402,9 @@ function hydrateLegacyItem(item, lookup, region = 'egypt', includePortions = tru
     key: planIng?.key || item.id,
     planningKey: planIng?.key || null,
     name: displayName,
-    name_ar: sanitizeFoodDisplayName(planIng?.label || egEntry?.name_ar || item.name_presentation?.display_name || item.name, planIng?.key || null),
-    name_en: item.english || egEntry?.name_en || item.name_presentation?.source_title || null,
-    aliases: includePortions ? buildLegacySearchNames(item, planIng, egEntry, estModel) : undefined,
+    name_ar: sanitizeFoodDisplayName(planIng?.label || item.name_presentation?.display_name || item.name, planIng?.key || null),
+    name_en: item.english || item.name_presentation?.source_title || null,
+    aliases: includePortions ? buildLegacySearchNames(item, planIng, estModel) : undefined,
     status: item.status,
     reviewStatus,
     qualityTier,
@@ -397,7 +417,7 @@ function hydrateLegacyItem(item, lookup, region = 'egypt', includePortions = tru
     yieldMeta: includePortions ? resolveYieldMetadata(archetypeMetaSeed) : null,
     allergens: includePortions ? resolveStructuredAllergens(archetypeMetaSeed) : null,
     categories: resolvedCategories,
-    region: egEntry ? 'EG' : (meta.sources?.[item.source]?.region || 'US'),
+    region: meta.sources?.[item.source]?.region || 'US',
     source: item.source,
     sourceMeta: meta.sources?.[item.source] ? {
       id: meta.sources[item.source].id,
@@ -405,15 +425,18 @@ function hydrateLegacyItem(item, lookup, region = 'egypt', includePortions = tru
       region: meta.sources[item.source].region,
       license: meta.sources[item.source].license
     } : null,
-    basis: item.basis,
-    basis_label: item.basis_label,
-    quantity_basis: item.quantity_basis,
+    basis: normalizedBasis,
+    basis_label: normalizedBasisLabel,
+    ...(modeledPortionGrams ? { originalBasis: 'modeled_portion', modeledPortionGrams } : {}),
+    quantity_basis: modeledPortionGrams
+      ? { amount: 100, unit: item.beverage ? 'ml' : 'g', grams_available: true, modeled_portion_grams: modeledPortionGrams }
+      : item.quantity_basis,
     volume_evidence: item.volume_evidence || null,
     portion_units: [...new Set([...(item.portion_units || []), ...humanPortions.map(p => p.unitKey)])],
     portions: humanPortions,
     sourcePortions: planIng?.portions || [],
     defaultPortionId: defaultPortion?.id || null,
-    servingGrams: Number(defaultPortion?.grams || 100),
+    servingGrams: Number(defaultPortion?.grams || modeledPortionGrams || 100),
     servingUnitKey: defaultPortion?.unitKey || (item.beverage ? 'cup' : 'serving'),
     values
   };
@@ -502,12 +525,6 @@ function ensureLookupIndex() {
     if (ing.food_id) planningByFoodId.set(ing.food_id, ing);
   }
 
-  const egyptByFoodId = new Map();
-  for (const eg of egyptCatalog) {
-    for (const fid of (eg.linked_food_ids || [])) egyptByFoodId.set(fid, eg);
-    for (const eid of (eg.estimate_links || [])) egyptByFoodId.set(eid, eg);
-  }
-
   const estimateById = new Map();
   for (const e of recipeEstimates) estimateById.set(e.id, e);
 
@@ -519,7 +536,10 @@ function ensureLookupIndex() {
   for (const entry of curatedAll) {
     if (!byId.has(entry.id)) byId.set(entry.id, { kind: 'curated', raw: entry });
   }
-  const menaAll = getCuratedMenaDishes();
+  const menaAll = [
+    ...(menaClinicalV5.dishes || []),
+    ...getCuratedMenaDishes()
+  ];
   for (const entry of menaAll) {
     if (!byId.has(entry.id)) byId.set(entry.id, { kind: 'mena', raw: entry });
   }
@@ -537,7 +557,6 @@ function ensureLookupIndex() {
   _lookupCache = {
     planningByFoodId,
     planningByKey,
-    egyptByFoodId,
     estimateById,
     byId,
     curatedAll,
@@ -567,6 +586,7 @@ function ensureSearchIndex() {
       id: entry.id,
       planningKey: null,
       name: entry.name_ar,
+      kind: entry.beverage ? 'beverage' : (entry.role === 'one_pot_dish' ? 'recipe' : 'food'),
       status: 'approved',
       beverage: Boolean(entry.beverage),
       categories: buildCuratedCategories(entry),
@@ -588,11 +608,12 @@ function ensureSearchIndex() {
       id: entry.id,
       planningKey: null,
       name: entry.name_ar,
+      kind: entry.role === 'one_pot_dish' ? 'recipe' : 'food',
       status: 'approved',
       beverage: false,
       categories: buildMenaCategories(entry),
       region: entry.region || 'MENA',
-      source: 'curafit-mena-v4',
+      source: entry.recordId ? 'curafit-mena-v5' : 'curafit-mena-v4',
       _curated: true,
       _noisyUsda: false,
       _searchNorms: buildSearchNorms(buildCuratedSearchNames(entry))
@@ -601,7 +622,6 @@ function ensureSearchIndex() {
 
   for (const item of rawIndex) {
     const planIng = lookup.planningByFoodId.get(item.id);
-    const egEntry = lookup.egyptByFoodId.get(item.id);
     const estModel = lookup.estimateById.get(item.id);
     const planningKey = planIng?.key || null;
     const rawEnergy = planIng?.values?.energy ?? item.macros?.[0] ?? 0;
@@ -609,27 +629,28 @@ function ensureSearchIndex() {
     const skipForConsumer = !planningKey && !item.beverage && (!Number.isFinite(kcal) || kcal <= 0);
     const rawDisplayName = planIng?.label || item.name_presentation?.display_name || item.name;
     const displayName = sanitizeFoodDisplayName(rawDisplayName, planningKey);
-    const nameAr = sanitizeFoodDisplayName(planIng?.label || egEntry?.name_ar || item.name_presentation?.display_name || item.name, planningKey);
+    const nameAr = sanitizeFoodDisplayName(planIng?.label || item.name_presentation?.display_name || item.name, planningKey);
     const normName = normalizeAr(nameAr || displayName || '');
     const isDuplicateConsumer = Boolean(normName && seenSearchNames.has(normName) && !planningKey);
 
     if (skipForConsumer && !planningKey) continue;
     if (isDuplicateConsumer && !planningKey) continue;
 
-    const searchNames = buildLegacySearchNames(item, planIng, egEntry, estModel);
+    const searchNames = buildLegacySearchNames(item, planIng, estModel);
     const descriptor = {
       _kind: 'legacy',
       _raw: item,
       id: item.id,
       planningKey,
       name: displayName,
+      kind: item.kind || 'food',
       status: item.status,
       beverage: Boolean(item.beverage),
       categories: resolveLegacyConsumerCategories(item, planIng),
-      region: egEntry ? 'EG' : (meta.sources?.[item.source]?.region || 'US'),
+      region: meta.sources?.[item.source]?.region || 'US',
       source: item.source,
       _curated: false,
-      _noisyUsda: !planIng && !egEntry && Boolean(item.is_noisy_usda),
+      _noisyUsda: !planIng && Boolean(item.is_noisy_usda),
       _searchNorms: buildSearchNorms(searchNames)
     };
     if (planningKey) planningLegacyItems.push(descriptor);
@@ -655,6 +676,7 @@ function ensureSearchIndex() {
       id: recipe.id,
       planningKey: null,
       name: recipe.name,
+      kind: 'recipe',
       status: 'estimated',
       beverage: false,
       categories: ['regional_recipe', 'dishes'],
@@ -683,6 +705,7 @@ function ensurePlanningSearchPool() {
       id: recipe.id,
       planningKey: null,
       name: recipe.name,
+      kind: 'recipe',
       status: 'estimated',
       beverage: false,
       categories: ['regional_recipe', 'dishes'],
@@ -729,6 +752,7 @@ export function getFoodCatalogManifest() {
       beverages: meta.beverage_count,
       estimatedBeverages: meta.estimated_beverage_count,
       egyptCatalogEntities: meta.catalog_count,
+      menaV5ClinicalDishes: (menaClinicalV5.dishes || []).length,
       regionalServingModels: REGIONAL_RECIPES.length,
       regionalDishModels: REGIONAL_RECIPES.filter(r=>r.model_kind==='dish_serving').length,
       regionalMealCombinations: REGIONAL_RECIPES.filter(r=>r.model_kind==='meal_combination').length,
@@ -769,6 +793,7 @@ function strictItemMatchScore(item, rawQuery, expandedTokenized) {
     const base = (item._curated ? 1200 : 0) + (item.planningKey ? 500 : 0) + (item.region === 'EG' ? 100 : 0) + (item.status === 'approved' ? 50 : 0);
     return item._noisyUsda ? Math.max(1, base - 250) : Math.max(1, base);
   }
+  if (!Array.isArray(expandedTokenized) || !expandedTokenized.length) return 0;
   const primary = expandedTokenized[0];
   let best = 0;
   const norms = item._searchNorms;
@@ -823,6 +848,10 @@ export function searchFoodCatalog(options = {}) {
   let pool = scope === 'planning' ? ensurePlanningSearchPool() : ensureSearchIndex().searchItems;
   if (scope === 'beverages' || kindFilter === 'beverage') {
     pool = pool.filter(x => x.beverage);
+  } else if (kindFilter === 'recipe') {
+    pool = pool.filter(x => !x.beverage && (x.kind === 'recipe' || x.kind === 'dish'));
+  } else if (kindFilter === 'food') {
+    pool = pool.filter(x => !x.beverage && (x.kind === 'food' || x.kind === 'ingredient'));
   }
   if (categoryFilter) {
     pool = pool.filter(x => x.categories.includes(categoryFilter));
@@ -885,6 +914,8 @@ export function searchFoodCatalog(options = {}) {
       ...(item.modelKind ? { modelKind: item.modelKind, regions: item.regions } : {}),
       basis: item.basis,
       basis_label: item.basis_label,
+      ...(item.modeledPortionGrams ? { originalBasis: item.originalBasis, modeledPortionGrams: item.modeledPortionGrams } : {}),
+      ...(item.clinicalFlags ? { clinicalFlags: item.clinicalFlags } : {}),
       portion_units: item.portion_units,
       ...(adaptedPortions?.length ? { portions: adaptedPortions, defaultPortionId: defP?.id || null } : {}),
       ...(defP?.grams != null ? { servingGrams: defP.grams } : (item.servingGrams != null ? { servingGrams: item.servingGrams } : {})),
@@ -927,7 +958,6 @@ export function getFoodCatalogItem(idOrKey, options = {}) {
     { includePortions, includeIngredients: true }
   );
   const estModel = lookup.estimateById.get(item.id);
-  const egEntry = lookup.egyptByFoodId.get(item.id);
   const adaptedPortions = item.portions;
   const defP = adaptedPortions?.find(p => p.isDefault) || adaptedPortions?.[0] || null;
   return {
@@ -936,7 +966,7 @@ export function getFoodCatalogItem(idOrKey, options = {}) {
     defaultPortionId: defP?.id || item.defaultPortionId || null,
     servingGrams: defP?.grams ?? item.servingGrams,
     servingUnitKey: defP?.unitKey ?? item.servingUnitKey,
-    egyptCatalogMetadata: egEntry || null,
+    egyptCatalogMetadata: null,
     recipeEstimateModel: estModel ? {
       id: estModel.id,
       name_ar: estModel.name_ar,
@@ -961,6 +991,9 @@ export function getFoodCatalogItem(idOrKey, options = {}) {
 
 export function calculatePreparedBeverageOrRecipe(input = {}) {
   const { ingredients = [], unit = 'grams', finalWeightGrams = null, additions = [] } = input;
+  if (!Array.isArray(ingredients) || !Array.isArray(additions) || ingredients.length > 50 || additions.length > 20) {
+    throw apiError('VALIDATION_ERROR', 'Recipe calculation accepts at most 50 ingredients and 20 additions.', { status: 400 });
+  }
   if (unit === 'ml' && !input.densityGPerMl && !input.volumeEvidence) {
     throw apiError('DENSITY_REQUIRED_FOR_ML', 'Milliliter conversion requires verified density or reference volume basis.', { status: 400 });
   }

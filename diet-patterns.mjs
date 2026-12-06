@@ -105,15 +105,16 @@ export function medicalContraindicatedKeys(profile={}){
 }
 
 export function isDietUnsafeForProfile(diet, profile={}){
-  const maternal=profile.maternalStatus&&profile.maternalStatus!=='none';
+  const ms=profile.maternalStatus||'none';
+  const maternal=isPregnantStatus(ms)||ms==='breastfeeding'||ms==='postpartum_early';
   const diseases=new Set(Array.isArray(profile.diseases)?profile.diseases:[]);
   const hasDiabetes=diseases.has('diabetes')||diseases.has('diabetes_t1')||diseases.has('diabetes_t2');
   if(diet==='keto'){
-    if(maternal||hasDiabetes||diseases.has('gout')||diseases.has('cholesterol')||diseases.has('kidney')||profile.goal==='gain'||profile.ketoRisk)return true;
+    if(maternal||hasDiabetes||diseases.has('gout')||diseases.has('cholesterol')||diseases.has('kidney')||diseases.has('fatty_liver')||profile.goal==='gain'||profile.ketoRisk)return true;
   }
-  if(diet==='low_carb'&&isPregnantStatus(profile.maternalStatus))return true;
+  if(diet==='low_carb'&&isPregnantStatus(ms))return true;
   if(diet==='intermittent_fasting'){
-    if(maternal||hasDiabetes||profile.goal==='gain'||profile.fastingRisk)return true;
+    if(maternal||hasDiabetes||diseases.has('kidney')||profile.goal==='gain'||profile.fastingRisk)return true;
   }
   if(diet==='high_protein'&&diseases.has('kidney'))return true;
   return false;
@@ -183,6 +184,19 @@ export function dietTemplates(base,lib,diet='balanced',region='egypt',profile=nu
       ['بيض وبياض بيض مطهو','main',[['egg',180,300],['eggwhite',70,140]]],
       [label+' بزيت طبخ محسوب','side',[[veg,50,80],...(has('sunfloweroil')?[['sunfloweroil',10,22]]:[])]],
       ['زبدة فول سوداني','other',[['peanutbutter',15,30]]]
+    ]));
+  }
+  // Additional economy-tier keto plates for >=11 unique 7-day options across all MENA regions (BE-P1-32)
+  for(const [key,name,veg,fatKey,fatLabel] of [
+    ['omelet-pepper','أومليت بيض بالفلفل الرومي والطحينة','pepper','tahini','طحينة بالليمون'],
+    ['cottage-tomato','جبنة قريش مع بيض مسلوق وطماطم وفول سوداني','tomato','peanuts','فول سوداني محمص'],
+    ['eggwhite-cabbage','بيض وبياض بيض مع سلطة كرنب وطحينة','cabbage','tahini','طحينة بالليمون'],
+    ['friedegg-lettuce','بيض عيون مع جبنة قريش وخس وزبدة فول سوداني','lettuce','peanutbutter','زبدة فول سوداني']
+  ]){
+    choices.push(make('budget-'+key,name,['breakfast','lunch','dinner'],[
+      ['بيض وجبنة قريش','main',[[key.startsWith('friedegg')?'friedegg':'egg',170,290],[key.startsWith('eggwhite')?'eggwhite':'cottage',65,140]]],
+      ['خضار بزيت طبخ محسوب','side',[[veg,50,80],...(has('sunfloweroil')?[['sunfloweroil',10,20]]:[])]],
+      [fatLabel,'other',[[fatKey,15,28]]]
     ]));
   }
   for(const [key,name]of [['egg','بيض مسلوق'],['friedegg','بيض عيون']]){
@@ -283,6 +297,12 @@ export function assertDietDay(snapshots,diet,targets=null,profile=null){
     const tunaGrams=snapshots.flatMap(s=>s.ingredients||[]).filter(i=>i.key==='tuna').reduce((sum,i)=>sum+Number(i.grams||0),0);
     if(tunaGrams>CLINICAL_CONSTANTS.PREGNANCY_TUNA_MAX_DAILY_G){
       throw apiError('MEAL_EXCLUDED_BY_HEALTH_CONDITION','Daily tuna portion exceeds pregnancy mercury safety cap; changes were not saved.',{status:400});
+    }
+    if(targets!=null){
+      const dayCarbs=snapshots.reduce((sum,s)=>sum+Number(s.values?.carbs||0),0);
+      if(dayCarbs+0.5<CLINICAL_CONSTANTS.PREGNANCY_MIN_CARBS_G){
+        throw apiError('MATERNAL_MIN_CARBS_UNMET',`Daily carbohydrates fall below the ${CLINICAL_CONSTANTS.PREGNANCY_MIN_CARBS_G}g maternal safety minimum required during pregnancy.`,{status:400,params:{minCarbsG:CLINICAL_CONSTANTS.PREGNANCY_MIN_CARBS_G,actualCarbsG:Math.round(dayCarbs)}});
+      }
     }
   }
   if(!['keto','low_carb'].includes(diet))return;

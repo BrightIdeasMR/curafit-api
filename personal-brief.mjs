@@ -95,22 +95,26 @@ export function personalBrief(state,today){
   if(record?.complete) options.push(['food-complete',`Food diary for ${today} is complete. Consistent logging enables accurate weekly reviews.`,'complete','normal','BRIEF_FOOD_COMPLETE',{date:today},'food','BRIEF_ACTION_CONFIRM_DAY']);
   else if(entries.length) options.push(['food-partial',`You have logged ${entries.length} meal(s) today and your day is still open; finish logging as you eat.`,'food','normal','BRIEF_FOOD_PARTIAL',{entriesCount:entries.length,...(targetKcal?{targetEnergy:targetKcal}:{}),...(targetProt?{targetProtein:targetProt}:{})},'food','BRIEF_ACTION_LOG_MEAL']);
   else options.push(['food-missing','No meals logged yet today; start by logging your next actual meal.','food','normal','BRIEF_FOOD_MISSING',{...(targetKcal?{targetEnergy:targetKcal}:{}),...(targetProt?{targetProtein:targetProt}:{})},'food','BRIEF_ACTION_LOG_MEAL']);
-  if(record?.complete&&finite(record.protein)&&finite(target?.protein))options.push(['protein',`Logged protein today is ${num(record.protein)} g against your ${num(target.protein)} g target.`,'complete','normal','BRIEF_PROTEIN_STATUS',{actualProtein:num(record.protein),targetProtein:num(target.protein)},'food','BRIEF_ACTION_CONFIRM_DAY']);
+  const knownProt=finite(record?.protein)?record.protein:(finite(record?.knownProtein)?record.knownProtein:null);
+  if(record?.complete&&knownProt!=null&&finite(target?.protein))options.push(['protein',`Logged protein today is ${num(knownProt)} g against your ${num(target.protein)} g target${record.proteinIncomplete?' (partial macro data on at least one item)':''}.`,'complete','normal','BRIEF_PROTEIN_STATUS',{actualProtein:num(knownProt),targetProtein:num(target.protein),...(record.proteinIncomplete?{proteinIncomplete:true}:{})},'food','BRIEF_ACTION_CONFIRM_DAY']);
   if(older.length>=3&&newer.length>=3)options.push(['weight-trend',`Current 7-day average weight is ${num(mean(newer.map(x=>x.kg)))} kg (${newer.length} logs) vs. ${num(mean(older.map(x=>x.kg)))} kg (${older.length} logs) last week.`,'weight','normal','BRIEF_WEIGHT_TREND',{currentAvg:num(mean(newer.map(x=>x.kg))),currentCount:newer.length,previousAvg:num(mean(older.map(x=>x.kg))),previousCount:older.length},'review','BRIEF_ACTION_REVIEW_PROPOSAL']);
   else if(weights.length)options.push(['weight-coverage',`You have ${weights.length} weigh-in(s) in the last 14 days; log at least 3 weigh-ins per week for reliable trend comparisons.`,'weight','normal','BRIEF_WEIGHT_COVERAGE',{count:weights.length},'food','BRIEF_ACTION_LOG_WEIGHT']);
   const decline=matchingNutritionDecline(state,Date.parse(state.serverNow||today+'T23:59:59Z'),state.profile?.timezone);
   const feedback=currentFeedback(state,'nutrition',today);
   const expired=plan.days?.at(-1)?.date<today;
   const dietBreak=state.lastReview?.dietBreakSuggestion||state.lastReview?.nutrition?.dietBreakSuggestion||null;
+  const pendingMaint=(state.adaptations||[]).find(a=>a.status==='pending'&&a.kind==='maintenance');
   const selected=expired
    ?['plan-expired','Your previous 7-day nutrition plan has ended. Renew your plan to generate targets for the upcoming week.','Renew your nutrition plan from the Nutrition tab.','attention','BRIEF_PLAN_EXPIRED',{},'food','BRIEF_ACTION_RENEW_PLAN']
+   :pendingMaint
+   ?['goal-weight-reached',pendingMaint.reason||'You reached your target weight; review your proposed transition to a maintenance plan.','Review and confirm your maintenance plan transition.','attention','BRIEF_GOAL_WEIGHT_REACHED',{averageWeight:pendingMaint.averageWeight??null},'review','BRIEF_ACTION_REVIEW_PROPOSAL']
    :feedback?.hunger>=4
    ?['high-hunger',`You logged hunger ${feedback.hunger}/5 on ${feedback.metricEvidence?.hunger?.date||feedback.date}; calorie reductions are paused while we monitor appetite and energy.`,'Continue logging hunger and energy and review your coaching step.','attention','BRIEF_HIGH_HUNGER',{hunger:feedback.hunger,date:feedback.metricEvidence?.hunger?.date||feedback.date},'feedback','BRIEF_ACTION_SHARE_FEEDBACK']
    :dietBreak?.suggested
    ?['diet-break-8w',dietBreak.message,'Consider scheduling a 1-2 week maintenance break with your nutrition specialist.','normal','DIET_BREAK_8W_SUGGESTED',{weeksInDeficit:dietBreak.weeksInDeficit},'review','BRIEF_ACTION_REVIEW_PROPOSAL']
    :decline
    ?[decline.kind==='maintenance'?'maintenance-declined':'calories-declined',decline.kind==='maintenance'?'Your choice to decline the maintenance transition is saved; your goal remains unchanged.':'Your previous choice to decline a calorie change is saved; your plan was not modified.','weight','normal',decline.kind==='maintenance'?'MAINTENANCE_ADVICE_DECLINED':'CALORIE_ADVICE_DECLINED',{},'review','BRIEF_ACTION_REVIEW_PROPOSAL']
-   :(options.find(o=>o[0]==='weight-trend')||options.find(o=>o[0]==='protein')||options[0]);
+   :(options.find(o=>o[0]==='protein')||options.find(o=>o[0]==='food-partial')||options.find(o=>o[0]==='weight-trend')||options[0]);
   add('nutrition',...selected);
  }
  const ready=state.recovery||{status:'unknown',reasons:[]};
@@ -170,38 +174,51 @@ export function personalBrief(state,today){
   const note={role:'followup',key:'coaching-'+journey.status,code:journey.reviewDue?'COACHING_REVIEW_DUE':journey.code||'COACHING_BARRIER_AGREEMENT',actionCode:journey.reviewDue?'BRIEF_ACTION_SHARE_FEEDBACK':'BRIEF_ACTION_REVIEW_PROPOSAL',params:{...(userName?{userName}:{}),caseId:journey.id,reviewOn:journey.reviewOn||null},priority:journey.reviewDue?'attention':'normal',text:fact,action:journey.reviewDue?'Report outcome: helped, not_helped, or not_tried.':journey.step,actionTarget:'feedback',caseId:journey.id};
   if(index>=0)notes[index]=note;else notes.push(note);
  }
- if(state.profile?.sex==='female'&&state.cycleSettings?.enabled){
-  const maternal=state.profile?.maternalStatus||'none';
-  if(['pregnant','pregnant_t1','pregnant_t2','pregnant_t3'].includes(maternal)){
-   notes.push({
-    role:'followup',key:'cycle-paused-pregnancy',code:'CYCLE_PAUSED_PREGNANCY',actionCode:'BRIEF_ACTION_RECOVERY_CHECKIN',params:{...(userName?{userName}:{}),maternalStatus:maternal},priority:'normal',
-    text:`Menstrual cycle predictions are paused during pregnancy (${maternal}); maternal safety guidance remains active.`,
-    action:'Follow your pregnancy nutrition and movement safety guidelines.',actionTarget:'recovery'
-   });
-  }else{
-   const loggedStart=(state.cycleLogs||[]).filter(l=>l.periodStart===true&&l.date&&l.date<=today).map(l=>l.date).sort().at(-1)||null;
-   const anchor=[state.cycleSettings.lastPeriodStartDate,loggedStart].filter(d=>d&&d<=today).sort().at(-1)||null;
-   if(anchor){
-    const elapsed=Math.max(0,Math.floor((Date.parse(`${today}T12:00:00Z`)-Date.parse(`${anchor}T12:00:00Z`))/86400000));
-    const cycleLen=Number(state.cycleSettings.averageCycleLengthDays)||28;
-    const periodLen=Number(state.cycleSettings.averagePeriodLengthDays)||5;
-    const isOverdue=elapsed>=cycleLen;
-    const cycleDay=elapsed+1;
-    if(!isOverdue&&cycleDay<=periodLen){
-     notes.push({
-      role:'followup',key:'cycle-menstrual',code:'CYCLE_MENSTRUAL_GENTLE_TRAINING',actionCode:'BRIEF_ACTION_RECOVERY_CHECKIN',params:{...(userName?{userName}:{}),cycleDay},priority:'normal',
-      text:`Cycle day ${cycleDay} (menstrual phase): listen to energy and cramp levels; lighter loads, walking, or extra rest are completely normal today.`,
-      action:'Adjust session intensity to your energy and log symptoms if helpful.',actionTarget:'recovery'
-     });
-    }else if(isOverdue||cycleDay>=cycleLen-5){
-     notes.push({
-      role:'followup',key:'cycle-luteal-retention',code:'CYCLE_LUTEAL_WATER_RETENTION',actionCode:'BRIEF_ACTION_LOG_MEAL',params:{...(userName?{userName}:{}),cycleDay},priority:'normal',
-      text:`Cycle day ${cycleDay} (late luteal phase): temporary 0.5-2.0 kg water retention is normal; stay steady on your calorie target and avoid reacting to short-term scale jumps.`,
-      action:'Keep steady nutrition and hydration; track multi-week averages.',actionTarget:'food'
-     });
+  if(state.profile?.sex==='female'&&state.cycleSettings?.enabled){
+   const maternal=state.profile?.maternalStatus||'none';
+   const pushCycleNote=(cycleNote)=>{
+    const followIdx=notes.findIndex(n=>n.role==='followup');
+    const existingFollow=followIdx>=0?notes[followIdx]:null;
+    const isUrgentFollow=existingFollow&&(existingFollow.priority==='urgent'||existingFollow.priority==='attention'||existingFollow.key==='safety-support'||existingFollow.key.startsWith('coaching-'));
+    if(!isUrgentFollow&&followIdx>=0){
+     notes[followIdx]=cycleNote;
+    }else if(!isUrgentFollow){
+     notes.push(cycleNote);
+    }else{
+     notes.push({...cycleNote,role:'cycle_awareness'});
+    }
+   };
+   if(['pregnant','pregnant_t1','pregnant_t2','pregnant_t3'].includes(maternal)){
+    pushCycleNote({
+     role:'followup',key:'cycle-paused-pregnancy',code:'CYCLE_PAUSED_PREGNANCY',actionCode:'BRIEF_ACTION_RECOVERY_CHECKIN',params:{...(userName?{userName}:{}),maternalStatus:maternal},priority:'normal',
+     text:`Menstrual cycle predictions are paused during pregnancy (${maternal}); maternal safety guidance remains active.`,
+     action:'Follow your pregnancy nutrition and movement safety guidelines.',actionTarget:'recovery'
+    });
+   }else{
+    const loggedStart=(state.cycleLogs||[]).filter(l=>l.periodStart===true&&l.date&&l.date<=today).map(l=>l.date).sort().at(-1)||null;
+    const anchor=[state.cycleSettings.lastPeriodStartDate,loggedStart].filter(d=>d&&d<=today).sort().at(-1)||null;
+    if(anchor){
+     const elapsed=Math.max(0,Math.floor((Date.parse(`${today}T12:00:00Z`)-Date.parse(`${anchor}T12:00:00Z`))/86400000));
+     const cycleLen=Number(state.cycleSettings.averageCycleLengthDays)||28;
+     const periodLen=Number(state.cycleSettings.averagePeriodLengthDays)||5;
+     const isOverdue=elapsed>cycleLen;
+     const overdueDays=isOverdue?elapsed-cycleLen:0;
+     const cycleDay=elapsed+1;
+     if(!isOverdue&&cycleDay<=periodLen){
+      pushCycleNote({
+       role:'followup',key:'cycle-menstrual',code:'CYCLE_MENSTRUAL_GENTLE_TRAINING',actionCode:'BRIEF_ACTION_RECOVERY_CHECKIN',params:{...(userName?{userName}:{}),cycleDay},priority:'normal',
+       text:`Cycle day ${cycleDay} (menstrual phase): listen to energy and cramp levels; lighter loads, walking, or extra rest are completely normal today.`,
+       action:'Adjust session intensity to your energy and log symptoms if helpful.',actionTarget:'recovery'
+      });
+     }else if((isOverdue&&overdueDays<=10)||(!isOverdue&&cycleDay>=cycleLen-5)){
+      pushCycleNote({
+       role:'followup',key:'cycle-luteal-retention',code:'CYCLE_LUTEAL_WATER_RETENTION',actionCode:'BRIEF_ACTION_LOG_MEAL',params:{...(userName?{userName}:{}),cycleDay},priority:'normal',
+       text:`Cycle day ${cycleDay} (late luteal phase): temporary 0.5-2.0 kg water retention is normal; stay steady on your calorie target and avoid reacting to short-term scale jumps.`,
+       action:'Keep steady nutrition and hydration; track multi-week averages.',actionTarget:'food'
+      });
+     }
     }
    }
   }
- }
  return firstWeekMessages(state,today,notes);
 }

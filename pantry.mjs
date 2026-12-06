@@ -75,5 +75,5 @@ export function pantryAlternatives(meal,prefs,lib,selected,index=null,limit=12,p
  const rows=index==null
   ?alternatives(meal,prefs,lib,safeLimit,profile,predicate,templateFilter)
   :componentAlternatives(meal.snapshot,index,prefs,lib,meal.slot).filter(predicate);
- return rows.slice(0,safeLimit);
+ return rows.slice(0,safeLimit).map(r=>({...r,matchCoveragePct:100,missingKeys:[]}));
 }

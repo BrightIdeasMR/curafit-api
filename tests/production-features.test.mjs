@@ -995,13 +995,15 @@ test('CuraFit Production Suite: OAuth, Onboarding, Nutrition/Workouts, Analytics
         goal: 'maintain', serviceTrack: 'nutrition_only', overwriteExisting: false, healthConfirmed: true,
       }), 409, 'PROFILE_ALREADY_EXISTS');
 
-      // 10d. Consistent Pro gating for Free user vs Free features (pantry, ramadan & 3 daily barcode scans)
+      // 10d. Consistent Pro gating for Free user vs Free features (pantry, ramadan & 3 barcode scans; BE-P0-04 tenant isolation)
       await errJson(await call(`/v1/plans/${encodeURIComponent(p1PlanId)}/grocery-list`, { headers: p1Hdr }, enforce), 402, 'PRO_ENTITLEMENT_REQUIRED');
-      // Free users receive 3 daily barcode scans; 4th scan returns 402 PRO_ENTITLEMENT_REQUIRED
-      await okJson(await call('/v1/foods/barcode/6221000123456', { headers: p1Hdr }, enforce));
-      await okJson(await call('/v1/foods/barcode/6221000123456', { headers: p1Hdr }, enforce));
-      await okJson(await call('/v1/foods/barcode/6221000123456', { headers: p1Hdr }, enforce));
-      await errJson(await call('/v1/foods/barcode/6221000123456', { headers: p1Hdr }, enforce), 402, 'PRO_ENTITLEMENT_REQUIRED');
+      // Another user's private unmoderated barcode submission (6221000123456) is NOT globally visible (BE-P0-04) and 404 does not burn quota
+      await errJson(await call('/v1/foods/barcode/6221000123456', { headers: p1Hdr }, enforce), 404, 'BARCODE_NOT_FOUND');
+      // Free users receive 3 weekly barcode scans; 4th scan returns 402 PRO_ENTITLEMENT_REQUIRED
+      await okJson(await call('/v1/foods/barcode/6221073008043', { headers: p1Hdr }, enforce));
+      await okJson(await call('/v1/foods/barcode/6221073008043', { headers: p1Hdr }, enforce));
+      await okJson(await call('/v1/foods/barcode/6221073008043', { headers: p1Hdr }, enforce));
+      await errJson(await call('/v1/foods/barcode/6221073008043', { headers: p1Hdr }, enforce), 402, 'PRO_ENTITLEMENT_REQUIRED');
       await errJson(await call('/v1/foods/barcode', {
         method: 'POST', headers: { ...p1Hdr, 'Content-Type': 'application/json' },
         body: JSON.stringify({ barcode: '6221000888888', nameEn: 'Gated Bar', valuesPer100g: { energy: 200, protein: 10, carbs: 20, fat: 8 } }),
@@ -1601,10 +1603,23 @@ test('CuraFit Production Suite: OAuth, Onboarding, Nutrition/Workouts, Analytics
         iat: nowSec,
         exp: nowSec + 3600,
       });
-      const mergedLogin = await okJson(await call('/v1/auth/oauth/google', {
+      // Unauthenticated linkExisting: true MUST be rejected with 409 AUTH_PROVIDER_EMAIL_CONFLICT (BE-P0-03)
+      await errJson(await call('/v1/auth/oauth/google', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ idToken: directGoogleJwt, linkExisting: true }),
+      }), 409, 'AUTH_PROVIDER_EMAIL_CONFLICT');
+      // Authenticated POST /v1/auth/oauth/link links Google safely and backfills avatar
+      const linkedBackfill = await okJson(await call('/v1/auth/oauth/link', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${appleNoPic.accessToken}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ provider: 'google', idToken: directGoogleJwt }),
+      }), 200);
+      assert.equal(linkedBackfill.linked, true);
+      const mergedLogin = await okJson(await call('/v1/auth/oauth/google', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ idToken: directGoogleJwt }),
       }), 200);
       assert.equal(mergedLogin.user.avatarUrl, secondPhoto);
     });

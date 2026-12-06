@@ -3,7 +3,7 @@ import exercisesI18n from '../data/exercises-i18n.json' with { type: 'json' };
 import { MUSCLE_REGIONS } from '../coaching-shared.mjs';
 import { catalog, regionForMuscle, primaryRegions } from './workouts.mjs';
 import { workingSetsOf } from './training-state.mjs';
-import { usesKg } from '../exercise-load.mjs';
+import { usesKg, resolveLoadBasis, computeSetVolumeKg } from '../exercise-load.mjs';
 
 const ANATOMY_2D_REGION_META = Object.freeze({
   chest: {
@@ -115,6 +115,7 @@ export function enrichExercise(e) {
   const meta = exercisesI18n.exercises[merged.id] || {};
   return {
     ...merged,
+    loadBasis: resolveLoadBasis(merged),
     nameAr: meta.nameAr || null,
     implementsNeeded: merged.implementsNeeded ?? null,
     aliases: Array.isArray(merged.aliases) ? merged.aliases : [],
@@ -218,7 +219,7 @@ export function computeWorkoutPrs(s, { since = null, exerciseId = null } = {}) {
       estimated1RM: null
     };
 
-    const sessionVolume = ws.reduce((sum, set) => sum + Number(set.kg || 0) * Number(set.reps || 0), 0);
+    const sessionVolume = ws.reduce((sum, set) => sum + computeSetVolumeKg(ex || { loadMode, laterality: l.laterality }, l, set), 0);
     const maxReps = Math.max(...ws.map(set => Number(set.reps || 0)));
 
     let bestWeightInSession = null;
@@ -234,7 +235,7 @@ export function computeWorkoutPrs(s, { since = null, exerciseId = null } = {}) {
           bestWeightReps = reps;
         }
         if (!isAssisted && reps >= 1 && reps <= 15) {
-          const e1rm = Math.round(kg * (1 + reps / 30) * 10) / 10;
+          const e1rm = reps === 1 ? Math.round(kg * 10) / 10 : Math.round(kg * (1 + reps / 30) * 10) / 10;
           if (best1RmInSession == null || e1rm > best1RmInSession) {
             best1RmInSession = e1rm;
             best1RmReps = reps;
@@ -277,9 +278,10 @@ export function computeWorkoutPrs(s, { since = null, exerciseId = null } = {}) {
       rec.bestRepsAtWeight = maxReps;
     }
 
-    if (!isAssisted && sessionVolume > 0 && sessionVolume > rec.highestVolumeKg) {
-      if (rec.highestVolumeKg > 0) pushEvent('volume', Math.round(sessionVolume * 10) / 10, Math.round(rec.highestVolumeKg * 10) / 10, maxReps);
-      rec.highestVolumeKg = Math.round(sessionVolume * 10) / 10;
+    const roundedSessionVol = Math.round(sessionVolume * 10) / 10;
+    if (!isAssisted && roundedSessionVol > 0 && roundedSessionVol > rec.highestVolumeKg) {
+      if (rec.highestVolumeKg > 0) pushEvent('volume', roundedSessionVol, Math.round(rec.highestVolumeKg * 10) / 10, maxReps);
+      rec.highestVolumeKg = roundedSessionVol;
     }
 
     if (best1RmInSession != null && (rec.estimated1RM == null || best1RmInSession > rec.estimated1RM)) {

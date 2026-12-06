@@ -8,6 +8,7 @@ import {
   canonicalInjuries,
   hasActiveParqRedFlag,
   needsHealthConfirmation,
+  effectiveProfileWithLiveAge,
   MUSCLE_REGIONS
 } from '../coaching-shared.mjs';
 import { apiError } from '../coaching-error.mjs';
@@ -28,6 +29,7 @@ import {
 import { enrichExercise } from './workouts-insights.mjs';
 import { forkWorkout } from './training-state.mjs';
 import { activePlan, migratePlanGroceryChecks } from './food.mjs';
+import { accountRecovery } from './recovery.mjs';
 
 const EXERCISE_BY_ID = new Map(catalog.exercises.map(e => [e.id, e]));
 const VALID_LOCATIONS = new Set(['gym', 'home']);
@@ -39,10 +41,15 @@ const MEV_MAV_BY_LEVEL = Object.freeze({
 
 function pickSafeAlternatives(sourceEx, injuries, profile, prefs, location, excludedIds, limit = 3) {
   const targetRegions = new Set(primaryRegions(sourceEx));
+  const level = prefs?.fitnessLevel || 'beginner';
   const candidates = catalog.exercises
     .filter(cand =>
       cand.id !== sourceEx.id &&
       !excludedIds.has(cand.id) &&
+      cand.modality === 'strength' &&
+      ['weight_reps', 'bodyweight_reps'].includes(cand.tracking) &&
+      (level === 'advanced' || cand.difficulty !== 'advanced') &&
+      (level !== 'beginner' || cand.difficulty === 'beginner') &&
       isFriendlyForInjuries(cand, injuries, profile) &&
       equipmentAllowed(cand, prefs, location) &&
       primaryRegions(cand).some(r => targetRegions.has(r))
@@ -140,6 +147,9 @@ function parseCustomWorkoutDays(body, s) {
 
     const dayObj = { dayIndex, focus, location, exercises };
     dayObj.estimatedMinutes = estimatedSessionMinutes(dayObj);
+    dayObj.duration = rawDay.duration != null
+      ? integer(rawDay.duration, 15, 180, 'duration')
+      : Math.max(s?.onboarding?.workoutPrefs?.sessionDuration ?? 45, dayObj.estimatedMinutes);
     parsedDays.push(dayObj);
   }
 
@@ -147,11 +157,12 @@ function parseCustomWorkoutDays(body, s) {
   return { name: planName, days: parsedDays };
 }
 
-export function validateCustomWorkoutPlan(s, body = {}) {
+export function validateCustomWorkoutPlan(s, body = {}, now = clockNow()) {
   const { name, days } = parseCustomWorkoutDays(body, s);
   const prefs = s?.onboarding?.workoutPrefs || {};
   const injuries = canonicalInjuries(prefs.injuries || []);
-  const profile = s?.profile || {};
+  const tz = s?.profile?.timezone || clockTimeZone() || 'Africa/Cairo';
+  const profile = s?.profile ? effectiveProfileWithLiveAge(s.profile, localDate(now, tz)) : {};
   const level = prefs.fitnessLevel || 'beginner';
   const band = MEV_MAV_BY_LEVEL[level] || MEV_MAV_BY_LEVEL.beginner;
 
@@ -268,14 +279,28 @@ export function applySaveCustomWorkoutPlan(s, p = {}, now = clockNow()) {
   if (!s?.profile) {
     throw apiError('PROFILE_REQUIRED', 'Complete onboarding profile generation before saving a custom workout plan.', { status: 400 });
   }
+  const tz = s.profile.timezone || clockTimeZone() || 'Africa/Cairo';
+  const currDate = localDate(now, tz);
+  const liveProfile = effectiveProfileWithLiveAge(s.profile, currDate);
+  const injuries = canonicalInjuries(s.onboarding?.workoutPrefs?.injuries || []);
+  const ready = accountRecovery(s, now, tz);
+  if (ready.status === 'stop') {
+    throw apiError('RED_FLAG_STOP_ACTIVE', 'Workout plan changes are paused while a medical red-flag stop is active.', { status: 403 });
+  }
   if (hasActiveParqRedFlag(s)) {
     throw apiError('PARQ_CLEARANCE_REQUIRED', 'Physician clearance is required before saving workout plans after a positive PAR-Q screening response.', { status: 422 });
   }
   if (needsHealthConfirmation(s)) {
     throw apiError('HEALTH_CONFIRMATION_REQUIRED', 'Confirm health readiness clearance before creating or modifying a workout plan.', { status: 400 });
   }
+  if (injuries.length >= 4) {
+    throw apiError('MULTI_INJURY_REQUIRES_REVIEW', 'Four or more concurrent injuries require specialist review before workout planning.', { status: 422, params: { injuryCount: injuries.length, injuries: injuries.join(',') } });
+  }
+  if (liveProfile.maternalStatus === 'postpartum_early' && liveProfile.postpartumCleared !== true) {
+    throw apiError('POSTPARTUM_EARLY_WORKOUT_CLEARANCE', 'Physician clearance is required before starting resistance training during early postpartum recovery.', { status: 422 });
+  }
 
-  const validation = validateCustomWorkoutPlan(s, p);
+  const validation = validateCustomWorkoutPlan(s, p, now);
   if (validation.hasBlockedConflicts) {
     const blocked = validation.conflicts.filter(c => c.blocked);
     throw apiError(
@@ -289,16 +314,29 @@ export function applySaveCustomWorkoutPlan(s, p = {}, now = clockNow()) {
     );
   }
 
-  const acknowledged = new Set(
+  // Scoped conflict acknowledgements ({ exerciseId, reasons[] }) intersected with active non-blocked conflicts (BE-P0-09, KAN-126 #10243)
+  const scopedAckMap = new Map();
+  if (Array.isArray(p?.acknowledgedConflicts)) {
+    for (const item of p.acknowledgedConflicts) {
+      if (item && typeof item.exerciseId === 'string' && Array.isArray(item.reasons)) {
+        scopedAckMap.set(item.exerciseId.trim(), new Set(item.reasons.map(r => String(r).trim()).filter(Boolean)));
+      }
+    }
+  }
+  const legacyAck = new Set(
     Array.isArray(p?.acknowledgedConflictExerciseIds)
       ? p.acknowledgedConflictExerciseIds.map(id => String(id).trim()).filter(Boolean)
       : []
   );
-  const unacknowledged = validation.conflicts.filter(c => !acknowledged.has(c.exerciseId));
+  const unacknowledged = validation.conflicts.filter(c => {
+    const scoped = scopedAckMap.get(c.exerciseId);
+    if (scoped) return c.reasons.some(r => !scoped.has(r));
+    return !legacyAck.has(c.exerciseId);
+  });
   if (unacknowledged.length > 0) {
     throw apiError(
       'WORKOUT_CUSTOM_INJURY_CONFLICT',
-      'One or more exercises conflict with your declared safety profile; replace them with safe alternatives or confirm them in acknowledgedConflictExerciseIds.',
+      'One or more exercises conflict with your declared safety profile; replace them with safe alternatives or confirm them in acknowledgedConflicts / acknowledgedConflictExerciseIds.',
       {
         status: 409,
         params: { count: unacknowledged.length, exerciseIds: unacknowledged.map(c => c.exerciseId).join(',') },
@@ -307,9 +345,12 @@ export function applySaveCustomWorkoutPlan(s, p = {}, now = clockNow()) {
     );
   }
 
+  // Store only active non-blocked acknowledged conflicts with their exact active reasons
+  const resolvedScopedAck = validation.conflicts
+    .filter(c => !c.blocked)
+    .map(c => ({ exerciseId: c.exerciseId, reasons: [...c.reasons] }));
+
   const previous = s.workoutPlan || null;
-  const tz = s.profile.timezone || clockTimeZone() || 'Africa/Cairo';
-  const currDate = localDate(now, tz);
   const next = {
     id: crypto.randomUUID(),
     parent_id: previous?.id || null,
@@ -319,7 +360,8 @@ export function applySaveCustomWorkoutPlan(s, p = {}, now = clockNow()) {
     name: validation.name,
     split: 'custom',
     injuryPolicyVersion: INJURY_POLICY_VERSION,
-    acknowledgedConflictExerciseIds: [...acknowledged],
+    acknowledgedConflicts: resolvedScopedAck,
+    acknowledgedConflictExerciseIds: resolvedScopedAck.map(c => c.exerciseId),
     days: validation.days,
     weeklySets: weeklySetTotals(validation.days),
     weeklyVolumeBreakdown: computeWeeklyVolumeBreakdown(validation.days),
@@ -337,7 +379,11 @@ export function applySaveCustomWorkoutPlan(s, p = {}, now = clockNow()) {
   const newWeekdays = next.days.map(d => d.dayIndex);
   s.profile.weekdayConvention = 'js_sunday_0';
   s.profile.workoutDays = newWeekdays;
+  s.profile.trainingDays = newWeekdays.length;
   s.onboarding ||= { serviceTrack: s.active_plan_id ? 'nutrition_and_workouts' : 'workouts_only', workoutPrefs: {} };
+  if (s.onboarding.serviceTrack === 'nutrition_only') {
+    s.onboarding.serviceTrack = s.active_plan_id ? 'nutrition_and_workouts' : 'workouts_only';
+  }
   s.onboarding.workoutPrefs ||= {};
   s.onboarding.workoutPrefs.weekdayConvention = 'js_sunday_0';
   s.onboarding.workoutPrefs.selectedWorkoutDays = newWeekdays;
@@ -349,6 +395,7 @@ export function applySaveCustomWorkoutPlan(s, p = {}, now = clockNow()) {
   if (currentNutrition) {
     const updatedNutrition = structuredClone(currentNutrition);
     updatedNutrition.id = `plan-${crypto.randomUUID()}`;
+    updatedNutrition.programId = currentNutrition.programId || currentNutrition.id;
     updatedNutrition.parent_id = currentNutrition.id;
     updatedNutrition.created_at = isoNow();
     updatedNutrition.changeReason = 'Custom workout schedule synchronized';

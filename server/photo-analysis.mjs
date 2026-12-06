@@ -11,7 +11,7 @@ import {
   isPregnantStatus
 } from '../coaching-shared.mjs';
 import { apiError } from '../coaching-error.mjs';
-import { fetchWithTimeout } from './external-crypto.mjs';
+import { invokeGeminiContent } from './ai-gateway.mjs';
 import { workingSetsOf } from './training-state.mjs';
 import { consumeFeatureAccess, FREE_LIMITS, TRIAL_FAIR_USE_LIMITS, PRO_FAIR_USE_LIMITS } from './subscriptions.mjs';
 
@@ -146,22 +146,26 @@ export async function analyzeProgressPhotoDiff(db, env, s, userId, body = {}, no
     throw apiError('VALIDATION_ERROR', 'pose must be front, side, or back.', { status: 400 });
   }
 
-  const [beforePhoto, afterPhoto] = await Promise.all([
+  const [rawBeforePhoto, rawAfterPhoto] = await Promise.all([
     db.prepare('SELECT photo_id, date, pose, r2_object_key, weight_kg_snapshot FROM coaching_progress_photos WHERE user_id=? AND photo_id=?').bind(userId, beforePhotoId).first(),
     db.prepare('SELECT photo_id, date, pose, r2_object_key, weight_kg_snapshot FROM coaching_progress_photos WHERE user_id=? AND photo_id=?').bind(userId, afterPhotoId).first()
   ]);
-  if (!beforePhoto || !afterPhoto) {
+  if (!rawBeforePhoto || !rawAfterPhoto) {
     throw apiError('PHOTO_NOT_FOUND', 'Progress photo record not found.', { status: 404 });
   }
-  if (beforePhoto.pose !== afterPhoto.pose || (requestedPose && beforePhoto.pose !== requestedPose)) {
+  if (rawBeforePhoto.pose !== rawAfterPhoto.pose || (requestedPose && rawBeforePhoto.pose !== requestedPose)) {
     throw apiError('POSE_MISMATCH', 'Both photos must share the same pose (front, side, or back) for an accurate comparison.', {
       status: 400,
-      params: { beforePose: beforePhoto.pose, afterPose: afterPhoto.pose }
+      params: { beforePose: rawBeforePhoto.pose, afterPose: rawAfterPhoto.pose }
     });
   }
 
-  const beforeDate = beforePhoto.date <= afterPhoto.date ? beforePhoto.date : afterPhoto.date;
-  const afterDate = beforePhoto.date <= afterPhoto.date ? afterPhoto.date : beforePhoto.date;
+  // Chronologically order BOTH photo objects (keys, IDs, weight snapshots, and dates)
+  const chronological = rawBeforePhoto.date <= rawAfterPhoto.date;
+  const beforePhoto = chronological ? rawBeforePhoto : rawAfterPhoto;
+  const afterPhoto = chronological ? rawAfterPhoto : rawBeforePhoto;
+  const beforeDate = beforePhoto.date;
+  const afterDate = afterPhoto.date;
   const daysBetween = Math.round((Date.parse(`${afterDate}T12:00:00Z`) - Date.parse(`${beforeDate}T12:00:00Z`)) / 86400000);
   if (daysBetween < MIN_DAYS_BETWEEN_PHOTOS) {
     throw apiError(
@@ -192,9 +196,11 @@ export async function analyzeProgressPhotoDiff(db, env, s, userId, body = {}, no
     env
   );
 
-  // 4. Clinical & Ethical Guardrails
+  // 4. Clinical & Ethical Guardrails (using live effective weight so recent weight loss triggers underweight protection)
   const profile = s?.profile || {};
-  const bmi = profile.weight && profile.height ? Number(profile.weight) / ((Number(profile.height) / 100) ** 2) : 23;
+  const latestLoggedWeight = (s?.weights || []).filter(w => validDate(w.date) && Number.isFinite(Number(w.kg))).sort((a, b) => b.date.localeCompare(a.date))[0]?.kg;
+  const effectiveWeightKg = latestLoggedWeight != null ? Number(latestLoggedWeight) : (profile.weight ? Number(profile.weight) : null);
+  const bmi = effectiveWeightKg && profile.height ? effectiveWeightKg / ((Number(profile.height) / 100) ** 2) : 23;
   const isPregnant = isPregnantStatus(profile.maternalStatus);
   const recentFood = (s?.foodLogs || []).filter(f => validDate(f.date) && f.date >= dateOffset(today, -13) && f.date <= today && Number(f.energy || 0) > 0);
   const avgRecentKcal = recentFood.length ? recentFood.reduce((sum, f) => sum + Number(f.energy), 0) / recentFood.length : null;
@@ -233,13 +239,15 @@ export async function analyzeProgressPhotoDiff(db, env, s, userId, body = {}, no
     ? Math.round((Number(mAfter.waistCm) - Number(mBefore.waistCm)) * 10) / 10
     : null;
 
-  const earlyVol = computeWindowVolume(s?.workoutLogs, dateOffset(beforeDate, -6), dateOffset(beforeDate, 6));
+  // Symmetric 7-day volume windows ending on beforeDate vs afterDate
+  const earlyVol = computeWindowVolume(s?.workoutLogs, dateOffset(beforeDate, -6), beforeDate);
   const lateVol = computeWindowVolume(s?.workoutLogs, dateOffset(afterDate, -6), afterDate);
   const strengthVolumeDeltaPct = earlyVol > 0
     ? Math.round(((lateVol - earlyVol) / earlyVol) * 100)
     : (lateVol > 0 ? 100 : null);
 
-  const periodFood = (s?.foodLogs || []).filter(f => validDate(f.date) && f.date >= beforeDate && f.date <= afterDate && f.adherence != null);
+  // Exclude 0-kcal deleted diary days from adherence mean
+  const periodFood = (s?.foodLogs || []).filter(f => validDate(f.date) && f.date >= beforeDate && f.date <= afterDate && Number(f.energy || 0) > 0 && f.adherence != null);
   const adherencePct = periodFood.length
     ? Math.round(periodFood.reduce((sum, f) => sum + Number(f.adherence), 0) / periodFood.length)
     : null;
@@ -254,12 +262,17 @@ export async function analyzeProgressPhotoDiff(db, env, s, userId, body = {}, no
   );
 
   // 7. Optional Gemini 2.5 Flash Vision comparison when R2 objects + GEMINI_API_KEY + standard clinicalMode + explicit consent are active
+  // If the client explicitly requests blurFaceBeforeAnalysis=true without confirming client-side blur (faceBlurredByClient=true),
+  // keep analysis honestly in metrics_correlation mode instead of sending unblurred images upstream.
   let visualObservations = [];
   let analysisSource = 'metrics_correlation';
   const locale = normalizeLocale(String(body?.locale || profile.locale || 'en'), 'en') || 'en';
+  const clientFaceBlurred = body?.faceBlurredByClient === true;
+  const serverCanSendToVision = !(body?.blurFaceBeforeAnalysis === true && !clientFaceBlurred);
 
   if (
     clinicalMode === 'standard' &&
+    serverCanSendToVision &&
     env?.GEMINI_API_KEY &&
     env?.CURAFIT_MEDIA_BUCKET &&
     beforePhoto.r2_object_key &&
@@ -271,80 +284,73 @@ export async function analyzeProgressPhotoDiff(db, env, s, userId, body = {}, no
         env.CURAFIT_MEDIA_BUCKET.get(afterPhoto.r2_object_key)
       ]);
       if (beforeObj && afterObj) {
-        const [beforeBytes, afterBytes] = await Promise.all([
-          beforeObj.arrayBuffer().then(b => new Uint8Array(b)),
-          afterObj.arrayBuffer().then(b => new Uint8Array(b))
-        ]);
-        const MAX_VISION_BYTES = 5 * 1024 * 1024;
-        if (
-          beforeBytes.byteLength >= 32 && beforeBytes.byteLength <= MAX_VISION_BYTES &&
-          afterBytes.byteLength >= 32 && afterBytes.byteLength <= MAX_VISION_BYTES
-        ) {
-          const beforeMime = detectPhotoMimeType(beforeBytes, beforeObj.httpMetadata?.contentType, beforePhoto.r2_object_key);
-          const afterMime = detectPhotoMimeType(afterBytes, afterObj.httpMetadata?.contentType, afterPhoto.r2_object_key);
-          const metricsCtx = {
-            pose: beforePhoto.pose,
-            daysBetween,
-            weightDeltaKg,
-            waistDeltaCm,
-            strengthVolumeDeltaPct,
-            adherencePct,
-            recompositionDetected
-          };
-          const visionPrompt = [
-            'You are the CuraFit Specialist Team reviewing two progress photos (Photo 1 = before, Photo 2 = after) alongside logged member metrics.',
-            'Evaluate real visual comparability (lighting, camera distance, angle, clothing fit) and provide calm, respectful, objective observations.',
-            'Strict ethical rules: NEVER estimate DEXA or body-fat percentage from photos; NEVER give numeric attractiveness/beauty scores (no X/10); NEVER use body-shaming words; NEVER mention AI, Smart, Automated, Algorithm, Engine, Bot, or LLM.',
-            `Logged D1 Metrics (JSON): ${JSON.stringify(metricsCtx)}`,
-            'Respond ONLY as valid JSON matching this schema:',
-            '{"comparabilityScore":"high"|"moderate"|"low","comparabilityNoteCodes":["PHOTO_FRAMING_CONSISTENT"|"PHOTO_LIGHTING_MISMATCH"|"PHOTO_DISTANCE_MISMATCH"|"PHOTO_ANGLE_MISMATCH"|"PHOTO_LOOSE_CLOTHING_DETECTED"|"PHOTO_SHORT_INTERVAL_WINDOW"],"visualObservations":[{"region":"upper_body"|"midsection"|"lower_body"|"posture","summaryCode":"VISUAL_SPECIALIST_OBSERVATION","summary":"calm objective sentence in English"}]}'
-          ].join('\n');
+        const MAX_VISION_BYTES = 1.5 * 1024 * 1024;
+        if ((beforeObj.size ?? 0) <= MAX_VISION_BYTES && (afterObj.size ?? 0) <= MAX_VISION_BYTES) {
+          const [beforeBytes, afterBytes] = await Promise.all([
+            beforeObj.arrayBuffer().then(b => new Uint8Array(b)),
+            afterObj.arrayBuffer().then(b => new Uint8Array(b))
+          ]);
+          if (
+            beforeBytes.byteLength >= 32 && beforeBytes.byteLength <= MAX_VISION_BYTES &&
+            afterBytes.byteLength >= 32 && afterBytes.byteLength <= MAX_VISION_BYTES
+          ) {
+            const beforeMime = detectPhotoMimeType(beforeBytes, beforeObj.httpMetadata?.contentType, beforePhoto.r2_object_key);
+            const afterMime = detectPhotoMimeType(afterBytes, afterObj.httpMetadata?.contentType, afterPhoto.r2_object_key);
+            const metricsCtx = {
+              pose: beforePhoto.pose,
+              daysBetween,
+              weightDeltaKg,
+              waistDeltaCm,
+              strengthVolumeDeltaPct,
+              adherencePct,
+              recompositionDetected
+            };
+            const visionSystemPrompt = [
+              'You are the CuraFit Specialist Team reviewing two progress photos (Photo 1 = before, Photo 2 = after) alongside logged member metrics.',
+              'Evaluate real visual comparability (lighting, camera distance, angle, clothing fit) and provide calm, respectful, objective observations.',
+              'Strict ethical rules: NEVER estimate DEXA or body-fat percentage from photos; NEVER give numeric attractiveness/beauty scores (no X/10); NEVER use body-shaming words; NEVER mention AI, Smart, Automated, Algorithm, Engine, Bot, or LLM.',
+              'Respond ONLY as valid JSON matching this schema:',
+              '{"comparabilityScore":"high"|"moderate"|"low","comparabilityNoteCodes":["PHOTO_FRAMING_CONSISTENT"|"PHOTO_LIGHTING_MISMATCH"|"PHOTO_DISTANCE_MISMATCH"|"PHOTO_ANGLE_MISMATCH"|"PHOTO_LOOSE_CLOTHING_DETECTED"|"PHOTO_SHORT_INTERVAL_WINDOW"],"visualObservations":[{"region":"upper_body"|"midsection"|"lower_body"|"posture","summaryCode":"VISUAL_SPECIALIST_OBSERVATION","summary":"calm objective sentence in English"}]}'
+            ].join('\n');
 
-          const gRes = await fetchWithTimeout(
-            `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_VISION_MODEL}:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`,
-            {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                contents: [{
-                  parts: [
-                    { text: visionPrompt },
-                    { inline_data: { mime_type: beforeMime, data: bytesToBase64(beforeBytes) } },
-                    { inline_data: { mime_type: afterMime, data: bytesToBase64(afterBytes) } }
-                  ]
-                }],
-                generationConfig: { responseMimeType: 'application/json', temperature: 0.2, maxOutputTokens: 512 }
-              })
-            },
-            10000
-          );
-          if (gRes.ok) {
-            const gJson = await gRes.json();
-            const rawText = String(gJson?.candidates?.[0]?.content?.parts?.[0]?.text || '').trim();
-            const parsed = JSON.parse(rawText.replace(/^```json\s*/i, '').replace(/```$/i, '').trim());
-            const cleanObs = Array.isArray(parsed?.visualObservations)
-              ? parsed.visualObservations
-                  .filter(o => o && VALID_REGIONS.has(String(o.region || '')) && typeof o.summary === 'string')
-                  .map(o => ({
-                    region: String(o.region),
-                    summaryCode: /^[A-Z][A-Z0-9_]{2,60}$/.test(String(o.summaryCode || '')) ? String(o.summaryCode) : 'VISUAL_SPECIALIST_OBSERVATION',
-                    summary: sanitizeVisualCopy(o.summary).slice(0, 320)
-                  }))
-                  .filter(o => o.summary.length >= 12 && !FORBIDDEN_VISUAL_COPY_RE.test(o.summary))
-                  .slice(0, 4)
-              : [];
-            if (cleanObs.length >= 2) {
-              if (VALID_COMPARABILITY_SCORES.has(parsed?.comparabilityScore)) {
-                comparabilityScore = parsed.comparabilityScore;
-              }
-              if (Array.isArray(parsed?.comparabilityNoteCodes)) {
-                const validNotes = parsed.comparabilityNoteCodes.filter(c => VALID_COMPARABILITY_NOTES.has(c));
-                if (validNotes.length) {
-                  comparabilityNoteCodes.splice(0, comparabilityNoteCodes.length, ...new Set(validNotes));
+            const gRes = await invokeGeminiContent(env, {
+              model: GEMINI_VISION_MODEL,
+              systemInstruction: visionSystemPrompt,
+              parts: [
+                { text: `Logged D1 Metrics (JSON): ${JSON.stringify(metricsCtx)}` },
+                { inline_data: { mime_type: beforeMime, data: bytesToBase64(beforeBytes) } },
+                { inline_data: { mime_type: afterMime, data: bytesToBase64(afterBytes) } }
+              ],
+              generationConfig: { responseMimeType: 'application/json', temperature: 0.2, maxOutputTokens: 512 },
+              timeoutMs: 10000,
+              operation: 'progress_photo_diff'
+            });
+            if (gRes.ok && gRes.text) {
+              const parsed = JSON.parse(gRes.text.replace(/^```json\s*/i, '').replace(/```$/i, '').trim());
+              const cleanObs = Array.isArray(parsed?.visualObservations)
+                ? parsed.visualObservations
+                    .filter(o => o && VALID_REGIONS.has(String(o.region || '')) && typeof o.summary === 'string')
+                    .map(o => ({
+                      region: String(o.region),
+                      summaryCode: /^[A-Z][A-Z0-9_]{2,60}$/.test(String(o.summaryCode || '')) ? String(o.summaryCode) : 'VISUAL_SPECIALIST_OBSERVATION',
+                      summary: sanitizeVisualCopy(o.summary).slice(0, 320)
+                    }))
+                    .filter(o => o.summary.length >= 12 && !FORBIDDEN_VISUAL_COPY_RE.test(o.summary))
+                    .slice(0, 4)
+                : [];
+              if (cleanObs.length >= 2) {
+                if (VALID_COMPARABILITY_SCORES.has(parsed?.comparabilityScore)) {
+                  comparabilityScore = parsed.comparabilityScore;
                 }
+                if (Array.isArray(parsed?.comparabilityNoteCodes)) {
+                  const validNotes = parsed.comparabilityNoteCodes.filter(c => VALID_COMPARABILITY_NOTES.has(c));
+                  if (validNotes.length) {
+                    comparabilityNoteCodes.splice(0, comparabilityNoteCodes.length, ...new Set(validNotes));
+                  }
+                }
+                visualObservations = cleanObs;
+                analysisSource = 'vision_and_metrics';
               }
-              visualObservations = cleanObs;
-              analysisSource = 'vision_and_metrics';
             }
           }
         }
@@ -426,7 +432,8 @@ export async function analyzeProgressPhotoDiff(db, env, s, userId, body = {}, no
     beforePhotoId: beforePhoto.photo_id,
     afterPhotoId: afterPhoto.photo_id,
     pose: beforePhoto.pose,
-    blurFaceBeforeAnalysis: body?.blurFaceBeforeAnalysis !== false,
+    blurFaceBeforeAnalysis: clientFaceBlurred,
+    faceBlurStatus: clientFaceBlurred ? 'client_blurred' : (body?.blurFaceBeforeAnalysis === true ? 'client_blur_required' : 'not_requested'),
     locale,
     beforeDate,
     afterDate,

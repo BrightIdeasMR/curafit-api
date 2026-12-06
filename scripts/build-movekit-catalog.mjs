@@ -148,6 +148,7 @@ function resolveModality(mkPatterns, nameLower) {
   if (pset.has('Stretch') || /\bstretch\b/.test(nameLower)) return 'stretch';
   if (pset.has('Mobility') || /\bmobility\b|\bfoam roll\b|\bcar\b|\bdislocate\b|\bopener\b/.test(nameLower)) return 'mobility';
   if (pset.has('Plyometric') || /\bplyo\b|\bjump\b|\bbound\b|\bexplosive\b/.test(nameLower)) return 'plyometric';
+  if (/\bswim\b|\bswimming\b|\bbackstroke\b|\bbreaststroke\b|\bfreestyle\b/.test(nameLower)) return 'cardio';
   if (pset.has('Cardio') && !pset.has('Squat') && !pset.has('Push') && !pset.has('Pull') && !pset.has('Hinge') && !pset.has('Lunge')) {
     return 'cardio';
   }
@@ -159,9 +160,13 @@ function resolvePattern(item, nameLower, primaryMuscles) {
   const p0 = mkPatterns[0] || '';
   const prim = new Set(primaryMuscles || []);
 
+  if (/\bsled\b/.test(nameLower) || mkPatterns.includes('Carry') || /\bfarmer\b|\bsuitcase carry\b|\bwaiter carry\b|\bcarry\b/.test(nameLower)) return 'carry';
+  if (/\bneck\b.*\bcurl\b|\bneck flexion\b/.test(nameLower)) return 'neck_flexion';
+  if (/\bpallof\b|\bbird.?dog\b|\bshoulder tap\b|\bdead bug\b|\banti.?rotation\b|\brenegade\b/.test(nameLower)) return 'anti_rotation';
+  if (/\bhanging\b.*(knee|leg)\s*raise/.test(nameLower)) return 'hip_flexion';
+  if (/\bcrunch\b|\bsit.?up\b|\bv.?up\b|\btoe touch\b|\bflutter\b|\bscissor\b|\bbicycle\b|\bdragon\b/.test(nameLower)) return 'spinal_flexion';
   if (/\bshrug\b|\bscapular\b/.test(nameLower)) return 'scapular_elevation';
-  if (/\bwrist curl\b|\bfinger curl\b|\bgrip\b|\bpinch\b|\bdead hang\b|\bfarmer/.test(nameLower)) {
-    if (/\bfarmer\b|\bsuitcase\b|\bwaiter\b|\bcarry\b|\bwalk\b/.test(nameLower)) return 'carry';
+  if (/\bwrist curl\b|\bfinger curl\b|\bpinch\b|\bdead hang\b|\bgrip strengthener\b/.test(nameLower) || (/\bgrip\b/.test(nameLower) && prim.has('Forearms') && prim.size === 1)) {
     if (/reverse|exten/.test(nameLower)) return 'wrist_extension';
     return 'wrist_flexion';
   }
@@ -170,15 +175,15 @@ function resolvePattern(item, nameLower, primaryMuscles) {
   if (/\btibialis\b|\btoe raise\b|\bdorsiflex/.test(nameLower)) return 'dorsiflexion';
   if (/\bleg extension\b|\bknee extension\b|\bquad extension\b|\bsissy\b/.test(nameLower)) return 'knee_extension';
   if (/\bleg curl\b|\bhamstring curl\b|\bnordic\b|\bglute.?ham\b/.test(nameLower)) return 'knee_flexion';
+  if ((prim.has('Triceps') || /\btricep|pushdown|skull.?crusher|french press|overhead.*extension/.test(nameLower)) && !/\bglute\b|\bhip\b|\bleg\b|\bback extension\b/.test(nameLower)) {
+    if ((/\bdip\b|\bbench\b|\bpush.?up\b|\bfloor press\b/.test(nameLower)) && prim.has('Chest')) return 'horizontal_push';
+    return 'elbow_extension';
+  }
   if (/\bhip thrust\b|\bglute bridge\b|\bbridge\b|\bkickback\b|\bdonkey kick\b|\bpull.?through\b/.test(nameLower)) return 'hip_extension';
   if (/\badduct|copenhagen|groin/.test(nameLower)) return 'hip_adduction';
   if (mkPatterns.includes('Hip Abduction') || /\babduct|clamshell|fire hydrant|monster walk|lateral band walk/.test(nameLower)) return 'hip_abduction';
 
-  if ((prim.has('Biceps') || /\bcurl\b/.test(nameLower)) && !/leg curl|hamstring|wrist|nordic/.test(nameLower)) return 'elbow_flexion';
-  if ((prim.has('Triceps') || /\btricep|pushdown|skull.?crusher|kickback|french press|overhead.*extension/.test(nameLower)) && !/\bglute\b|\bhip\b|\bleg\b|\bback extension\b/.test(nameLower)) {
-    if (/\bdip\b|\bbench\b|\bpush.?up\b/.test(nameLower) && prim.has('Chest')) return 'horizontal_push';
-    return 'elbow_extension';
-  }
+  if ((prim.has('Biceps') || /\bcurl\b/.test(nameLower)) && !/leg curl|hamstring|wrist|nordic|neck/.test(nameLower)) return 'elbow_flexion';
 
   if (/\blateral raise\b|\bside raise\b|\bupright row\b|\by.?raise\b|\blu raise\b/.test(nameLower)) return 'shoulder_abduction';
   if (/\bfront raise\b|\bplate raise\b/.test(nameLower)) return 'shoulder_flexion';
@@ -189,12 +194,14 @@ function resolvePattern(item, nameLower, primaryMuscles) {
 
   if (mkPatterns.includes('Lunge') || /\blunge\b|\bsplit squat\b|\bstep.?up\b|\bstep.?down\b/.test(nameLower)) return 'lunge';
   if (mkPatterns.includes('Squat') || /\bsquat\b|\bleg press\b|\bwall sit\b/.test(nameLower)) return 'squat';
-  if (mkPatterns.includes('Hinge') || /\bdeadlift\b|\brdl\b|\bgood morning\b|\bswing\b|\bhyperextension\b|\bback extension\b|\bsuperman\b/.test(nameLower)) {
+  if (mkPatterns.includes('Hinge') || /\bdeadlift\b|\brdl\b|\bgood morning\b|\bhigh pull\b|\bswing\b|\bhyperextension\b|\bback extension\b|\bsuperman\b/.test(nameLower)) {
+    if (/\bwindmill\b/.test(nameLower) && prim.has('Core')) return 'anti_lateral_flexion';
     if (/\bback extension\b|\bhyperextension\b|\bsuperman\b/.test(nameLower) && prim.has('Lower Back')) return 'spinal_extension';
     return 'hinge';
   }
 
   if (mkPatterns.includes('Push') || prim.has('Chest') || /\bpress\b|\bpush.?up\b|\bfly\b|\bflye\b|\bpec deck\b|\bdip\b|\bcrossover\b/.test(nameLower)) {
+    if (/\bfloor press\b/.test(nameLower)) return 'horizontal_push';
     if (/\boverhead\b|\bshoulder press\b|\bmilitary\b|\barnold\b|\bz.?press\b|\bpush press\b|\bhandstand\b|\bpike push\b|\blandmine press\b/.test(nameLower) || (prim.has('Shoulders') && !prim.has('Chest'))) {
       return 'vertical_push';
     }
@@ -207,15 +214,13 @@ function resolvePattern(item, nameLower, primaryMuscles) {
     return 'horizontal_pull';
   }
 
-  if (/\bpallof\b|\bbird.?dog\b|\bshoulder tap\b|\bdead bug\b|\banti.?rotation\b|\brenegade\b/.test(nameLower)) return 'anti_rotation';
-  if (mkPatterns.includes('Carry') || /\bcarry\b|\bfarmer\b/.test(nameLower)) return 'carry';
   if (mkPatterns.includes('Rotation') || /\bwoodchop\b|\brussian twist\b|\brotation\b|\btwist\b/.test(nameLower)) {
     return 'rotation';
   }
   if (mkPatterns.includes('Core') || prim.has('Core')) {
-    if (/\bside plank\b|\bside bend\b|\bsuitcase\b/.test(nameLower)) return 'anti_lateral_flexion';
+    if (/\bside plank\b|\bside bend\b|\bsuitcase\b|\bwindmill\b/.test(nameLower)) return 'anti_lateral_flexion';
     if (/\bplank\b|\brollout\b|\bab wheel\b|\bhollow\b|\bmountain climber\b|\bbear\b/.test(nameLower)) return 'anti_extension';
-    if (/\bcrunch\b|\bsit.?up\b|\bleg raise\b|\bknee raise\b|\bv.?up\b|\btoe touch\b|\bflutter\b|\bscissor\b|\bbicycle\b|\bdragon\b/.test(nameLower)) return 'spinal_flexion';
+    if (/\bleg raise\b|\bknee raise\b/.test(nameLower)) return 'hip_flexion';
     return 'anti_extension';
   }
 

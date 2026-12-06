@@ -1,5 +1,5 @@
 import {clockNow,isoNow,clockDate} from './clock.mjs';
-import {localDate,dateOffset,integer,stringList,plainRecord,canonicalInjuries,isPregnantStatus} from '../coaching-shared.mjs';
+import {localDate,dateOffset,integer,stringList,plainRecord,canonicalInjuries,isPregnantStatus,effectiveProfileWithLiveAge} from '../coaching-shared.mjs';
 import {apiError} from '../coaching-error.mjs';
 import catalog from '../data/exercises.json' with {type:'json'};
 export {catalog};
@@ -67,35 +67,43 @@ const INJURY_PATTERNS={
  knee_pain:['squat','lunge','knee_extension'], lower_back_pain:['hinge'],
  shoulder_pain:['vertical_push','shoulder_abduction'], wrist_pain:['elbow_flexion','wrist_flexion','wrist_extension'],
  ankle_pain:['plantar_flexion','lunge'], neck_pain:['scapular_elevation'],
- hip_pain:['squat','lunge','hinge'], elbow_pain:[], diastasis_recti:['spinal_flexion','hip_flexion']
+ hip_pain:['squat','lunge','hinge'], elbow_pain:[], diastasis_recti:['spinal_flexion','hip_flexion','anti_extension']
 };
 const INJURY_NAMES={
- knee_pain:/jump|plyo|pistol|sissy|lunge|split squat|step.?up|leg press|hack squat|burpee|box jump/i,
- lower_back_pain:/good morning|deadlift|back squat|sit.?up|bent.?over row|barbell.*row|pendlay|front squat|hack squat|overhead press|military press|hyperextension|back extension|superman|russian twist|crunch|\brdl\b|romanian|clean|snatch|swing|rollout|ab wheel/i,
- shoulder_pain:/upright row|behind.*neck|dip|overhead|incline.*bench|barbell.*bench|dumbbell bench press|chest fly|fly with|pec deck|butterfly|pull.?up|chin.?up|muscle.?up|snatch|clean|jerk|handstand|push press/i,
+ knee_pain:/jump|plyo|pistol|sissy|lunge|split squat|step.?up|leg press|hack squat|burpee|box jump|sled|sprint/i,
+ lower_back_pain:/good morning|deadlift|back squat|barbell.*squat|box squat|zercher|rack pull|snatch.?grip|turkish get.?up|sit.?up|bent.?over row|barbell.*row|pendlay|front squat|hack squat|overhead press|military press|hyperextension|back extension|superman|russian twist|crunch|\brdl\b|romanian|clean|snatch|swing|rollout|ab wheel/i,
+ shoulder_pain:/upright row|behind.*neck|bradford|dip|overhead|incline.*bench|barbell.*bench|dumbbell bench press|chest fly|fly with|pec deck|butterfly|pull.?up|chin.?up|muscle.?up|snatch|clean|jerk|handstand|push press/i,
  wrist_pain:/barbell.*curl|wrist curl|close.grip bench|handstand|push.?up|pushup/i,
  ankle_pain:/jump|hop|sprint|plyo|calf raise/i,
  neck_pain:/neck|shrug/i, hip_pain:/sumo|wide.stance|split squat|lunge/i,
  elbow_pain:/skull.?crusher|french press|preacher curl|close.grip|dip|behind.*head/i,
- diastasis_recti:/crunch|sit.?up|v.?up|leg raise|plank|rollout|ab wheel|russian twist|hanging|dragon.?flag|flutter|scissor|lying leg|push.?up|pushup/i
+ diastasis_recti:/crunch|sit.?up|v.?up|leg raise|knee raise|plank|rollout|ab wheel|russian twist|hanging|dragon.?flag|flutter|scissor|lying leg|push.?up|pushup|superman|deadlift|barbell.*squat|rack pull|good morning|wood.?chop|bear crawl|mountain climber|burpee/i
 };
-const SENIOR_UNSAFE_RE=/jump|plyo|box jump|barbell.*squat|hack squat|overhead squat|front squat|deadlift|\brdl\b|snatch|clean|jerk|swing|behind.*neck|pistol|dragon|handstand|muscle.?up|rollout|ab wheel|barbell.*overhead|military press|\bdips?\b/i;
-const PREGNANCY_ALL_TRIMESTERS_UNSAFE_RE=/crunch|sit.?up|v.?up|leg raise|jump|plyo|box jump|deadlift|\brdl\b|romanian|clean|snatch|jerk|swing|dragon|pistol|handstand|muscle.?up|rollout|ab wheel|plank|russian twist|scissor|flutter|burpee/i;
-const PREGNANCY_POST_T1_SUPINE_RE=/supine|flat bench|barbell bench|bench press|floor press|chest fly|fly with dumbbells|lying|laying|prone|superman|decline|skull.?crusher|hip thrust|bridge|push.?up|pushup/i;
-const HYPERTENSION_UNSAFE_RE=/handstand|headstand|decline|barbell back squat|conventional deadlift|snatch|clean|jerk|dragon.?flag/i;
+const SENIOR_UNSAFE_RE=/jump|plyo|box jump|barbell.*squat|barbell.*deadlift|box squat|zercher|hack squat|overhead squat|front squat|deadlift|\brdl\b|rack pull|turkish get.?up|frog pump|good morning|sprint|sled|decline|bradford|snatch|clean|jerk|swing|behind.*neck|pistol|dragon|handstand|muscle.?up|rollout|ab wheel|barbell.*overhead|military press|\bdips?\b/i;
+const PREGNANCY_ALL_TRIMESTERS_UNSAFE_RE=/crunch|sit.?up|v.?up|leg raise|knee raise|toe.?to.?bar|hanging|jump|plyo|box jump|deadlift|\brdl\b|romanian|rack pull|turkish get.?up|frog pump|good morning|sprint|sled|clean|snatch|jerk|swing|dragon|pistol|handstand|muscle.?up|rollout|ab wheel|plank|russian twist|scissor|flutter|burpee|bear crawl|mountain climber/i;
+const PREGNANCY_POST_T1_SUPINE_RE=/supine|flat bench|barbell bench|bench press|floor press|chest fly|fly with dumbbells|lying|laying|prone|superman|decline|skull.?crusher|hip thrust|bridge|frog pump|turkish get.?up|push.?up|pushup/i;
+const HYPERTENSION_UNSAFE_RE=/handstand|headstand|decline|barbell.*squat|barbell.*deadlift|back squat|front squat|overhead squat|zercher|box squat|conventional deadlift|rack pull|turkish get.?up|snatch|clean|jerk|dragon.?flag/i;
 
 export function exerciseSafetyConflictDetails(e,injuries=[],profile={}){
  const reasons=[];
  let blocked=false;
- for(const injury of canonicalInjuries(injuries)){
+ const text=[e.name||'',...(Array.isArray(e.aliases)?e.aliases:[])].join(' ');
+ const hasBarbell=Array.isArray(e.equipment)&&e.equipment.some(q=>q.equipment_id==='barbell');
+ const isPlyo=e.modality==='plyometric';
+ const isSenior=Boolean(profile?.seniorMode||Number(profile?.age)>=70);
+ const effectiveInjuries=[...new Set([...canonicalInjuries(injuries),...(profile?.maternalStatus==='postpartum_rebuilding'?['diastasis_recti']:[])])];
+ for(const injury of effectiveInjuries){
   if(!Object.hasOwn(INJURY_PATTERNS,injury)){reasons.push(injury);continue;}
   if(Array.isArray(e.safeForInjuries)&&e.safeForInjuries.includes(injury))continue;
-  if(INJURY_PATTERNS[injury].includes(e.pattern)||INJURY_NAMES[injury].test(e.name))reasons.push(injury);
+  const barbellLowerBack=injury==='lower_back_pain'&&hasBarbell&&/\bsquat\b|\bdeadlift\b|\brow\b/i.test(text);
+  const barbellDiastasis=injury==='diastasis_recti'&&hasBarbell&&/\bsquat\b|\bdeadlift\b/i.test(text);
+  const plyoJoint=['knee_pain','ankle_pain','hip_pain','lower_back_pain','diastasis_recti'].includes(injury)&&isPlyo;
+  if(INJURY_PATTERNS[injury].includes(e.pattern)||INJURY_NAMES[injury].test(text)||barbellLowerBack||barbellDiastasis||plyoJoint)reasons.push(injury);
  }
- if(profile?.seniorMode&&SENIOR_UNSAFE_RE.test(e.name))reasons.push('senior_mode');
- if(Array.isArray(profile?.diseases)&&profile.diseases.includes('hypertension')&&HYPERTENSION_UNSAFE_RE.test(e.name))reasons.push('hypertension');
+ if(isSenior&&(isPlyo||SENIOR_UNSAFE_RE.test(text)||(hasBarbell&&/\bsquat\b|\bdeadlift\b/i.test(text))))reasons.push('senior_mode');
+ if(Array.isArray(profile?.diseases)&&profile.diseases.includes('hypertension')&&(isPlyo||HYPERTENSION_UNSAFE_RE.test(text)||(hasBarbell&&/\bsquat\b|\bdeadlift\b/i.test(text))))reasons.push('hypertension');
  if(isPregnantStatus(profile?.maternalStatus)){
-  const maternalHit=['spinal_flexion','hip_flexion'].includes(e.pattern)||PREGNANCY_ALL_TRIMESTERS_UNSAFE_RE.test(e.name)||(profile.maternalStatus!=='pregnant_t1'&&PREGNANCY_POST_T1_SUPINE_RE.test(e.name));
+  const maternalHit=isPlyo||['spinal_flexion','hip_flexion'].includes(e.pattern)||PREGNANCY_ALL_TRIMESTERS_UNSAFE_RE.test(text)||(hasBarbell&&/\bdeadlift\b/i.test(text))||(profile.maternalStatus!=='pregnant_t1'&&PREGNANCY_POST_T1_SUPINE_RE.test(text));
   if(maternalHit){reasons.push('maternal_pregnancy');blocked=true;}
  }
  return {safe:reasons.length===0,blocked,severity:blocked?'blocked':(reasons.length?'warning':'none'),reasons};
@@ -105,12 +113,26 @@ export function isFriendlyForInjuries(e,injuries=[],profile={}){
 }
 export function workoutSafetyIssues(s){
  const injuries=s.onboarding?.workoutPrefs?.injuries||[];
- const acknowledged=new Set(Array.isArray(s.workoutPlan?.acknowledgedConflictExerciseIds)?s.workoutPlan.acknowledgedConflictExerciseIds:[]);
+ const tz=s.profile?.timezone||'Africa/Cairo';
+ const liveProfile=s.profile?effectiveProfileWithLiveAge(s.profile,localDate(clockNow(),tz)):{};
+ const scopedAckMap=new Map();
+ if(Array.isArray(s.workoutPlan?.acknowledgedConflicts)){
+  for(const item of s.workoutPlan.acknowledgedConflicts){
+   if(item&&typeof item.exerciseId==='string'&&Array.isArray(item.reasons)){
+    scopedAckMap.set(item.exerciseId,new Set(item.reasons.map(String)));
+   }
+  }
+ }
+ const legacyAck=new Set(Array.isArray(s.workoutPlan?.acknowledgedConflictExerciseIds)?s.workoutPlan.acknowledgedConflictExerciseIds:[]);
  return (s.workoutPlan?.days||[]).flatMap(d=>d.exercises.filter(e=>{
-  const detail=exerciseSafetyConflictDetails(e,injuries,s.profile);
+  const detail=exerciseSafetyConflictDetails(e,injuries,liveProfile);
   if(detail.safe)return false;
-  // User-acknowledged non-blocking injury overrides in custom workout builder must not trigger hard safety holds or strip suggestedKg.
-  if(!detail.blocked&&acknowledged.has(e.id))return false;
+  if(detail.blocked)return true;
+  const scopedReasons=scopedAckMap.get(e.id);
+  if(scopedReasons){
+   return detail.reasons.some(r=>!scopedReasons.has(r));
+  }
+  if(legacyAck.has(e.id))return false;
   return true;
  }).map(e=>({dayIndex:d.dayIndex,exerciseId:e.id,name:e.name})));
 }
@@ -217,6 +239,7 @@ export function workoutPlan(draft){
  const hasDiabetes=diseases.includes('diabetes')||diseases.includes('diabetes_t1')||diseases.includes('diabetes_t2');
  const hasRenalOrGout=diseases.includes('kidney')||diseases.includes('gout');
  const isPregnant=isPregnantStatus(safetyProfile.maternalStatus);
+ const isPostpartumRebuilding=safetyProfile.maternalStatus==='postpartum_rebuilding';
  draft={...draft,workoutLocation,homeEquipment,dayLocations,fitnessLevel:level,injuries,goal};
  let split=draft.workoutSplitPreference==='auto'||!draft.workoutSplitPreference?(days.length<=3?'full_body':days.length>=5?'ppl':'upper_lower'):draft.workoutSplitPreference;
  if(!['full_body','upper_lower','ppl','bro_split'].includes(split))throw apiError('INVALID_WORKOUT_SPLIT','workoutSplitPreference must be auto, full_body, upper_lower, ppl, or bro_split.',{status:400});
@@ -226,6 +249,7 @@ export function workoutPlan(draft){
  if(injuries.length)addWarning('WORKOUT_INJURY_EXCLUSIONS_ACTIVE','Movements contraindicated for declared injuries were excluded precautionarily; remaining selections are not medical clearance. Stop any painful movement.');
  if(safetyProfile.seniorMode)addWarning('WORKOUT_SENIOR_SAFETY_ACTIVE','Senior safety mode (70+): high-impact plyometrics and heavy spinal loading were excluded.');
  if(isPregnant)addWarning('WORKOUT_PREGNANCY_SAFETY_ACTIVE','Pregnancy safety filters active: high-impact, crunches, and post-first-trimester supine movements were excluded.');
+ if(isPostpartumRebuilding)addWarning('POSTPARTUM_REBUILDING_SAFETY_ACTIVE','Postpartum rebuilding safeguards active: working sets are capped conservatively and diastasis-safe movements are prioritized.');
  if(hasHypertension)addWarning('WORKOUT_HYPERTENSION_GUIDANCE','Hypertension guidance active: breathe smoothly through each repetition, avoid breath-holding (Valsalva), and keep intensity moderate (RIR >= 3).');
  if(hasDiabetes)addWarning('WORKOUT_DIABETES_GUIDANCE','Diabetes training guidance active: monitor blood glucose around sessions, stay hydrated, and avoid exhaustive fasted workouts.');
  if(hasRenalOrGout){
@@ -254,45 +278,51 @@ export function workoutPlan(draft){
   const focusOccurrence=focusOccurrenceCount.get(focus)||0;
   focusOccurrenceCount.set(focus,focusOccurrence+1);
   const used=[],missing=[];let seconds=300;
+  // Reserve 2 min for compound warmup sets on >= 30 min sessions so enriched totalEstimatedMinutes <= duration (BE-P1-35)
+  const budgetSeconds=duration*60-(duration>=30?120:0);
   const exercises=[];
   const fullBodyOrders=[
    ['squat','horizontal_push','horizontal_pull','hinge','vertical_push','plantar_flexion','anti_extension','elbow_flexion'],
-   ['hinge','vertical_pull','horizontal_push','squat','shoulder_abduction','elbow_extension','hip_extension','anti_extension'],
+   ['hinge','vertical_pull','horizontal_pull','horizontal_push','squat','shoulder_abduction','elbow_extension','hip_extension'],
    ['squat','horizontal_pull','vertical_push','hip_extension','horizontal_push','plantar_flexion','anti_extension','shoulder_abduction']
   ];
   const fullPatternList=focus==='full_body'
    ?fullBodyOrders[focusOccurrence%fullBodyOrders.length]
    :schemes[focus];
   const targetCount=DURATION_TARGET_COUNTS[duration]||6;
+  const allowRepeatPattern=split==='bro_split'||split==='ppl';
   const tryAddPattern=(pattern,recordMissing)=>{
-   if(exercises.length>=targetCount||exercises.some(e=>e.pattern===pattern))return false;
-   const pool=candidates(pattern,{...draft,fitnessLevel:level},location,used,safetyProfile);
+   if(exercises.length>=targetCount||(!allowRepeatPattern&&exercises.some(e=>e.pattern===pattern)))return false;
+   let pool=candidates(pattern,{...draft,fitnessLevel:level},location,used,safetyProfile);
+   if(!pool.length&&pattern==='vertical_pull'){
+    pool=candidates('horizontal_pull',{...draft,fitnessLevel:level},location,used,safetyProfile);
+   }
    if(!pool.length){if(recordMissing)missing.push(pattern);return false;}
    const compound=COMPOUND_PATTERNS.has(pattern);
    const heavyCompound=HEAVY_COMPOUND_PATTERNS.has(pattern);
    let sets=level==='beginner'
     ?(days.length<=2&&compound&&duration>=30?3:2)
     :(level==='advanced'&&compound&&duration>=45&&goal!=='maintain'&&!(goal==='lose'&&draft.goalPace==='fast')?4:3);
-   if(safetyProfile.seniorMode||isPregnant||hasHypertension||hasRenalOrGout)sets=Math.min(sets,3);
+   if(safetyProfile.seniorMode||isPregnant||isPostpartumRebuilding||hasHypertension||hasRenalOrGout)sets=Math.min(sets,3);
    let rir=level==='beginner'?3:(goal==='maintain'?3:2);
-   if(safetyProfile.seniorMode||isPregnant||hasHypertension)rir=Math.max(rir,3);
+   if(safetyProfile.seniorMode||isPregnant||isPostpartumRebuilding||hasHypertension)rir=Math.max(rir,3);
    const restSeconds=duration<=20
     ?(compound?60:45)
     :duration<=30
      ?(compound?75:55)
      :(compound?(goal==='lose'&&duration>=45?90:105):(goal==='lose'&&duration>=45?60:75));
-   const isStrengthHypertrophy=['muscle_gain','gain'].includes(goal)&&level!=='beginner'&&!safetyProfile.seniorMode&&!isPregnant;
-   const repMin=(safetyProfile.seniorMode||isPregnant)?10:(heavyCompound&&isStrengthHypertrophy?6:(compound?8:10));
-   const repMax=(safetyProfile.seniorMode||isPregnant)?15:(heavyCompound&&isStrengthHypertrophy?10:(compound?12:15));
+   const isStrengthHypertrophy=['muscle_gain','gain'].includes(goal)&&level!=='beginner'&&!safetyProfile.seniorMode&&!isPregnant&&!isPostpartumRebuilding;
+   const repMin=(safetyProfile.seniorMode||isPregnant||isPostpartumRebuilding)?10:(heavyCompound&&isStrengthHypertrophy?6:(compound?8:10));
+   const repMax=(safetyProfile.seniorMode||isPregnant||isPostpartumRebuilding)?15:(heavyCompound&&isStrengthHypertrophy?10:(compound?12:15));
    const calcCost=(cand,sCount)=>sCount*repMax*3*(eachSide(cand)?2:1)+(sCount-1)*restSeconds+60;
-   let fitting=pool.filter(cand=>seconds+calcCost(cand,sets)<=duration*60);
+   let fitting=pool.filter(cand=>seconds+calcCost(cand,sets)<=budgetSeconds);
    if(!fitting.length&&sets===4){
     sets=3;
-    fitting=pool.filter(cand=>seconds+calcCost(cand,sets)<=duration*60);
+    fitting=pool.filter(cand=>seconds+calcCost(cand,sets)<=budgetSeconds);
    }
    if(!fitting.length&&sets===3&&duration<=30){
     sets=2;
-    fitting=pool.filter(cand=>seconds+calcCost(cand,sets)<=duration*60);
+    fitting=pool.filter(cand=>seconds+calcCost(cand,sets)<=budgetSeconds);
    }
    if(!fitting.length){if(recordMissing)missing.push(pattern);return false;}
    let poolPick=fitting;
@@ -319,7 +349,7 @@ export function workoutPlan(draft){
   }
   return {dayIndex,location,focus,goalNote,exercises,missing,duration,estimatedMinutes:Math.ceil(seconds/60),isTrainingDay:true};
  });
- if(sessions.some(s=>!s.exercises.length||(split==='bro_split'&&s.exercises.length<2))){
+ if(sessions.some(s=>s.exercises.length<2)){
   if(split!=='full_body'){
    const fallback=workoutPlan({...draft,workoutSplitPreference:'full_body'});
    fallback.warnings.unshift('Requested split required unavailable equipment; switched to Full Body matching your equipment and time budget.');
@@ -387,11 +417,16 @@ export function exerciseAlternatives(s,dayIndex,exerciseId){
  const primary=primaryRegions(exercise);
  const prefs=s.onboarding?.workoutPrefs||{};
  const injuries=prefs.injuries||[];
- const originalUnsafe=!isFriendlyForInjuries(exercise,injuries,s.profile);
+ const tz=s.profile?.timezone||'Africa/Cairo';
+ const liveProfile=s.profile?effectiveProfileWithLiveAge(s.profile,localDate(clockNow(),tz)):{};
+ const originalUnsafe=!isFriendlyForInjuries(exercise,injuries,liveProfile);
  const usedIds=day.exercises.map(e=>e.id);
- const fitsTime=e=>{
+ const excluded=new Set(usedIds);
+ const maxMin=day.duration??prefs.sessionDuration??45;
+ const fitsTime=(e,allowUnilateralTol=false)=>{
   const next={...day,exercises:day.exercises.map(x=>x===exercise?{...e,sets:exercise.sets,repMax:exercise.repMax,restSeconds:exercise.restSeconds}:x)};
-  return estimatedSessionMinutes(next)<=(day.duration??prefs.sessionDuration??45);
+  const tolerance=allowUnilateralTol&&eachSide(e)&&!eachSide(exercise)?2:0;
+  return estimatedSessionMinutes(next)<=maxMin+tolerance;
  };
  const rankAndFormat=(list,isSafety)=>list
   .map(cand=>{
@@ -400,20 +435,21 @@ export function exerciseAlternatives(s,dayIndex,exerciseId){
   })
   .sort((a,b)=>b.matchScore-a.matchScore||score(a,day.location)-score(b,day.location)||a.id.localeCompare(b.id))
   .slice(0,6);
- const samePattern=candidates(exercise.pattern,prefs,day.location,usedIds,s.profile)
-  .filter(e=>primary.length>0&&primary.every(r=>primaryRegions(e).includes(r)))
-  .filter(fitsTime);
- if(samePattern.length)return rankAndFormat(samePattern,originalUnsafe);
- // If the original exercise is unsafe due to an INJURY_PATTERNS exclusion, relax pattern matching to safe exercises targeting overlapping primary regions.
- if(originalUnsafe){
-  const excluded=new Set(usedIds);
-  const safeRegionMatches=catalog.exercises
-   .filter(e=>e.modality==='strength'&&['weight_reps','bodyweight_reps'].includes(e.tracking)&&(prefs.fitnessLevel==='advanced'||e.difficulty!=='advanced')&&(prefs.fitnessLevel!=='beginner'||e.difficulty==='beginner')&&!excluded.has(e.id)&&equipmentAllowed(e,prefs,day.location)&&isFriendlyForInjuries(e,injuries,s.profile))
+ const searchWaterfall=allowTol=>{
+  const samePatternPool=candidates(exercise.pattern,prefs,day.location,usedIds,liveProfile).filter(e=>fitsTime(e,allowTol));
+  const tier1=samePatternPool.filter(e=>primary.length>0&&primary.every(r=>primaryRegions(e).includes(r)));
+  if(tier1.length>0)return rankAndFormat(tier1,originalUnsafe);
+  const tier2=samePatternPool.filter(e=>primary.some(r=>primaryRegions(e).includes(r)));
+  if(tier2.length>0)return rankAndFormat(tier2,originalUnsafe);
+  const tier3=catalog.exercises
+   .filter(e=>e.modality==='strength'&&['weight_reps','bodyweight_reps'].includes(e.tracking)&&(prefs.fitnessLevel==='advanced'||e.difficulty!=='advanced')&&(prefs.fitnessLevel!=='beginner'||e.difficulty==='beginner')&&!excluded.has(e.id)&&equipmentAllowed(e,prefs,day.location)&&isFriendlyForInjuries(e,injuries,liveProfile))
    .filter(e=>primary.some(r=>primaryRegions(e).includes(r)))
-   .filter(fitsTime);
-  return rankAndFormat(safeRegionMatches,true);
- }
- return [];
+   .filter(e=>fitsTime(e,allowTol));
+  return rankAndFormat(tier3,originalUnsafe);
+ };
+ // 3-tier safety-preserving waterfall (BE-P1-37): strict time budget first (AUD-35), +2m unilateral tolerance only if strict pool is empty
+ const strictRes=searchWaterfall(false);
+ return strictRes.length>0?strictRes:searchWaterfall(true);
 }
 
 export function scheduledSessions(s,from=clockDate(),count=14){

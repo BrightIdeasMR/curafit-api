@@ -164,7 +164,8 @@ export async function listPublicChallenges(db, s, userId, now = clockNow()) {
     const part = partMap.get(chg.id) || null;
     let progress = null;
     if (part) {
-      const joinedDate = String(part.joined_at || today).slice(0, 10);
+      const joinedMs = Date.parse(part.joined_at || '');
+      const joinedDate = Number.isFinite(joinedMs) ? localDate(joinedMs, tz) : today;
       progress = computeVerifiedPublicProgress(s, chg, joinedDate, today);
     }
     items.push({
@@ -229,7 +230,8 @@ export async function getPublicChallengeProgress(db, s, userId, challengeId, now
   }
   const tz = s?.profile?.timezone || clockTimeZone() || 'Africa/Cairo';
   const today = localDate(now, tz);
-  const joinedDate = String(part.joined_at || today).slice(0, 10);
+  const joinedMs = Date.parse(part.joined_at || '');
+  const joinedDate = Number.isFinite(joinedMs) ? localDate(joinedMs, tz) : today;
   const calc = computeVerifiedPublicProgress(s, chg, joinedDate, today);
   const nowIso = isoNow();
   const completedAt = part.completed_at || (calc.completed ? nowIso : null);
@@ -334,13 +336,23 @@ export async function createFriendChallenge(db, env, s, userId, body = {}, now =
   };
 }
 
-export async function joinFriendChallenge(db, userId, body = {}) {
+export async function joinFriendChallenge(db, userId, body = {}, now = clockNow()) {
   const code = String(body?.inviteCode || '').trim().toUpperCase();
   if (!code || code.length < 4 || code.length > 16) {
     throw apiError('INVALID_INVITE_CODE', 'Invite code is invalid or expired.', { status: 404 });
   }
   const chg = await db.prepare('SELECT * FROM friend_challenges WHERE invite_code=?').bind(code).first();
   if (!chg) {
+    throw apiError('INVALID_INVITE_CODE', 'Invite code is invalid or expired.', { status: 404 });
+  }
+  const todayUtc = localDate(now, 'UTC');
+  if (chg.status !== 'active' || (chg.end_date && todayUtc > chg.end_date)) {
+    throw apiError('INVALID_INVITE_CODE', 'Invite code is invalid or expired.', { status: 404 });
+  }
+  const blockedCreator = await db.prepare(
+    'SELECT 1 FROM friend_challenge_blocks WHERE (user_id=? AND blocked_user_id=?) OR (user_id=? AND blocked_user_id=?)'
+  ).bind(chg.creator_user_id, userId, userId, chg.creator_user_id).first().catch(() => null);
+  if (blockedCreator) {
     throw apiError('INVALID_INVITE_CODE', 'Invite code is invalid or expired.', { status: 404 });
   }
   const existing = await db.prepare(
@@ -416,27 +428,33 @@ export async function getFriendChallengeDetail(db, env, origin, userId, challeng
        LEFT JOIN coaching_users u ON u.user_id = m.user_id
        WHERE m.challenge_id=? AND m.left_at IS NULL`
     ).bind(chg.id).all(),
-    db.prepare('SELECT blocked_user_id FROM friend_challenge_blocks WHERE user_id=?').bind(userId).all().catch(() => ({ results: [] })),
+    db.prepare('SELECT user_id, blocked_user_id FROM friend_challenge_blocks WHERE user_id=? OR blocked_user_id=?').bind(userId, userId).all().catch(() => ({ results: [] })),
     db.prepare(
       'SELECT id, from_user_id, to_user_id, reaction_code, date, created_at FROM friend_challenge_cheers WHERE challenge_id=? ORDER BY created_at DESC LIMIT 30'
     ).bind(chg.id).all().catch(() => ({ results: [] }))
   ]);
 
-  const blockedSet = new Set((blocksRes?.results || []).map(b => b.blocked_user_id));
+  const blockedSet = new Set();
+  for (const b of blocksRes?.results || []) {
+    if (b.user_id === userId) blockedSet.add(b.blocked_user_id);
+    if (b.blocked_user_id === userId) blockedSet.add(b.user_id);
+  }
   const todayUtc = localDate(now, 'Africa/Cairo');
   const evalEnd = todayUtc < chg.end_date ? todayUtc : chg.end_date;
 
-  const members = [];
-  for (const m of membersRes?.results || []) {
-    if (blockedSet.has(m.user_id)) continue;
-    const acc = await loadAccount(db, m.user_id);
+  const visibleMembers = (membersRes?.results || []).filter(m => !blockedSet.has(m.user_id));
+  const members = await Promise.all(visibleMembers.map(async m => {
+    const acc = await loadAccount(db, m.user_id, { windowDays: 35 });
     const mTz = acc?.profile?.timezone || 'Africa/Cairo';
     const mToday = localDate(now, mTz);
     const mEnd = mToday < chg.end_date ? mToday : chg.end_date;
+    const joinedMs = Date.parse(m.joined_at || '');
+    const joinedDate = Number.isFinite(joinedMs) ? localDate(joinedMs, mTz) : chg.start_date;
+    const memberStart = joinedDate > chg.start_date ? joinedDate : chg.start_date;
     const dailyGrid = [];
     let scoreSum = 0;
     let completedDays = 0;
-    for (let d = chg.start_date; d <= mEnd && dailyGrid.length < 31; d = dateOffset(d, 1)) {
+    for (let d = memberStart; d <= mEnd && dailyGrid.length < 31; d = dateOffset(d, 1)) {
       const scorePct = computeNormalizedDayScore(acc, chg.metric_type, d);
       const completed = scorePct >= 80;
       if (completed) completedDays++;
@@ -446,7 +464,7 @@ export async function getFriendChallengeDetail(db, env, origin, userId, challeng
     const normalizedScorePct = dailyGrid.length ? Math.round(scoreSum / dailyGrid.length) : 0;
     const avatarUrl = await signAvatarUrlIfNeeded(origin, m.avatar_url || acc?.profile?.avatarUrl || null, m.user_id, env);
     // STRICT ZERO-PII PROJECTION: no weight, calories, BMI, diseases, injuries, or cycle fields!
-    members.push({
+    return {
       userId: m.user_id,
       firstName: extractFirstName(acc?.profile?.name || m.display_name),
       avatarUrl,
@@ -454,8 +472,8 @@ export async function getFriendChallengeDetail(db, env, origin, userId, challeng
       completedDays,
       totalDays: chg.duration_days,
       dailyGrid
-    });
-  }
+    };
+  }));
   members.sort((a, b) => b.normalizedScorePct - a.normalizedScorePct || b.completedDays - a.completedDays);
 
   const daysRemaining = Math.max(0, Math.floor((Date.parse(`${chg.end_date}T12:00:00Z`) - Date.parse(`${evalEnd}T12:00:00Z`)) / 86400000));
@@ -553,7 +571,10 @@ export async function leaveFriendChallenge(db, userId, challengeId) {
     throw apiError('CHALLENGE_NOT_FOUND', 'Active membership in this friend challenge was not found.', { status: 404 });
   }
   const nowIso = isoNow();
-  await db.prepare('UPDATE friend_challenge_members SET left_at=? WHERE challenge_id=? AND user_id=?').bind(nowIso, challengeId, userId).run();
+  await db.batch([
+    db.prepare('UPDATE friend_challenge_members SET left_at=? WHERE challenge_id=? AND user_id=?').bind(nowIso, challengeId, userId),
+    db.prepare("UPDATE friend_challenges SET status='cancelled' WHERE id=? AND creator_user_id=? AND NOT EXISTS(SELECT 1 FROM friend_challenge_members WHERE challenge_id=? AND left_at IS NULL)").bind(challengeId, userId, challengeId)
+  ]);
   return { left: true, challengeId, leftAt: nowIso };
 }
 
@@ -561,6 +582,12 @@ export async function blockFriendChallengeUser(db, userId, challengeId, body = {
   const targetUserId = String(body?.targetUserId || '').trim();
   if (!targetUserId || targetUserId === userId) {
     throw apiError('VALIDATION_ERROR', 'Valid targetUserId is required to block.', { status: 400 });
+  }
+  const membership = await db.prepare(
+    'SELECT 1 FROM friend_challenge_members WHERE challenge_id=? AND user_id=? AND left_at IS NULL'
+  ).bind(challengeId, userId).first();
+  if (!membership) {
+    throw apiError('CHALLENGE_NOT_FOUND', 'Active membership in this friend challenge was not found.', { status: 404 });
   }
   const nowIso = isoNow();
   const reason = body?.reason ? String(body.reason).trim().slice(0, 200) : null;
@@ -663,16 +690,18 @@ export async function getPrivateCircleFeed(db, env, origin, userId, circleId, no
        LEFT JOIN coaching_users u ON u.user_id = m.user_id
        WHERE m.circle_id=?`
     ).bind(circleId).all(),
-    db.prepare('SELECT blocked_user_id FROM private_circle_blocks WHERE user_id=?').bind(userId).all().catch(() => ({ results: [] })),
+    db.prepare('SELECT user_id, blocked_user_id FROM private_circle_blocks WHERE user_id=? OR blocked_user_id=?').bind(userId, userId).all().catch(() => ({ results: [] })),
     db.prepare('SELECT id, from_user_id, to_user_id, reaction_code, date, created_at FROM private_circle_cheers WHERE circle_id=? ORDER BY created_at DESC LIMIT 30').bind(circleId).all().catch(() => ({ results: [] }))
   ]);
 
-  const blockedSet = new Set((blocksRes?.results || []).map(b => b.blocked_user_id));
-  const members = [];
-
-  for (const m of membersRes?.results || []) {
-    if (blockedSet.has(m.user_id)) continue;
-    const acc = await loadAccount(db, m.user_id);
+  const blockedSet = new Set();
+  for (const b of blocksRes?.results || []) {
+    if (b.user_id === userId) blockedSet.add(b.blocked_user_id);
+    if (b.blocked_user_id === userId) blockedSet.add(b.user_id);
+  }
+  const visibleMembers = (membersRes?.results || []).filter(m => !blockedSet.has(m.user_id));
+  const members = await Promise.all(visibleMembers.map(async m => {
+    const acc = await loadAccount(db, m.user_id, { windowDays: 14 });
     const mTz = acc?.profile?.timezone || 'Africa/Cairo';
     const mToday = localDate(now, mTz);
     const wLog = (acc.waterLogs || []).find(w => w.date === mToday);
@@ -681,7 +710,7 @@ export async function getPrivateCircleFeed(db, env, origin, userId, circleId, no
     const avatarUrl = await signAvatarUrlIfNeeded(origin, m.avatar_url || acc?.profile?.avatarUrl || null, m.user_id, env);
 
     // STRICT ZERO-PII PROJECTION (KAN-120 Comment 3): ONLY binary habit signals!
-    members.push({
+    return {
       userId: m.user_id,
       firstName: extractFirstName(acc?.profile?.name || m.display_name),
       avatarUrl,
@@ -697,8 +726,8 @@ export async function getPrivateCircleFeed(db, env, origin, userId, circleId, no
         ),
         streakActive: Boolean((streakSummary.currentDays || 0) > 0)
       }
-    });
-  }
+    };
+  }));
 
   return {
     circleId: circle.id,
@@ -793,6 +822,12 @@ export async function blockPrivateCircleUser(db, userId, circleId, body = {}) {
   if (!targetUserId || targetUserId === userId) {
     throw apiError('VALIDATION_ERROR', 'Valid targetUserId is required to block.', { status: 400 });
   }
+  const membership = await db.prepare(
+    'SELECT 1 FROM private_circle_members WHERE circle_id=? AND user_id=?'
+  ).bind(circleId, userId).first();
+  if (!membership) {
+    throw apiError('CIRCLE_NOT_FOUND', 'Private circle membership not found.', { status: 404, params: { circleId } });
+  }
   const nowIso = isoNow();
   const reason = body?.reason ? String(body.reason).trim().slice(0, 200) : null;
   await db.prepare(
@@ -861,9 +896,7 @@ export async function resolveActiveChallengeForWidget(db, s, userId, now = clock
 // 5. Anti-Abuse Friend Referrals (KAN-123 Comment 1)
 // ---------------------------------------------------------------------------
 
-async function grantReferralProBonus(db, userId, bonusDays = REFERRAL_BONUS_DAYS) {
-  const nowMs = clockNow();
-  const nowIso = isoNow();
+async function buildReferralBonusStatements(db, userId, bonusDays = REFERRAL_BONUS_DAYS, nowMs = clockNow(), nowIso = isoNow()) {
   const existing = await db.prepare(
     "SELECT external_tx_id, expires_at FROM coaching_subscriptions WHERE user_id=? AND provider='referral' ORDER BY expires_at DESC LIMIT 1"
   ).bind(userId).first().catch(() => null);
@@ -876,13 +909,15 @@ async function grantReferralProBonus(db, userId, bonusDays = REFERRAL_BONUS_DAYS
   const nextExpIso = new Date(Math.min(maxAllowedMs, baseMs + bonusDays * 86400000)).toISOString();
   const txId = existing?.external_tx_id || `ref_bonus_${userId}`;
 
-  await db.batch([
-    db.prepare(
-      "INSERT OR REPLACE INTO coaching_subscriptions(user_id,provider,external_tx_id,product_id,status,trial_used,auto_renew_enabled,expires_at,raw_state_json,updated_at) VALUES(?,'referral',?,'curafit_pro.referral_bonus','active',0,0,?,?,?)"
-    ).bind(userId, txId, nextExpIso, JSON.stringify({ bonusDays, grantedAt: nowIso }), nowIso),
-    db.prepare("UPDATE coaching_users SET entitlement='pro', updated_at=? WHERE user_id=?").bind(nowIso, userId)
-  ]);
-  return nextExpIso;
+  return {
+    expiresAt: nextExpIso,
+    stmts: [
+      db.prepare(
+        "INSERT OR REPLACE INTO coaching_subscriptions(user_id,provider,external_tx_id,product_id,status,trial_used,auto_renew_enabled,expires_at,raw_state_json,updated_at) VALUES(?,'referral',?,'curafit_pro.referral_bonus','active',0,0,?,?,?)"
+      ).bind(userId, txId, nextExpIso, JSON.stringify({ bonusDays, grantedAt: nowIso }), nowIso),
+      db.prepare("UPDATE coaching_users SET entitlement='pro', updated_at=? WHERE user_id=?").bind(nowIso, userId)
+    ]
+  };
 }
 
 export async function getOrCreateReferralCode(db, userId) {
@@ -958,44 +993,61 @@ export async function redeemReferralCode(db, s, userId, auth, body = {}) {
     }
   }
 
-  // 6. Distinct deviceId & distinct OAuth identity check against referrer
+  // 6. Distinct deviceId & distinct OAuth identity check against referrer (deviceId required)
   const deviceId = String(body?.deviceId || auth?.deviceId || '').trim().slice(0, 120) || null;
-  if (deviceId) {
-    const sameDeviceRef = await db.prepare(
-      `SELECT 1 FROM coaching_push_tokens WHERE user_id=? AND device_id=?
-       UNION SELECT 1 FROM coaching_auth_sessions WHERE user_id=? AND device_id=?
-       UNION SELECT 1 FROM coaching_referral_redemptions WHERE device_id=?`
-    ).bind(referrerUserId, deviceId, referrerUserId, deviceId, deviceId).first().catch(() => null);
-    if (sameDeviceRef) {
-      throw apiError('REFERRAL_INELIGIBLE', 'Referral bonuses require a distinct new device.', { status: 409, params: { reason: 'device_reused' } });
+  if (!deviceId) {
+    throw apiError('REFERRAL_INELIGIBLE', 'Referral bonuses require a verified device identifier.', { status: 409, params: { reason: 'device_id_required' } });
+  }
+  const sameDeviceRef = await db.prepare(
+    `SELECT 1 FROM coaching_push_tokens WHERE user_id=? AND device_id=?
+     UNION SELECT 1 FROM coaching_auth_sessions WHERE user_id=? AND device_id=?
+     UNION SELECT 1 FROM coaching_referral_redemptions WHERE device_id=?`
+  ).bind(referrerUserId, deviceId, referrerUserId, deviceId, deviceId).first().catch(() => null);
+  if (sameDeviceRef) {
+    throw apiError('REFERRAL_INELIGIBLE', 'Referral bonuses require a distinct new device.', { status: 409, params: { reason: 'device_reused' } });
+  }
+
+  const allHashesToCheck = identityHashes.length ? identityHashes : [await sha256Hex(`user:${userId}`)];
+  for (const h of allHashesToCheck) {
+    const sameOauth = await db.prepare(
+      'SELECT 1 FROM coaching_referral_redemptions WHERE oauth_identity_hash=?'
+    ).bind(h).first().catch(() => null);
+    if (sameOauth) {
+      throw apiError('REFERRAL_INELIGIBLE', 'This sign-in identity has already been used for a referral bonus.', { status: 409, params: { reason: 'identity_reused' } });
     }
   }
+  const primaryOauthHash = allHashesToCheck[0];
 
-  const primaryOauthHash = identityHashes[0] || (await sha256Hex(`user:${userId}`));
-  const sameOauth = await db.prepare(
-    'SELECT 1 FROM coaching_referral_redemptions WHERE oauth_identity_hash=?'
-  ).bind(primaryOauthHash).first().catch(() => null);
-  if (sameOauth) {
-    throw apiError('REFERRAL_INELIGIBLE', 'This sign-in identity has already been used for a referral bonus.', { status: 409, params: { reason: 'identity_reused' } });
-  }
-
-  const [referredExpiresAt, referrerExpiresAt] = await Promise.all([
-    grantReferralProBonus(db, userId, REFERRAL_BONUS_DAYS),
-    grantReferralProBonus(db, referrerUserId, REFERRAL_BONUS_DAYS)
+  const nowMs = clockNow();
+  const nowIso = isoNow();
+  const [referredBonus, referrerBonus] = await Promise.all([
+    buildReferralBonusStatements(db, userId, REFERRAL_BONUS_DAYS, nowMs, nowIso),
+    buildReferralBonusStatements(db, referrerUserId, REFERRAL_BONUS_DAYS, nowMs, nowIso)
   ]);
 
   const id = `refred_${crypto.randomUUID()}`;
-  const nowIso = isoNow();
-  await db.prepare(
-    'INSERT INTO coaching_referral_redemptions(id,code,referrer_user_id,referred_user_id,device_id,oauth_identity_hash,bonus_days,granted_at,expires_at) VALUES(?,?,?,?,?,?,?,?,?)'
-  ).bind(id, code, referrerUserId, userId, deviceId, primaryOauthHash, REFERRAL_BONUS_DAYS, nowIso, referredExpiresAt).run();
+  try {
+    // Insert redemption FIRST inside a single atomic D1 batch so UNIQUE(referred_user_id) prevents concurrent double grants
+    await db.batch([
+      db.prepare(
+        'INSERT INTO coaching_referral_redemptions(id,code,referrer_user_id,referred_user_id,device_id,oauth_identity_hash,bonus_days,granted_at,expires_at) VALUES(?,?,?,?,?,?,?,?,?)'
+      ).bind(id, code, referrerUserId, userId, deviceId, primaryOauthHash, REFERRAL_BONUS_DAYS, nowIso, referredBonus.expiresAt),
+      ...referredBonus.stmts,
+      ...referrerBonus.stmts
+    ]);
+  } catch (err) {
+    if (/UNIQUE constraint failed/i.test(err?.message || '')) {
+      throw apiError('REFERRAL_INELIGIBLE', 'This account has already redeemed a referral bonus.', { status: 409, params: { reason: 'already_redeemed' } });
+    }
+    throw err;
+  }
 
   return {
     redeemed: true,
     code,
     bonusDays: REFERRAL_BONUS_DAYS,
-    proExpiresAt: referredExpiresAt,
-    referrerBonusGranted: Boolean(referrerExpiresAt),
+    proExpiresAt: referredBonus.expiresAt,
+    referrerBonusGranted: Boolean(referrerBonus.expiresAt),
     grantedAt: nowIso
   };
 }

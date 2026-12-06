@@ -246,6 +246,27 @@ export async function incrementQuotaUsage(db, userId, quotaKey, windowKey) {
   ).bind(userId, quotaKey, windowKey, now).run();
 }
 
+export async function tryConsumeQuotaAtomic(db, userId, quotaKey, windowKey, maxLimit) {
+  if (maxLimit == null || maxLimit <= 0) return { consumed: false, usedAfter: 0 };
+  const now = isoNow();
+  const res = await db.prepare(
+    'INSERT INTO coaching_usage_quotas(user_id,quota_key,window_key,used_count,updated_at) VALUES(?,?,?,1,?) ON CONFLICT(user_id,quota_key,window_key) DO UPDATE SET used_count=used_count+1, updated_at=excluded.updated_at WHERE coaching_usage_quotas.used_count < ?'
+  ).bind(userId, quotaKey, windowKey, now, maxLimit).run();
+  if (!res?.meta?.changes) {
+    const used = await getQuotaUsage(db, userId, quotaKey, windowKey);
+    return { consumed: false, usedAfter: used };
+  }
+  const usedAfter = await getQuotaUsage(db, userId, quotaKey, windowKey);
+  return { consumed: true, usedAfter };
+}
+
+async function decrementQuotaUsage(db, userId, quotaKey, windowKey) {
+  const now = isoNow();
+  await db.prepare(
+    'UPDATE coaching_usage_quotas SET used_count=MAX(0,used_count-1), updated_at=? WHERE user_id=? AND quota_key=? AND window_key=?'
+  ).bind(now, userId, quotaKey, windowKey).run().catch(() => {});
+}
+
 async function hasTrialTombstone(db, userId) {
   try {
     const hashes = new Set();
@@ -311,7 +332,14 @@ export async function resolveEntitlements(db, s, userId, todayDate = null, env =
     hasSubRows = list.length > 0;
     trialUsedEver = list.some(r => Number(r.trial_used) === 1);
     const nowIso = isoNow();
-    sub = list.find(r => ACTIVE_SUB_STATUSES.has(r.status) && r.expires_at > nowIso) || list[0] || null;
+    const activeSubs = list.filter(r => ACTIVE_SUB_STATUSES.has(r.status) && r.expires_at > nowIso);
+    const subPriority = r => {
+      if (r.provider !== 'referral' && r.status !== 'trialing') return 3;
+      if (r.provider !== 'referral' && r.status === 'trialing') return 2;
+      return 1;
+    };
+    activeSubs.sort((a, b) => subPriority(b) - subPriority(a) || String(b.expires_at || '').localeCompare(String(a.expires_at || '')));
+    sub = activeSubs[0] || list[0] || null;
   } catch (e) {
     if (!/no such table/i.test(e?.message || '')) throw e;
   }
@@ -516,60 +544,75 @@ export async function resolveEntitlements(db, s, userId, todayDate = null, env =
 }
 
 export async function enforceTrialFairUseCap(db, userId, { feature, quotaKey, trialWindowKey, totalLimit }) {
-  const usedTrial = await getQuotaUsage(db, userId, quotaKey, trialWindowKey);
-  if (totalLimit != null && usedTrial >= totalLimit) {
-    throw createApiError(
-      'You have reached the 7-day trial fair-use allowance for this feature. Full paid CuraFit Pro unlocks expanded monthly ceilings immediately.',
-      429,
-      {
-        code: 'FAIR_USE_LIMIT_REACHED',
-        retryable: false,
-        params: { feature, window: 'trial', limit: totalLimit }
-      }
-    );
+  if (totalLimit != null) {
+    const attempt = await tryConsumeQuotaAtomic(db, userId, quotaKey, trialWindowKey, totalLimit);
+    if (!attempt.consumed) {
+      throw createApiError(
+        'You have reached the 7-day trial fair-use allowance for this feature. Full paid CuraFit Pro unlocks expanded monthly ceilings immediately.',
+        429,
+        {
+          code: 'FAIR_USE_LIMIT_REACHED',
+          retryable: false,
+          params: { feature, window: 'trial', limit: totalLimit }
+        }
+      );
+    }
+    return {
+      dailyRemaining: null,
+      monthlyRemaining: null,
+      trialRemaining: Math.max(0, totalLimit - attempt.usedAfter)
+    };
   }
   await incrementQuotaUsage(db, userId, quotaKey, trialWindowKey);
   return {
     dailyRemaining: null,
     monthlyRemaining: null,
-    trialRemaining: totalLimit != null ? Math.max(0, totalLimit - usedTrial - 1) : null
+    trialRemaining: null
   };
 }
 
 export async function enforceProFairUseCap(db, userId, { feature, quotaKey, today, dailyLimit = null, monthlyLimit = null }) {
   const monthKey = String(today || isoNow().slice(0, 10)).slice(0, 7);
   const dailyKey = `${quotaKey}_daily`;
-  const [usedDay, usedMonth] = await Promise.all([
-    dailyLimit != null ? getQuotaUsage(db, userId, dailyKey, today) : Promise.resolve(0),
-    monthlyLimit != null ? getQuotaUsage(db, userId, quotaKey, monthKey) : Promise.resolve(0)
-  ]);
-  if (dailyLimit != null && usedDay >= dailyLimit) {
-    throw createApiError(
-      'You have reached today\'s generous CuraFit Pro fair-use ceiling for this feature. Standard manual, barcode, and catalog tools remain completely unrestricted.',
-      429,
-      {
-        code: 'FAIR_USE_LIMIT_REACHED',
-        retryable: true,
-        params: { feature, window: 'daily', limit: dailyLimit }
-      }
-    );
+  let dailyRemaining = null;
+  let monthlyRemaining = null;
+  let dailyConsumed = false;
+
+  if (dailyLimit != null) {
+    const dayAttempt = await tryConsumeQuotaAtomic(db, userId, dailyKey, today, dailyLimit);
+    if (!dayAttempt.consumed) {
+      throw createApiError(
+        'You have reached today\'s generous CuraFit Pro fair-use ceiling for this feature. Standard manual, barcode, and catalog tools remain completely unrestricted.',
+        429,
+        {
+          code: 'FAIR_USE_LIMIT_REACHED',
+          retryable: true,
+          params: { feature, window: 'daily', limit: dailyLimit }
+        }
+      );
+    }
+    dailyConsumed = true;
+    dailyRemaining = Math.max(0, dailyLimit - dayAttempt.usedAfter);
   }
-  if (monthlyLimit != null && usedMonth >= monthlyLimit) {
-    throw createApiError(
-      'You have reached this month\'s generous CuraFit Pro fair-use ceiling for this feature. Standard manual, barcode, and catalog tools remain completely unrestricted.',
-      429,
-      {
-        code: 'FAIR_USE_LIMIT_REACHED',
-        retryable: true,
-        params: { feature, window: 'monthly', limit: monthlyLimit }
-      }
-    );
+  if (monthlyLimit != null) {
+    const monthAttempt = await tryConsumeQuotaAtomic(db, userId, quotaKey, monthKey, monthlyLimit);
+    if (!monthAttempt.consumed) {
+      if (dailyConsumed) await decrementQuotaUsage(db, userId, dailyKey, today);
+      throw createApiError(
+        'You have reached this month\'s generous CuraFit Pro fair-use ceiling for this feature. Standard manual, barcode, and catalog tools remain completely unrestricted.',
+        429,
+        {
+          code: 'FAIR_USE_LIMIT_REACHED',
+          retryable: true,
+          params: { feature, window: 'monthly', limit: monthlyLimit }
+        }
+      );
+    }
+    monthlyRemaining = Math.max(0, monthlyLimit - monthAttempt.usedAfter);
   }
-  if (dailyLimit != null) await incrementQuotaUsage(db, userId, dailyKey, today);
-  if (monthlyLimit != null) await incrementQuotaUsage(db, userId, quotaKey, monthKey);
   return {
-    dailyRemaining: dailyLimit != null ? Math.max(0, dailyLimit - usedDay - 1) : null,
-    monthlyRemaining: monthlyLimit != null ? Math.max(0, monthlyLimit - usedMonth - 1) : null,
+    dailyRemaining,
+    monthlyRemaining,
     trialRemaining: null
   };
 }
@@ -612,13 +655,30 @@ export async function consumeFeatureAccess(
     return { tier: 'pro', fairUseTier: 'pro', remainingFree: null, ...cap };
   }
   const winKey = freeWindowKey || 'lifetime';
-  const used = await getQuotaUsage(db, userId, quotaKey, winKey);
-  if (enforceEntitlements && (freeLimit <= 0 || used >= freeLimit)) {
-    throw createApiError('This feature requires an active CuraFit Pro subscription.', 402, {
-      code: 'PRO_ENTITLEMENT_REQUIRED',
-      params: { feature }
-    });
+  if (enforceEntitlements) {
+    if (freeLimit <= 0) {
+      throw createApiError('This feature requires an active CuraFit Pro subscription.', 402, {
+        code: 'PRO_ENTITLEMENT_REQUIRED',
+        params: { feature }
+      });
+    }
+    const attempt = await tryConsumeQuotaAtomic(db, userId, quotaKey, winKey, freeLimit);
+    if (!attempt.consumed) {
+      throw createApiError('This feature requires an active CuraFit Pro subscription.', 402, {
+        code: 'PRO_ENTITLEMENT_REQUIRED',
+        params: { feature }
+      });
+    }
+    return {
+      tier: 'free',
+      fairUseTier: 'free',
+      remainingFree: Math.max(0, freeLimit - attempt.usedAfter),
+      dailyRemaining: null,
+      monthlyRemaining: null,
+      trialRemaining: null
+    };
   }
+  const used = await getQuotaUsage(db, userId, quotaKey, winKey);
   await incrementQuotaUsage(db, userId, quotaKey, winKey);
   return {
     tier: 'free',
@@ -650,14 +710,28 @@ export async function checkProOrQuotaAvailable(db, s, userId, { feature, quotaKe
 }
 
 export async function requireProOrConsumeQuota(db, s, userId, { feature, quotaKey = null, windowKey = 'lifetime', freeLimit = 0 }, env = null) {
-  const check = await checkProOrQuotaAvailable(db, s, userId, { feature, quotaKey, windowKey, freeLimit }, env);
-  if (!check.needsConsume) return { allowed: true, tier: 'pro' };
-  await incrementQuotaUsage(db, userId, quotaKey, windowKey);
-  return { allowed: true, tier: 'free', remaining: check.remainingAfterConsume };
+  const ent = await resolveEntitlements(db, s, userId, null, env);
+  if (ent.tier === 'pro') return { allowed: true, tier: 'pro' };
+  if (!quotaKey || freeLimit <= 0) {
+    throw createApiError('This feature requires an active CuraFit Pro subscription.', 402, {
+      code: 'PRO_ENTITLEMENT_REQUIRED',
+      params: { feature }
+    });
+  }
+  const attempt = await tryConsumeQuotaAtomic(db, userId, quotaKey, windowKey, freeLimit);
+  if (!attempt.consumed) {
+    throw createApiError('This feature requires an active CuraFit Pro subscription.', 402, {
+      code: 'PRO_ENTITLEMENT_REQUIRED',
+      params: { feature }
+    });
+  }
+  return { allowed: true, tier: 'free', remaining: Math.max(0, freeLimit - attempt.usedAfter) };
 }
 
+const VALID_PRODUCT_ID_RE = /^(?:curafit_pro|com\.brightideas\.curafit\.pro|com\.curafit\.pro)\.(?:monthly|annual|quarterly)(?:[._-][a-z0-9]+)?$/i;
+
 export function getSubscriptionOfferings(platform = 'android', region = 'egypt', trialEligible = true) {
-  const prefix = platform === 'ios' ? 'com.curafit.pro' : 'curafit_pro';
+  const prefix = platform === 'ios' ? 'com.brightideas.curafit.pro' : 'curafit_pro';
   return {
     platform: platform === 'ios' ? 'ios' : 'android',
     region,
@@ -769,13 +843,16 @@ export async function verifyStoreSubscription(db, env, s, userId, body = {}) {
       expiresAt = item.expiryTime || new Date(clockNow() + 30 * 86400000).toISOString();
       autoRenew = item.autoRenewingPlan?.autoRenewEnabled === false ? 0 : 1;
       const gState = String(gSub?.subscriptionState || '');
+      const offerTags = Array.isArray(item?.offerDetails?.offerTags) ? item.offerDetails.offerTags : [];
+      const offerIdStr = String(item?.offerDetails?.offerId || '');
+      const isGoogleTrial = /trial|free[_-]?trial/i.test(offerIdStr) || offerTags.some(t => /trial/i.test(String(t)));
       if (gState === 'SUBSCRIPTION_STATE_IN_GRACE_PERIOD') status = 'grace_period';
       else if (gState === 'SUBSCRIPTION_STATE_ON_HOLD') status = 'account_hold';
       else if (gState === 'SUBSCRIPTION_STATE_PAUSED') status = 'paused';
       else if (gState === 'SUBSCRIPTION_STATE_CANCELED') { status = expiresAt > nowIso ? 'cancelled_active' : 'expired'; autoRenew = 0; }
       else if (gState === 'SUBSCRIPTION_STATE_EXPIRED' || expiresAt <= nowIso) status = 'expired';
-      else status = body?.isTrial === true ? 'trialing' : 'active';
-      if (status === 'trialing' || body?.isTrial === true) trialUsed = 1;
+      else status = isGoogleTrial ? 'trialing' : 'active';
+      if (status === 'trialing' || isGoogleTrial) trialUsed = 1;
     } else if (env?.STRICT_STORE_VERIFICATION === 'true') {
       throw createApiError('Google Play Billing API credentials are not configured.', 503, { code: 'SERVICE_UNAVAILABLE', retryable: true });
     } else {
@@ -787,7 +864,7 @@ export async function verifyStoreSubscription(db, env, s, userId, body = {}) {
     }
   }
 
-  if (!externalTxId || !productId) {
+  if (!externalTxId || !productId || (env?.STRICT_STORE_VERIFICATION === 'true' && !VALID_PRODUCT_ID_RE.test(productId))) {
     throw createApiError('Store subscription receipt could not be verified.', 400, {
       code: 'INVALID_SUBSCRIPTION_RECEIPT',
       params: { platform: provider }
@@ -889,11 +966,56 @@ export async function handleStoreWebhook(db, env, provider, request) {
   const appleTx = appleData?.signedTransactionInfo ? parseJwsPayload(appleData.signedTransactionInfo) : null;
   const appleRenewal = appleData?.signedRenewalInfo ? parseJwsPayload(appleData.signedRenewalInfo) : null;
 
+  if (provider === 'apple') {
+    const expectedBundleId = env?.APPLE_BUNDLE_ID || env?.APPLE_CLIENT_ID;
+    const bundleFromPayload = appleData?.bundleId || appleTx?.bundleId || body?.bundleId || null;
+    if (expectedBundleId && bundleFromPayload && bundleFromPayload !== expectedBundleId) {
+      throw createApiError('Store webhook signature or authorization token is invalid.', 401, {
+        code: 'WEBHOOK_SIGNATURE_INVALID',
+        params: { provider }
+      });
+    }
+  }
+
+  const eventId = String(
+    rawBody?.message?.messageId ||
+    body?.notificationUUID ||
+    body?.eventId ||
+    ''
+  ).trim();
+  if (eventId) {
+    try {
+      const dedupeRes = await db.prepare(
+        'INSERT OR IGNORE INTO store_webhook_events(provider,event_id,received_at) VALUES(?,?,?)'
+      ).bind(provider, eventId.slice(0, 160), now).run();
+      if (dedupeRes?.meta?.changes === 0) {
+        return { received: true, deduplicated: true, provider, processedAt: now };
+      }
+    } catch (e) {
+      if (!/no such table/i.test(e?.message || '')) throw e;
+    }
+  }
+
   const txId = String(
     appleTx?.originalTransactionId || body.originalTransactionId || appleData?.originalTransactionId ||
     body.purchaseToken || rtdn?.purchaseToken ||
     body.externalTxId || ''
   ).trim();
+  const rawEventTimeMs = Number(body?.signedDate || rtdn?.eventTimeMillis || body?.eventTimeMillis || 0);
+  const eventTimeMs = Number.isFinite(rawEventTimeMs) && rawEventTimeMs > 0 ? Math.floor(rawEventTimeMs) : 0;
+
+  if (txId && eventTimeMs > 0) {
+    try {
+      const wm = await db.prepare(
+        'SELECT last_event_time_ms FROM store_webhook_watermarks WHERE provider=? AND external_tx_id=?'
+      ).bind(provider, txId).first();
+      if (wm && Number(wm.last_event_time_ms) > eventTimeMs) {
+        return { received: true, staleIgnored: true, provider, processedAt: now };
+      }
+    } catch (e) {
+      if (!/no such table/i.test(e?.message || '')) throw e;
+    }
+  }
 
   let nextStatus = KNOWN_SUB_STATUSES.has(body.status) ? body.status : null;
   let autoRenew = body.autoRenewEnabled == null ? null : (body.autoRenewEnabled ? 1 : 0);
@@ -953,11 +1075,26 @@ export async function handleStoreWebhook(db, env, provider, request) {
         const isAnnual = String(nextProductId || existing.product_id || '').includes('annual');
         nextExpiresAt = new Date(Date.now() + (isAnnual ? 365 : 30) * 86400000).toISOString();
       }
-      await db.batch([
+      const webhookStmts = [
         db.prepare('UPDATE coaching_subscriptions SET status=?, product_id=COALESCE(?,product_id), expires_at=COALESCE(?,expires_at), auto_renew_enabled=COALESCE(?,auto_renew_enabled), updated_at=? WHERE provider=? AND external_tx_id=?')
           .bind(nextStatus, nextProductId, nextExpiresAt, autoRenew, now, provider, txId),
         db.prepare('UPDATE coaching_users SET entitlement=?, updated_at=? WHERE user_id=?').bind(nextEnt, now, existing.user_id)
-      ]);
+      ];
+      if (eventTimeMs > 0) {
+        webhookStmts.push(
+          db.prepare('INSERT INTO store_webhook_watermarks(provider,external_tx_id,last_event_time_ms,updated_at) VALUES(?,?,?,?) ON CONFLICT(provider,external_tx_id) DO UPDATE SET last_event_time_ms=MAX(last_event_time_ms,excluded.last_event_time_ms), updated_at=excluded.updated_at')
+            .bind(provider, txId, eventTimeMs, now)
+        );
+      }
+      try {
+        await db.batch(webhookStmts);
+      } catch (e) {
+        if (/no such table/i.test(e?.message || '') && webhookStmts.length > 2) {
+          await db.batch(webhookStmts.slice(0, 2));
+        } else {
+          throw e;
+        }
+      }
     }
   }
   return { received: true, provider, processedAt: now };
@@ -984,12 +1121,24 @@ export async function applyDevSandboxEntitlement(db, env, s, userId, body = {}, 
   const stmts = [];
   if (body?.resetQuotas === true) {
     stmts.push(db.prepare('DELETE FROM coaching_usage_quotas WHERE user_id=?').bind(userId));
-    stmts.push(db.prepare('DELETE FROM coaching_trial_tombstones WHERE user_id=?').bind(userId));
+    const tombHashes = new Set();
+    try {
+      const userRow = await db.prepare('SELECT email FROM coaching_users WHERE user_id=?').bind(userId).first();
+      if (userRow?.email) tombHashes.add(await sha256Hex(`email:${userRow.email.toLowerCase()}`));
+      const oauthRows = await db.prepare('SELECT provider, subject FROM coaching_oauth_identities WHERE user_id=?').bind(userId).all();
+      for (const r of oauthRows?.results || []) tombHashes.add(await sha256Hex(`oauth:${r.provider}:${r.subject}`));
+      const subRows = await db.prepare('SELECT provider, external_tx_id FROM coaching_subscriptions WHERE user_id=?').bind(userId).all();
+      for (const r of subRows?.results || []) tombHashes.add(await sha256Hex(`tx:${r.provider}:${r.external_tx_id}`));
+    } catch {}
+    for (const h of tombHashes) {
+      stmts.push(db.prepare('DELETE FROM coaching_trial_tombstones WHERE identity_hash=?').bind(h));
+    }
   }
   if (tier === 'free') {
     stmts.push(
       db.prepare("UPDATE coaching_subscriptions SET status='expired', auto_renew_enabled=0, expires_at=?, updated_at=? WHERE user_id=?")
-        .bind(now, now, userId)
+        .bind(now, now, userId),
+      db.prepare("UPDATE coaching_users SET entitlement='free', updated_at=? WHERE user_id=?").bind(now, userId)
     );
     if (s?.entitlements) s.entitlements.tier = 'free';
   } else {
@@ -1003,7 +1152,8 @@ export async function applyDevSandboxEntitlement(db, env, s, userId, body = {}, 
         INSERT OR REPLACE INTO coaching_subscriptions (
           user_id, provider, external_tx_id, product_id, status, trial_used, auto_renew_enabled, expires_at, raw_state_json, updated_at
         ) VALUES (?, 'google', ?, 'curafit_pro.annual', ?, ?, 1, ?, ?, ?)
-      `).bind(userId, txId, isTrial ? 'trialing' : 'active', isTrial ? 1 : 0, expiresAt, JSON.stringify({ sandbox: true, tier }), now)
+      `).bind(userId, txId, isTrial ? 'trialing' : 'active', isTrial ? 1 : 0, expiresAt, JSON.stringify({ sandbox: true, tier }), now),
+      db.prepare("UPDATE coaching_users SET entitlement='pro', updated_at=? WHERE user_id=?").bind(now, userId)
     );
     if (s?.entitlements) s.entitlements.tier = 'pro';
   }

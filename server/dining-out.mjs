@@ -1,7 +1,8 @@
 // KAN-119 (US-NUT-13): Dining-Out Concierge, Post-Feast Zero-Guilt Rebalance & flex_event Tagging
 // Leaf-level acyclic module — imports only clock, food, shared helpers, clinical constants, and apiError.
 import { clockNow, isoNow, clockTimeZone } from './clock.mjs';
-import { activePlan, dayTotals, plannedEnergyForDate } from './food.mjs';
+import { activePlan, dayTotals, plannedEnergyForDate, migratePlanGroceryChecks } from './food.mjs';
+import { sumSnapshots, assessDay, scaleSnapshot } from '../planner-core.mjs';
 import {
   localDate,
   dateOffset,
@@ -10,7 +11,8 @@ import {
   number,
   resolveClientId,
   isPregnantStatus,
-  minSafeEnergyFloor
+  minSafeEnergyFloor,
+  resolveEffectiveWeightKg
 } from '../coaching-shared.mjs';
 import { CLINICAL_CONSTANTS } from '../clinical-constants.mjs';
 import { apiError } from '../coaching-error.mjs';
@@ -198,7 +200,7 @@ export const DINING_OUT_DISHES = Object.freeze([
     satFatG: 2.8,
     purineHigh: false,
     glycemicLoad: 'moderate',
-    tags: ['chicken', 'gluten'],
+    tags: ['chicken', 'gluten', 'nuts', 'dairy'],
     orderingTipCode: 'DINING_TIP_OPEN_FACED_SANDWICH',
     orderingTipsEn: 'Ask for light sauce or mustard instead of creamy mayo and pair with black coffee or unsweetened tea.'
   },
@@ -266,7 +268,7 @@ export const DINING_OUT_DISHES = Object.freeze([
     satFatG: 1.9,
     purineHigh: false,
     glycemicLoad: 'low',
-    tags: ['legumes', 'vegan', 'vegetarian', 'nuts', 'oats'],
+    tags: ['legumes', 'vegan', 'vegetarian', 'nuts', 'oats', 'sesame'],
     orderingTipCode: 'DINING_TIP_UNSWEETENED_MILK_SWAP',
     orderingTipsEn: 'Choose unsweetened oat or almond milk and skip flavored coffee syrups.'
   },
@@ -487,13 +489,29 @@ const DISH_BY_ID = new Map(DINING_OUT_DISHES.map(d => [d.id, d]));
 function dishAllowedForUser(dish, s) {
   const diet = String(s?.preferences?.diet || 'balanced').toLowerCase();
   const diseases = new Set(s?.profile?.diseases || []);
-  const excluded = new Set((s?.preferences?.excludedGroups || []).map(x => String(x).toLowerCase()));
+  const excluded = new Set([
+    ...(s?.preferences?.excludedGroups || []),
+    ...(s?.profile?.allergies || []),
+    ...(s?.preferences?.excludedKeys || [])
+  ].map(x => String(x || '').toLowerCase()).filter(Boolean));
+  const allowedProteins = Array.isArray(s?.preferences?.proteins) && s.preferences.proteins.length
+    ? new Set(s.preferences.proteins.map(x => String(x || '').toLowerCase()))
+    : null;
   const tags = new Set(dish.tags || []);
 
   if (diet === 'vegan' && !tags.has('vegan')) return false;
   if (diet === 'vegetarian' && !tags.has('vegetarian') && !tags.has('vegan')) return false;
   if (diet === 'keto' && dish.carbsG > 22) return false;
   if (diet === 'low_carb' && dish.carbsG > 38) return false;
+
+  if (allowedProteins) {
+    if (tags.has('chicken') && !allowedProteins.has('chicken')) return false;
+    if ((tags.has('meat') || tags.has('red_meat')) && !allowedProteins.has('meat')) return false;
+    if (tags.has('fish') && !allowedProteins.has('fish')) return false;
+    if (tags.has('eggs') && !allowedProteins.has('eggs')) return false;
+    if (tags.has('dairy') && !tags.has('vegan') && !allowedProteins.has('dairy')) return false;
+    if (tags.has('legumes') && !tags.has('chicken') && !tags.has('meat') && !tags.has('fish') && !allowedProteins.has('legumes')) return false;
+  }
 
   if ((excluded.has('gluten') || diseases.has('celiac')) && (tags.has('gluten') || tags.has('oats'))) return false;
   if ((excluded.has('dairy') || excluded.has('milk') || excluded.has('cheese') || excluded.has('yogurt') || diseases.has('lactose_intolerance')) && tags.has('dairy')) return false;
@@ -509,7 +527,7 @@ function dishAllowedForUser(dish, s) {
 
   // Clinical guardrails
   if (diseases.has('gout') && (dish.purineHigh || /\b(tuna|salmon|liver|shrimp)\b/i.test(dish.nameEn || ''))) return false;
-  if (diseases.has('kidney') && (dish.sodiumMg > 650 || dish.proteinG > 42)) return false;
+  if (diseases.has('kidney') && (dish.sodiumMg > 650 || dish.proteinG > 25)) return false;
   if ((diseases.has('hypertension') || diet === 'dash') && dish.sodiumMg > 720) return false;
   if (diseases.has('cholesterol') && dish.satFatG > 6.5) return false;
   if ((diseases.has('diabetes') || diseases.has('diabetes_t1') || diseases.has('diabetes_t2') || diseases.has('insulin_resistance') || diseases.has('pcos')) && dish.carbsG > 52) return false;
@@ -520,7 +538,11 @@ function dishAllowedForUser(dish, s) {
 }
 
 function resolveHydrationPacingNote(s, category, date) {
-  const ramadanActive = Boolean(s?.ramadanMode?.enabled && !(s.ramadanMode.endDate && date > s.ramadanMode.endDate));
+  const ramadanActive = Boolean(
+    s?.ramadanMode?.enabled &&
+    !(s.ramadanMode.startDate && date < s.ramadanMode.startDate) &&
+    !(s.ramadanMode.endDate && date > s.ramadanMode.endDate)
+  );
   if (ramadanActive) {
     return {
       code: 'HYDRATION_RAMADAN_PACING',
@@ -640,6 +662,10 @@ export function applyDiningOutLog(s, p = {}) {
       params: { optionId }
     });
   }
+  const previousDayLog = (s.foodLogs || []).find(d => d.date === date);
+  if (previousDayLog && previousDayLog.source !== 'entries') {
+    throw apiError('DAILY_TOTAL_REQUIRES_DETAILED_CONVERSION', 'This day already has a daily total log; switch to detailed entries before logging dining-out meals.', { status: 400 });
+  }
   const portionMultiplier = p?.portionMultiplier == null ? 1 : number(p.portionMultiplier, 0.25, 3, 'portionMultiplier');
   const scale = v => Math.round(Number(v) * portionMultiplier * 10) / 10;
   const requestedId = resolveClientId(p?.clientId ?? p?.id, p?.clientId !== undefined ? 'clientId' : 'id');
@@ -697,21 +723,58 @@ export function applyDiningOutLog(s, p = {}) {
     confirmedAt: null
   });
 
-  // Optional non-punitive rest-of-day macro rebalance note
+  // Optional non-punitive rest-of-day macro rebalance that forks today's unlogged meals safely (X-27)
   let restOfDayRebalance = null;
   if (p?.rebalanceRestOfDay === true && plannedEnergy) {
-    const remainingKcal = Math.max(0, Math.round(plannedEnergy - energy));
+    const floor = minSafeEnergyFloor(s.profile);
+    const protectedTarget = Math.max(floor, Number(plannedEnergy));
+    const remainingKcal = Math.max(0, Math.round(protectedTarget - energy));
     const plan = activePlan(s);
     const planDay = plan?.days?.find(d => d.date === date);
     const loggedMealIds = new Set((s.foodEntries || []).filter(e => e.date === date && e.mealId).map(e => e.mealId));
     const unloggedMeals = (planDay?.meals || []).filter(m => !loggedMealIds.has(m.id));
-    const floor = minSafeEnergyFloor(s.profile);
+    let planForked = false;
+    if (plan && planDay && unloggedMeals.length > 0 && remainingKcal >= 150) {
+      const unloggedEnergy = unloggedMeals.reduce((acc, m) => acc + Number(m.snapshot?.values?.energy || 0), 0);
+      if (unloggedEnergy > 0 && Math.abs(unloggedEnergy - remainingKcal) > 60) {
+        const scaleFactor = Math.max(0.65, Math.min(1.15, Math.round((remainingKcal / unloggedEnergy) * 20) / 20));
+        if (Math.abs(scaleFactor - 1) >= 0.05) {
+          const next = structuredClone(plan);
+          next.id = 'plan-' + crypto.randomUUID();
+          next.programId = plan.programId || plan.id;
+          next.parent_id = plan.id;
+          next.created_at = isoNow();
+          next.changeReason = 'Rest-of-day portions rebalanced after dining out';
+          const updatedDay = next.days.find(d => d.date === date);
+          for (const um of updatedDay.meals) {
+            if (loggedMealIds.has(um.id) || !um.snapshot) continue;
+            um.snapshot = { ...scaleSnapshot(um.snapshot, scaleFactor), user_modified: true };
+            um.userModified = true;
+          }
+          updatedDay.userModified = true;
+          updatedDay.summary = sumSnapshots(updatedDay.meals.map(m => m.snapshot));
+          next.warnings = next.days.flatMap(d => {
+            const messages = assessDay(d.summary, d.targets || next.targets, {
+              userModified: Boolean(d.userModified),
+              diet: s.preferences?.diet || next.preferences?.diet,
+              conditions: d.targets?.medical_conditions || s.profile?.diseases
+            });
+            return messages.length ? [{ date: d.date, messages }] : [];
+          });
+          migratePlanGroceryChecks(s, plan.id, next.id, next.created_at);
+          s.plans.push(next);
+          s.active_plan_id = next.id;
+          planForked = true;
+        }
+      }
+    }
     restOfDayRebalance = {
       applied: true,
+      planForked,
       remainingKcal,
       unloggedMealsCount: unloggedMeals.length,
       perRemainingMealKcal: unloggedMeals.length ? Math.round(remainingKcal / unloggedMeals.length) : 0,
-      safeFloorProtected: plannedEnergy >= floor,
+      safeFloorProtected: protectedTarget >= floor,
       guidanceCode: remainingKcal < 150 ? 'DINING_REBALANCE_LIGHT_PROTEIN_SNACK' : 'DINING_REBALANCE_SPREAD_REMAINING',
       guidanceEn: remainingKcal < 150
         ? 'Your planned energy for today is already met; if hungry later, choose a light high-protein snack or herbal tea and return to your regular plan tomorrow.'
@@ -757,9 +820,10 @@ export function applyPostFeastRebalance(s, p = {}) {
     return rec;
   }
 
-  // gentle_spread clinical guardrails (KAN-119 Comment 1 & 2)
+  // gentle_spread clinical guardrails (KAN-119 Comment 1 & 2, BE-P0-18, X-17, X-27)
   const profile = s.profile || {};
-  const bmi = profile.weight && profile.height ? Number(profile.weight) / ((Number(profile.height) / 100) ** 2) : 24;
+  const effectiveWeight = resolveEffectiveWeightKg(s);
+  const bmi = profile.height ? effectiveWeight / ((Number(profile.height) / 100) ** 2) : 24;
   const isPregnant = isPregnantStatus(profile.maternalStatus);
   const isBreastfeeding = profile.maternalStatus === 'breastfeeding';
   const isSenior = Boolean(profile.seniorMode || Number(profile.age) >= 70);
@@ -777,8 +841,26 @@ export function applyPostFeastRebalance(s, p = {}) {
   }
 
   const baseTarget = Number(plannedEnergy);
+  if (excessKcal <= 0) {
+    const rec = {
+      date,
+      kind: 'flex_event',
+      mode: 'gentle_spread',
+      excessKcal: 0,
+      spreadDays: 0,
+      dailyReductionKcal: 0,
+      adjustedDailyTargetKcal: Math.round(baseTarget),
+      affectedDates: [],
+      createdAt: isoNow(),
+      guidanceCode: 'POST_FEAST_ZERO_GUILT_RESET',
+      guidanceEn: 'No calorie surplus detected; today is tagged as a flex event with zero deductions needed.'
+    };
+    s.flexEvents.push(rec);
+    return rec;
+  }
+
   const spreadDays = excessKcal >= 500 ? 3 : 2;
-  const rawDailyCut = Math.min(100, Math.max(75, Math.round((excessKcal || 250) / spreadDays / 5) * 5));
+  const rawDailyCut = Math.min(100, Math.max(75, Math.round(excessKcal / spreadDays / 5) * 5));
   if (baseTarget - rawDailyCut < floor) {
     throw apiError(
       'REBALANCE_BLOCKED_CLINICAL',
@@ -807,14 +889,56 @@ export function applyPostFeastRebalance(s, p = {}) {
   s.flexEvents.push(rec);
   s.postFeastSpread = rec;
 
-  // Apply non-destructive target note on upcoming unlogged days of active plan
+  // Fork immutable plan with a new plan.id so D1 INSERT OR IGNORE persists the gentle spread (BE-P0-18)
   const plan = activePlan(s);
   if (plan?.days?.length) {
-    for (const day of plan.days) {
-      if (affectedDates.includes(day.date)) {
-        const baseE = Number(day.targets?.energy ?? plan.targets?.energy ?? baseTarget);
+    const hasOverlap = plan.days.some(d => affectedDates.includes(d.date));
+    if (hasOverlap) {
+      const next = structuredClone(plan);
+      next.id = 'plan-' + crypto.randomUUID();
+      next.programId = plan.programId || plan.id;
+      next.parent_id = plan.id;
+      next.created_at = isoNow();
+      next.changeReason = 'Post-feast gentle calorie spread scheduled';
+      let mutated = false;
+      for (const day of next.days) {
+        if (!affectedDates.includes(day.date)) continue;
+        if ((s.foodEntries || []).some(e => e.date === day.date)) continue;
+        const baseE = Number(day.targets?.energy ?? next.targets?.energy ?? baseTarget);
         const nextE = Math.max(floor, Math.round(baseE - rawDailyCut));
-        day.targets = { ...(day.targets || plan.targets), energy: nextE, postFeastAdjustmentKcal: -rawDailyCut };
+        const actualCut = Math.max(0, Math.round(baseE - nextE));
+        if (actualCut <= 0) continue;
+        const t = { ...(day.targets || next.targets) };
+        t.energy = nextE;
+        t.postFeastAdjustmentKcal = -actualCut;
+        if (t.protein != null && t.fat != null) {
+          const minFatKcal = nextE * 0.20;
+          const fatKcal = Math.max(minFatKcal, Number(t.fat) * 9);
+          t.carbs = Math.round(Math.max(0, nextE - Number(t.protein) * 4 - fatKcal) / 4 * 10) / 10;
+        }
+        day.targets = t;
+        const scaleRatio = Math.max(0.85, Math.min(1, nextE / Math.max(1, baseE)));
+        if (scaleRatio < 0.995 && Array.isArray(day.meals)) {
+          for (const m of day.meals) {
+            if (!m.snapshot) continue;
+            m.snapshot = scaleSnapshot(m.snapshot, scaleRatio);
+          }
+          day.summary = sumSnapshots(day.meals.map(m => m.snapshot));
+        }
+        mutated = true;
+      }
+      if (mutated) {
+        next.warnings = next.days.flatMap(d => {
+          const messages = assessDay(d.summary, d.targets || next.targets, {
+            userModified: Boolean(d.userModified),
+            diet: s.preferences?.diet || next.preferences?.diet,
+            conditions: d.targets?.medical_conditions || s.profile?.diseases
+          });
+          return messages.length ? [{ date: d.date, messages }] : [];
+        });
+        migratePlanGroceryChecks(s, plan.id, next.id, next.created_at);
+        s.plans.push(next);
+        s.active_plan_id = next.id;
       }
     }
   }

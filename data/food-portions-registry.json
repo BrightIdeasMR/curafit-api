@@ -1,0 +1,2369 @@
+{
+  "version": "2026.12.0-halal-mena",
+  "portionCount": 80,
+  "yieldCount": 23,
+  "barcodeReferenceCount": 50,
+  "portionRegistry": [
+    {
+      "id": "P01",
+      "category": "breads",
+      "nameEn": "Egyptian Subsidized Baladi Bread (82% Wheat)",
+      "nameAr": "عيش بلدي مصري مدعم",
+      "region": "Egypt",
+      "regions": [
+        "egypt"
+      ],
+      "smallGrams": 45,
+      "mediumGrams": 90,
+      "largeGrams": 110,
+      "steps": [
+        0.25,
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "handCue": "1 MoSIT round loaf (open hand span, ~18 cm)",
+      "source": "MoSIT_Egypt_2020_NNI_2006"
+    },
+    {
+      "id": "P02",
+      "category": "breads",
+      "nameEn": "Egyptian Tourist White Flatbread (72% Flour)",
+      "nameAr": "عيش سياحي أبيض",
+      "region": "Egypt",
+      "regions": [
+        "egypt"
+      ],
+      "smallGrams": 40,
+      "mediumGrams": 60,
+      "largeGrams": 80,
+      "steps": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "handCue": "1 medium bakery white pita (palm + fingers)",
+      "source": "MoSIT_Egypt_2024_2026"
+    },
+    {
+      "id": "P03",
+      "category": "breads",
+      "nameEn": "Egyptian Shami White Pita Bread",
+      "nameAr": "عيش شامي أبيض",
+      "region": "Egypt",
+      "regions": [
+        "egypt"
+      ],
+      "smallGrams": 35,
+      "mediumGrams": 65,
+      "largeGrams": 95,
+      "steps": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "handCue": "1 soft thick white round loaf (~16 cm)",
+      "source": "Egypt_Bakery_Estimate"
+    },
+    {
+      "id": "P04",
+      "category": "breads",
+      "nameEn": "Egyptian Fino Baguette Roll",
+      "nameAr": "عيش فينو مصري",
+      "region": "Egypt",
+      "regions": [
+        "egypt"
+      ],
+      "smallGrams": 40,
+      "mediumGrams": 60,
+      "largeGrams": 85,
+      "steps": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "handCue": "1 standard deli/school roll (hand length)",
+      "source": "MoSIT_Egypt_2026"
+    },
+    {
+      "id": "P05",
+      "category": "breads",
+      "nameEn": "Egyptian Bran Diet Bread (Aish Sen)",
+      "nameAr": "عيش سن بالردة",
+      "region": "Egypt",
+      "regions": [
+        "egypt"
+      ],
+      "smallGrams": 30,
+      "mediumGrams": 50,
+      "largeGrams": 70,
+      "steps": [
+        0.5,
+        1,
+        2
+      ],
+      "handCue": "1 dry or soft dark bran round loaf",
+      "source": "Egypt_Retail_Estimate"
+    },
+    {
+      "id": "P06",
+      "category": "breads",
+      "nameEn": "Gulf / Levantine White Arabic Pita",
+      "nameAr": "خبز عربي أبيض (لبناني / خليجي)",
+      "region": "Gulf/Levant",
+      "regions": [
+        "levant",
+        "gulf"
+      ],
+      "smallGrams": 28,
+      "mediumGrams": 60,
+      "largeGrams": 95,
+      "steps": [
+        0.25,
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "handCue": "1 standard double-layer pita (~20 cm)",
+      "source": "USDA_FDC_174915_Bawadi_2009"
+    },
+    {
+      "id": "P07",
+      "category": "breads",
+      "nameEn": "Gulf Whole-Wheat Brown Arabic Pita",
+      "nameAr": "خبز عربي أسمر (بر)",
+      "region": "Gulf/Levant",
+      "regions": [
+        "levant",
+        "gulf"
+      ],
+      "smallGrams": 30,
+      "mediumGrams": 60,
+      "largeGrams": 90,
+      "steps": [
+        0.25,
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "handCue": "1 medium brown Arabic pocket loaf",
+      "source": "Qatar_FEL_2025"
+    },
+    {
+      "id": "P08",
+      "category": "breads",
+      "nameEn": "Levantine Saj / Markouk Thin Flatbread",
+      "nameAr": "خبز صاج / مرقوق شامي",
+      "region": "Levant/Gulf",
+      "regions": [
+        "levant",
+        "gulf"
+      ],
+      "smallGrams": 40,
+      "mediumGrams": 75,
+      "largeGrams": 110,
+      "steps": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "handCue": "1 thin folded griddle sheet",
+      "source": "Levant_Bakery_Estimate"
+    },
+    {
+      "id": "P09",
+      "category": "breads",
+      "nameEn": "Saudi Tamees Tandoor Flatbread",
+      "nameAr": "خبز تميس سعودي",
+      "region": "Gulf (KSA)",
+      "regions": [
+        "gulf"
+      ],
+      "smallGrams": 60,
+      "mediumGrams": 88,
+      "largeGrams": 175,
+      "steps": [
+        0.5,
+        1,
+        2
+      ],
+      "handCue": "1 standard quarter-circle tandoor wedge",
+      "source": "GCC_Dietetic_Compilation"
+    },
+    {
+      "id": "P10",
+      "category": "breads",
+      "nameEn": "Gulf Regag Crisp Wafer Bread",
+      "nameAr": "خبز رقاق خليجي",
+      "region": "Gulf",
+      "regions": [
+        "gulf"
+      ],
+      "smallGrams": 20,
+      "mediumGrams": 40,
+      "largeGrams": 100,
+      "steps": [
+        0.5,
+        1,
+        2,
+        2.5
+      ],
+      "handCue": "2 paper-thin crisp sheets (100g = Qatar FEL / Thareed)",
+      "source": "Qatar_FEL_2025"
+    },
+    {
+      "id": "P11",
+      "category": "breads",
+      "nameEn": "Maghreb Khobz / Kesra Country Loaf",
+      "nameAr": "خبز الدار المغاربي / كسرة",
+      "region": "Maghreb",
+      "regions": [
+        "maghreb"
+      ],
+      "smallGrams": 60,
+      "mediumGrams": 120,
+      "largeGrams": 240,
+      "steps": [
+        0.25,
+        0.5,
+        1,
+        2
+      ],
+      "handCue": "1/2 medium round or 1 individual mini round",
+      "source": "Maghreb_Recipe_Yield"
+    },
+    {
+      "id": "P12",
+      "category": "breads",
+      "nameEn": "Moroccan Msemen / Baghrir Flatbread",
+      "nameAr": "مسمن / بغرير مغربي",
+      "region": "Maghreb",
+      "regions": [
+        "maghreb"
+      ],
+      "smallGrams": 45,
+      "mediumGrams": 80,
+      "largeGrams": 120,
+      "steps": [
+        0.5,
+        1,
+        2
+      ],
+      "handCue": "1 folded laminated square (palm-sized)",
+      "source": "Maghreb_Culinary_Estimate"
+    },
+    {
+      "id": "P13",
+      "category": "legumes",
+      "nameEn": "Egyptian Taameya Patty (Plain Fried)",
+      "nameAr": "قرص طعمية مصري سادة",
+      "region": "Egypt",
+      "regions": [
+        "egypt"
+      ],
+      "smallGrams": 20,
+      "mediumGrams": 25,
+      "largeGrams": 35,
+      "steps": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "handCue": "1 standard street-cart green fava patty (2 thumbs)",
+      "source": "Egypt_Food_Guides"
+    },
+    {
+      "id": "P14",
+      "category": "legumes",
+      "nameEn": "Egyptian Stuffed Taameya (Mahshia)",
+      "nameAr": "قرص طعمية محشية",
+      "region": "Egypt",
+      "regions": [
+        "egypt"
+      ],
+      "smallGrams": 35,
+      "mediumGrams": 45,
+      "largeGrams": 60,
+      "steps": [
+        1,
+        2,
+        3
+      ],
+      "handCue": "1 thick sesame-crusted stuffed disc (palm center)",
+      "source": "Egypt_Food_Guides"
+    },
+    {
+      "id": "P15",
+      "category": "legumes",
+      "nameEn": "Levantine / Gulf Chickpea Falafel Ball",
+      "nameAr": "حبة فلافل بحمص (شامي / خليجي)",
+      "region": "Levant/Gulf",
+      "regions": [
+        "levant",
+        "gulf"
+      ],
+      "smallGrams": 17,
+      "mediumGrams": 20,
+      "largeGrams": 25,
+      "steps": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "handCue": "1 ping-pong-ball-sized chickpea patty",
+      "source": "Hoteit_2021_Bawadi_2009_USDA"
+    },
+    {
+      "id": "P16",
+      "category": "legumes",
+      "nameEn": "Cooked Ful Medames (Stewed Fava Beans)",
+      "nameAr": "فول مدمس مطبوخ",
+      "region": "All MENA",
+      "regions": [
+        "egypt",
+        "levant",
+        "gulf",
+        "maghreb"
+      ],
+      "smallGrams": 60,
+      "mediumGrams": 115,
+      "largeGrams": 230,
+      "steps": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "handCue": "1/2 cup (1 cupped fist; S=3 tbsp, L=full bowl)",
+      "source": "Bawadi_2009_Hoteit_2021"
+    },
+    {
+      "id": "P17",
+      "category": "legumes",
+      "nameEn": "Hummus bi Tahini Dip",
+      "nameAr": "حمص بالطحينة",
+      "region": "Levant/Gulf",
+      "regions": [
+        "levant",
+        "gulf"
+      ],
+      "smallGrams": 30,
+      "mediumGrams": 100,
+      "largeGrams": 160,
+      "steps": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "handCue": "6 level tbsp / 1 small mezze saucer (S=2 tbsp)",
+      "source": "Hoteit_2021_USDA_FDC_321358"
+    },
+    {
+      "id": "P18",
+      "category": "grains",
+      "nameEn": "Cooked Egyptian Short-Grain White Rice",
+      "nameAr": "أرز مصري مطبوخ",
+      "region": "Egypt/Levant",
+      "regions": [
+        "egypt",
+        "levant"
+      ],
+      "smallGrams": 75,
+      "mediumGrams": 165,
+      "largeGrams": 260,
+      "steps": [
+        0.09,
+        0.45,
+        1,
+        1.5
+      ],
+      "handCue": "1 cup = 165g (1 tbsp=15g, 5 tbsp=75g, 1 plate=260g)",
+      "source": "Egypt_Food_DB",
+      "tbspGrams": 15,
+      "fiveTbspGrams": 75,
+      "cupGrams": 165,
+      "plateGrams": 260
+    },
+    {
+      "id": "P19",
+      "category": "grains",
+      "nameEn": "Cooked Basmati Long-Grain Rice",
+      "nameAr": "أرز بسمتي مطبوخ",
+      "region": "Gulf/MENA",
+      "regions": [
+        "gulf"
+      ],
+      "smallGrams": 65,
+      "mediumGrams": 158,
+      "largeGrams": 280,
+      "steps": [
+        0.08,
+        0.41,
+        1,
+        1.75
+      ],
+      "handCue": "1 cup = 158g (1 tbsp=13g, 5 tbsp=65g, 1 plate=280g)",
+      "source": "USDA_FDC_SR_Gulf_Ref",
+      "tbspGrams": 13,
+      "fiveTbspGrams": 65,
+      "cupGrams": 158,
+      "plateGrams": 280
+    },
+    {
+      "id": "P20",
+      "category": "grains",
+      "nameEn": "Gulf Spiced Rice & Meat Plate (Kabsa/Mandi)",
+      "nameAr": "طبق كبسة / مندي / مجبوس",
+      "region": "Gulf",
+      "regions": [
+        "gulf"
+      ],
+      "smallGrams": 250,
+      "mediumGrams": 400,
+      "largeGrams": 600,
+      "steps": [
+        0.5,
+        0.75,
+        1,
+        1.5
+      ],
+      "handCue": "1 standard diner plate (2 cupped hands rice + meat)",
+      "source": "GCC_Dietetic_PMC12641437"
+    },
+    {
+      "id": "P21",
+      "category": "grains",
+      "nameEn": "Cooked Whole-Grain Brown Rice",
+      "nameAr": "أرز بني مطبوخ",
+      "region": "All MENA",
+      "regions": [
+        "egypt",
+        "levant",
+        "gulf",
+        "maghreb"
+      ],
+      "smallGrams": 75,
+      "mediumGrams": 175,
+      "largeGrams": 260,
+      "steps": [
+        0.09,
+        0.43,
+        1,
+        1.5
+      ],
+      "handCue": "1 cup = 175g (1 tbsp=15g, 5 tbsp=75g, 1 plate=260g)",
+      "source": "USDA_FDC_Qatar_FEL_2025",
+      "tbspGrams": 15,
+      "fiveTbspGrams": 75,
+      "cupGrams": 175,
+      "plateGrams": 260
+    },
+    {
+      "id": "P22",
+      "category": "grains",
+      "nameEn": "Cooked Boiled Pasta / Macaroni",
+      "nameAr": "مكرونة مسلوقة",
+      "region": "All MENA",
+      "regions": [
+        "egypt",
+        "levant",
+        "gulf",
+        "maghreb"
+      ],
+      "smallGrams": 60,
+      "mediumGrams": 140,
+      "largeGrams": 240,
+      "steps": [
+        0.09,
+        0.43,
+        1,
+        1.7
+      ],
+      "handCue": "1 cup = 140g (1 tbsp=12g, 5 tbsp=60g, 1 plate=240g)",
+      "source": "USDA_FDC_Qatar_FEL_2025",
+      "tbspGrams": 12,
+      "fiveTbspGrams": 60,
+      "cupGrams": 140,
+      "plateGrams": 240
+    },
+    {
+      "id": "P23",
+      "category": "grains",
+      "nameEn": "Cooked Coarse Bulgur Pilaf",
+      "nameAr": "برغل مطبوخ",
+      "region": "Levant/Gulf",
+      "regions": [
+        "levant",
+        "gulf"
+      ],
+      "smallGrams": 70,
+      "mediumGrams": 160,
+      "largeGrams": 240,
+      "steps": [
+        0.09,
+        0.44,
+        1,
+        1.5
+      ],
+      "handCue": "1 cup = 160g (1 tbsp=14g, 5 tbsp=70g, 1 plate=240g)",
+      "source": "Hoteit_2021_Qatar_FEL_2025",
+      "tbspGrams": 14,
+      "fiveTbspGrams": 70,
+      "cupGrams": 160,
+      "plateGrams": 240
+    },
+    {
+      "id": "P24",
+      "category": "grains",
+      "nameEn": "Cooked Steamed Semolina Couscous",
+      "nameAr": "كسكسي مطبوخ على البخار",
+      "region": "Maghreb",
+      "regions": [
+        "maghreb"
+      ],
+      "smallGrams": 60,
+      "mediumGrams": 157,
+      "largeGrams": 250,
+      "steps": [
+        0.08,
+        0.38,
+        1,
+        1.6
+      ],
+      "handCue": "1 cup = 157g (1 tbsp=12g, 5 tbsp=60g, 1 plate=250g)",
+      "source": "CIQUAL_USDA_FDC",
+      "tbspGrams": 12,
+      "fiveTbspGrams": 60,
+      "cupGrams": 157,
+      "plateGrams": 250
+    },
+    {
+      "id": "P25",
+      "category": "grains",
+      "nameEn": "Cooked Green Roasted Freekeh Pilaf",
+      "nameAr": "فريكة مطبوخة",
+      "region": "Levant/Egypt",
+      "regions": [
+        "egypt",
+        "levant"
+      ],
+      "smallGrams": 70,
+      "mediumGrams": 165,
+      "largeGrams": 250,
+      "steps": [
+        0.08,
+        0.42,
+        1,
+        1.5
+      ],
+      "handCue": "1 cup = 165g (1 tbsp=14g, 5 tbsp=70g, 1 plate=250g)",
+      "source": "Qatar_FEL_2025",
+      "tbspGrams": 14,
+      "fiveTbspGrams": 70,
+      "cupGrams": 165,
+      "plateGrams": 250
+    },
+    {
+      "id": "P26",
+      "category": "grains",
+      "nameEn": "Cooked Oatmeal Porridge",
+      "nameAr": "شوفان مطبوخ",
+      "region": "All MENA",
+      "regions": [
+        "egypt",
+        "levant",
+        "gulf",
+        "maghreb"
+      ],
+      "smallGrams": 120,
+      "mediumGrams": 240,
+      "largeGrams": 350,
+      "steps": [
+        0.5,
+        1,
+        1.5
+      ],
+      "handCue": "1 standard 240ml cup/bowl (1 fist)",
+      "source": "Qatar_FEL_2025_USDA",
+      "tbspGrams": 15
+    },
+    {
+      "id": "P27",
+      "category": "grains",
+      "nameEn": "Cooked Whole Lentils / Lentil Soup",
+      "nameAr": "عدس مطبوخ / شوربة عدس",
+      "region": "All MENA",
+      "regions": [
+        "egypt",
+        "levant",
+        "gulf",
+        "maghreb"
+      ],
+      "smallGrams": 100,
+      "mediumGrams": 200,
+      "largeGrams": 280,
+      "steps": [
+        0.5,
+        1,
+        1.5
+      ],
+      "handCue": "1 standard soup cup (S=1/2 cup, L=deep bowl)",
+      "source": "Qatar_FEL_2025_Egypt_DB"
+    },
+    {
+      "id": "P28",
+      "category": "grains",
+      "nameEn": "Cooked Boiled Chickpeas (Drained)",
+      "nameAr": "حمص حب مسلوق",
+      "region": "All MENA",
+      "regions": [
+        "egypt",
+        "levant",
+        "gulf",
+        "maghreb"
+      ],
+      "smallGrams": 82,
+      "mediumGrams": 164,
+      "largeGrams": 240,
+      "steps": [
+        0.09,
+        0.5,
+        1,
+        1.5
+      ],
+      "handCue": "1 cup = 164g (S=1/2 cup / 82g)",
+      "source": "USDA_FDC_SR",
+      "tbspGrams": 14
+    },
+    {
+      "id": "P29",
+      "category": "dates",
+      "nameEn": "Ajwa Al-Madinah Date (Pitted Flesh)",
+      "nameAr": "تمر عجوة المدينة (بدون نوى)",
+      "region": "Gulf (KSA)",
+      "regions": [
+        "gulf"
+      ],
+      "smallGrams": 21,
+      "mediumGrams": 35,
+      "largeGrams": 49,
+      "steps": [
+        0.2,
+        0.6,
+        1,
+        1.4,
+        2
+      ],
+      "handCue": "5 pitted Ajwa dates (1 date = 7.0g flesh; S=3, L=7)",
+      "source": "PMC11477978_KSA_Cultivar_Lab",
+      "unitGrams": 7,
+      "unitRangeGrams": [
+        6,
+        8
+      ]
+    },
+    {
+      "id": "P30",
+      "category": "dates",
+      "nameEn": "Sukkari Al-Qassim Date (Pitted Flesh)",
+      "nameAr": "تمر سكري القصيم (بدون نوى)",
+      "region": "Gulf (KSA)",
+      "regions": [
+        "gulf"
+      ],
+      "smallGrams": 11,
+      "mediumGrams": 33,
+      "largeGrams": 55,
+      "steps": [
+        0.33,
+        1,
+        1.67,
+        2.33
+      ],
+      "handCue": "3 pitted Sukkari dates (1 date = 11.0g flesh; S=1, L=5)",
+      "source": "PMC11477978_KSA_Cultivar_Lab",
+      "unitGrams": 11,
+      "unitRangeGrams": [
+        9,
+        13
+      ]
+    },
+    {
+      "id": "P31",
+      "category": "dates",
+      "nameEn": "Egyptian Siwi / Saidi Date (Pitted Flesh)",
+      "nameAr": "تمر سيوي / صعيدي مصري (بدون نوى)",
+      "region": "Egypt",
+      "regions": [
+        "egypt"
+      ],
+      "smallGrams": 28,
+      "mediumGrams": 48,
+      "largeGrams": 67,
+      "steps": [
+        0.2,
+        0.6,
+        1,
+        1.4
+      ],
+      "handCue": "5 pitted Siwi dates (1 date = 9.5g flesh; S=3, L=7)",
+      "source": "Egypt_Siwi_Cultivar_Lab",
+      "unitGrams": 9.5,
+      "unitRangeGrams": [
+        7,
+        11
+      ]
+    },
+    {
+      "id": "P32",
+      "category": "dates",
+      "nameEn": "Medjool Date (Pitted Flesh)",
+      "nameAr": "تمر مجدول (بدون نوى)",
+      "region": "Levant/MENA",
+      "regions": [
+        "levant"
+      ],
+      "smallGrams": 18,
+      "mediumGrams": 24,
+      "largeGrams": 30,
+      "steps": [
+        0.5,
+        1,
+        2,
+        3
+      ],
+      "handCue": "1 pitted Medjool (S=18g small, L=30g jumbo; 2x=48g)",
+      "source": "USDA_FDC_168191_Monash",
+      "unitGrams": 24,
+      "unitRangeGrams": [
+        18,
+        30
+      ]
+    },
+    {
+      "id": "P33",
+      "category": "dates",
+      "nameEn": "Fresh Rutab / Zaghloul / Barhi Date (Pitted)",
+      "nameAr": "بلح رطب / زغلول / برحي (بدون نوى)",
+      "region": "Egypt/Gulf",
+      "regions": [
+        "egypt",
+        "gulf"
+      ],
+      "smallGrams": 36,
+      "mediumGrams": 60,
+      "largeGrams": 96,
+      "steps": [
+        0.2,
+        0.6,
+        1,
+        1.6
+      ],
+      "handCue": "5 fresh pitted dates (1 piece ≈ 12g flesh)",
+      "source": "Egypt_GCC_Horticulture",
+      "unitGrams": 12
+    },
+    {
+      "id": "P34",
+      "category": "dairy",
+      "nameEn": "Egyptian Areesh (Kareish) Cottage Cheese",
+      "nameAr": "جبنة قريش فلاحي مصرية",
+      "region": "Egypt",
+      "regions": [
+        "egypt"
+      ],
+      "smallGrams": 50,
+      "mediumGrams": 100,
+      "largeGrams": 150,
+      "steps": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "handCue": "1 standard mat-ridged block (deck-of-cards size)",
+      "source": "Egypt_Dairy_Retail"
+    },
+    {
+      "id": "P35",
+      "category": "dairy",
+      "nameEn": "White Feta Cheese (Tetra Pak / Deli)",
+      "nameAr": "جبنة فيتا بيضاء",
+      "region": "All MENA",
+      "regions": [
+        "egypt",
+        "levant",
+        "gulf",
+        "maghreb"
+      ],
+      "smallGrams": 15,
+      "mediumGrams": 30,
+      "largeGrams": 60,
+      "steps": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "handCue": "2 level tbsp / 1 matchbox cube (2 thumbs)",
+      "source": "Domty_Panda_Egypt_Ref"
+    },
+    {
+      "id": "P36",
+      "category": "dairy",
+      "nameEn": "Egyptian Istambouli / Baramili Aged White Cheese",
+      "nameAr": "جبنة اسطنبولي / براميلي",
+      "region": "Egypt",
+      "regions": [
+        "egypt"
+      ],
+      "smallGrams": 15,
+      "mediumGrams": 30,
+      "largeGrams": 60,
+      "steps": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "handCue": "1 matchbox cube of brined white cheese",
+      "source": "Egypt_Dairy_Retail"
+    },
+    {
+      "id": "P37",
+      "category": "dairy",
+      "nameEn": "Egyptian Roumi (Ras) Aged Hard Cheese",
+      "nameAr": "جبنة رومي (راس) مصرية",
+      "region": "Egypt",
+      "regions": [
+        "egypt"
+      ],
+      "smallGrams": 20,
+      "mediumGrams": 40,
+      "largeGrams": 60,
+      "steps": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "handCue": "2 thin deli slices (S=1 slice, L=3 slices)",
+      "source": "Egypt_Ras_Cheese_Ref"
+    },
+    {
+      "id": "P38",
+      "category": "dairy",
+      "nameEn": "Halloumi / Akkawi White Cheese",
+      "nameAr": "جبنة حلوم / عكاوي",
+      "region": "Levant/Gulf",
+      "regions": [
+        "levant",
+        "gulf"
+      ],
+      "smallGrams": 25,
+      "mediumGrams": 50,
+      "largeGrams": 75,
+      "steps": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "handCue": "2 finger-thick slices (grilled or fresh)",
+      "source": "Bawadi_2009_Qatar_FEL_2025"
+    },
+    {
+      "id": "P39",
+      "category": "dairy",
+      "nameEn": "Strained Labneh (Plain or Balls)",
+      "nameAr": "لبنة مصفاة",
+      "region": "Levant/Gulf",
+      "regions": [
+        "levant",
+        "gulf"
+      ],
+      "smallGrams": 15,
+      "mediumGrams": 45,
+      "largeGrams": 60,
+      "steps": [
+        0.33,
+        0.67,
+        1,
+        1.33,
+        2
+      ],
+      "handCue": "2 golf-ball-sized labneh balls / 3 level tbsp",
+      "source": "Bawadi_2009"
+    },
+    {
+      "id": "P40",
+      "category": "dairy",
+      "nameEn": "Processed Cheese Triangle Portion",
+      "nameAr": "جبنة مثلثات مطبوخة",
+      "region": "All MENA",
+      "regions": [
+        "egypt",
+        "levant",
+        "gulf",
+        "maghreb"
+      ],
+      "smallGrams": 15,
+      "mediumGrams": 30,
+      "largeGrams": 45,
+      "steps": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "handCue": "2 foil-wrapped triangles (15g per triangle)",
+      "source": "Puck_President_120g_8pcs"
+    },
+    {
+      "id": "P41",
+      "category": "dairy",
+      "nameEn": "Shredded Mozzarella / Cheddar Cheese",
+      "nameAr": "جبنة موزاريلا / شيدر مبشورة",
+      "region": "All MENA",
+      "regions": [
+        "egypt",
+        "levant",
+        "gulf",
+        "maghreb"
+      ],
+      "smallGrams": 10,
+      "mediumGrams": 30,
+      "largeGrams": 60,
+      "steps": [
+        0.33,
+        1,
+        1.5,
+        2
+      ],
+      "handCue": "1/4 cup / small handful (S=1 tbsp)",
+      "source": "Puck_President_Label"
+    },
+    {
+      "id": "P42",
+      "category": "dairy",
+      "nameEn": "Plain Fresh Yogurt Cup (Zabadi / Rob)",
+      "nameAr": "علبة زبادي بلدي / طازج",
+      "region": "All MENA",
+      "regions": [
+        "egypt",
+        "levant",
+        "gulf",
+        "maghreb"
+      ],
+      "smallGrams": 105,
+      "mediumGrams": 170,
+      "largeGrams": 250,
+      "steps": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "handCue": "1 standard GCC 170g tub (S=105g Egypt pot)",
+      "source": "Almarai_AlSafi_Juhayna"
+    },
+    {
+      "id": "P43",
+      "category": "dairy",
+      "nameEn": "Plain Greek Yogurt Cup",
+      "nameAr": "علبة زبادي يوناني",
+      "region": "Egypt/Gulf",
+      "regions": [
+        "egypt",
+        "gulf"
+      ],
+      "smallGrams": 80,
+      "mediumGrams": 160,
+      "largeGrams": 180,
+      "steps": [
+        0.5,
+        1,
+        1.125,
+        2
+      ],
+      "handCue": "1 standard KSA/UAE 160g pot (180g = Egypt pot)",
+      "source": "Nada_160g_Juhayna_180g"
+    },
+    {
+      "id": "P44",
+      "category": "dairy",
+      "nameEn": "Whole Chicken Egg (Shelled, Edible)",
+      "nameAr": "بيضة دجاج (مقشرة)",
+      "region": "All MENA",
+      "regions": [
+        "egypt",
+        "levant",
+        "gulf",
+        "maghreb"
+      ],
+      "smallGrams": 44,
+      "mediumGrams": 50,
+      "largeGrams": 100,
+      "steps": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "handCue": "1 large hen egg (L=2 eggs)",
+      "source": "USDA_FDC_Qatar_FEL_2025"
+    },
+    {
+      "id": "P45",
+      "category": "meats",
+      "nameEn": "Grilled Beef/Lamb Kofta Skewer",
+      "nameAr": "سيخ كفتة مشوية",
+      "region": "All MENA",
+      "regions": [
+        "egypt",
+        "levant",
+        "gulf",
+        "maghreb"
+      ],
+      "smallGrams": 45,
+      "mediumGrams": 85,
+      "largeGrams": 180,
+      "steps": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "handCue": "2 thumb-length kofta fingers / 1 restaurant skewer",
+      "source": "NNI_Egypt_DB"
+    },
+    {
+      "id": "P46",
+      "category": "meats",
+      "nameEn": "Shish Tawook Grilled Chicken Skewer",
+      "nameAr": "سيخ شيش طاووق مشوي",
+      "region": "Levant/Gulf/Egypt",
+      "regions": [
+        "egypt",
+        "levant",
+        "gulf"
+      ],
+      "smallGrams": 75,
+      "mediumGrams": 100,
+      "largeGrams": 200,
+      "steps": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "handCue": "1 standard skewer (5-6 marinated cubes, palm size)",
+      "source": "Qatar_FEL_2025"
+    },
+    {
+      "id": "P47",
+      "category": "meats",
+      "nameEn": "Grilled Lamb/Beef Kebab Skewer (Tikka)",
+      "nameAr": "سيخ كباب / تكة لحم مشوي",
+      "region": "All MENA",
+      "regions": [
+        "egypt",
+        "levant",
+        "gulf",
+        "maghreb"
+      ],
+      "smallGrams": 65,
+      "mediumGrams": 100,
+      "largeGrams": 200,
+      "steps": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "handCue": "1 standard skewer of cubed meat (palm center)",
+      "source": "Bahrain_FCT_2025"
+    },
+    {
+      "id": "P48",
+      "category": "meats",
+      "nameEn": "Chicken Shawarma (Carved Meat Only)",
+      "nameAr": "شاورما دجاج (لحم صافي)",
+      "region": "All MENA",
+      "regions": [
+        "egypt",
+        "levant",
+        "gulf",
+        "maghreb"
+      ],
+      "smallGrams": 80,
+      "mediumGrams": 150,
+      "largeGrams": 250,
+      "steps": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "handCue": "1 cupped palmful of shaved roasted chicken",
+      "source": "Hoteit_2021_Spinneys_UAE"
+    },
+    {
+      "id": "P49",
+      "category": "meats",
+      "nameEn": "Chicken Shawarma Sandwich / Wrap",
+      "nameAr": "ساندوتش شاورما دجاج",
+      "region": "All MENA",
+      "regions": [
+        "egypt",
+        "levant",
+        "gulf",
+        "maghreb"
+      ],
+      "smallGrams": 120,
+      "mediumGrams": 185,
+      "largeGrams": 280,
+      "steps": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "handCue": "1 standard Arabic/Saj wrap (160-230g UAE range)",
+      "source": "Bawadi_2009_UAE_Ref"
+    },
+    {
+      "id": "P50",
+      "category": "meats",
+      "nameEn": "Beef / Lamb Shawarma (Carved Meat Only)",
+      "nameAr": "شاورما لحم (لحم صافي)",
+      "region": "All MENA",
+      "regions": [
+        "egypt",
+        "levant",
+        "gulf",
+        "maghreb"
+      ],
+      "smallGrams": 75,
+      "mediumGrams": 150,
+      "largeGrams": 250,
+      "steps": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "handCue": "1 cupped palmful of shaved beef/lamb",
+      "source": "Hoteit_2021"
+    },
+    {
+      "id": "P51",
+      "category": "meats",
+      "nameEn": "Beef / Lamb Shawarma Sandwich / Wrap",
+      "nameAr": "ساندوتش شاورما لحم",
+      "region": "All MENA",
+      "regions": [
+        "egypt",
+        "levant",
+        "gulf",
+        "maghreb"
+      ],
+      "smallGrams": 120,
+      "mediumGrams": 180,
+      "largeGrams": 270,
+      "steps": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "handCue": "1 standard Arabic/Fino wrap with tahini",
+      "source": "Bawadi_2009_Egypt_Ref"
+    },
+    {
+      "id": "P52",
+      "category": "meats",
+      "nameEn": "Grilled Skinless Chicken Breast (Cooked)",
+      "nameAr": "صدر دجاج مشوي صافي",
+      "region": "All MENA",
+      "regions": [
+        "egypt",
+        "levant",
+        "gulf",
+        "maghreb"
+      ],
+      "smallGrams": 90,
+      "mediumGrams": 145,
+      "largeGrams": 215,
+      "steps": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "handCue": "1 cooked single breast lobe (~200g raw; full palm)",
+      "source": "USDA_Cooking_Yields_2012"
+    },
+    {
+      "id": "P53",
+      "category": "meats",
+      "nameEn": "Grilled Chicken Leg Quarter (Boneless Edible)",
+      "nameAr": "ربع دجاجة مشوية (ورك مخلي)",
+      "region": "All MENA",
+      "regions": [
+        "egypt",
+        "levant",
+        "gulf",
+        "maghreb"
+      ],
+      "smallGrams": 55,
+      "mediumGrams": 130,
+      "largeGrams": 250,
+      "steps": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "handCue": "Edible meat from 1 thigh+drumstick (S=drumstick)",
+      "source": "CIQUAL_USDA_FDC"
+    },
+    {
+      "id": "P54",
+      "category": "meats",
+      "nameEn": "Grilled Lean Beef Steak / Cubes (Cooked)",
+      "nameAr": "قطعة ستيك / لحم بقري مشوي",
+      "region": "All MENA",
+      "regions": [
+        "egypt",
+        "levant",
+        "gulf",
+        "maghreb"
+      ],
+      "smallGrams": 85,
+      "mediumGrams": 140,
+      "largeGrams": 210,
+      "steps": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "handCue": "1 palm-sized cooked steak (~200g raw)",
+      "source": "Qatar_FEL_2025_USDA"
+    },
+    {
+      "id": "P55",
+      "category": "meats",
+      "nameEn": "Grilled / Baked White Fish Fillet (Cooked)",
+      "nameAr": "فيليه سمك مشوي (بلطي / هامور)",
+      "region": "All MENA",
+      "regions": [
+        "egypt",
+        "levant",
+        "gulf",
+        "maghreb"
+      ],
+      "smallGrams": 100,
+      "mediumGrams": 160,
+      "largeGrams": 240,
+      "steps": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "handCue": "1 checkbook-sized cooked fillet",
+      "source": "Qatar_FEL_2025"
+    },
+    {
+      "id": "P56",
+      "category": "canned_supp",
+      "nameEn": "Canned Tuna in Brine/Water (Drained)",
+      "nameAr": "علبة تونة بالماء والملح (مصفاة)",
+      "region": "All MENA",
+      "regions": [
+        "egypt",
+        "levant",
+        "gulf",
+        "maghreb"
+      ],
+      "smallGrams": 60,
+      "mediumGrams": 112,
+      "largeGrams": 130,
+      "steps": [
+        0.5,
+        1,
+        1.16,
+        2
+      ],
+      "handCue": "1 drained 160g tin (130g = drained 185g Egypt tin)",
+      "source": "Rio_Mare_Sunshine_Spec"
+    },
+    {
+      "id": "P57",
+      "category": "canned_supp",
+      "nameEn": "Canned Tuna in Olive/Veg Oil (Drained)",
+      "nameAr": "علبة تونة بالزيت (مصفاة)",
+      "region": "All MENA",
+      "regions": [
+        "egypt",
+        "levant",
+        "gulf",
+        "maghreb"
+      ],
+      "smallGrams": 52,
+      "mediumGrams": 104,
+      "largeGrams": 130,
+      "steps": [
+        0.5,
+        1,
+        1.25,
+        2
+      ],
+      "handCue": "1 drained 160g Rio Mare tin (S=80g mini, L=185g)",
+      "source": "Rio_Mare_Sunshine_Spec"
+    },
+    {
+      "id": "P58",
+      "category": "canned_supp",
+      "nameEn": "Canned Sardines in Oil (Drained)",
+      "nameAr": "علبة سردين بالزيت (مصفاة)",
+      "region": "Maghreb/MENA",
+      "regions": [
+        "maghreb"
+      ],
+      "smallGrams": 45,
+      "mediumGrams": 90,
+      "largeGrams": 140,
+      "steps": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "handCue": "1 standard 125g tin drained (~3-4 pilchards)",
+      "source": "Canned_Seafood_Spec"
+    },
+    {
+      "id": "P59",
+      "category": "canned_supp",
+      "nameEn": "Whey Protein Powder Scoop",
+      "nameAr": "سكوب واي بروتين بودرة",
+      "region": "All MENA",
+      "regions": [
+        "egypt",
+        "levant",
+        "gulf",
+        "maghreb"
+      ],
+      "smallGrams": 15,
+      "mediumGrams": 30,
+      "largeGrams": 45,
+      "steps": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "handCue": "1 level 70cc plastic scoop",
+      "source": "Sports_Nutrition_Std"
+    },
+    {
+      "id": "P60",
+      "category": "canned_supp",
+      "nameEn": "Packaged Protein Bar",
+      "nameAr": "بار بروتين جاهز",
+      "region": "Egypt/Gulf",
+      "regions": [
+        "egypt",
+        "gulf"
+      ],
+      "smallGrams": 45,
+      "mediumGrams": 60,
+      "largeGrams": 70,
+      "steps": [
+        0.5,
+        1,
+        1.17
+      ],
+      "handCue": "1 standard retail bar (70g = Abu Auf Egypt bar)",
+      "source": "Abu_Auf_Label"
+    },
+    {
+      "id": "P61",
+      "category": "pastries_mezze",
+      "nameEn": "Samboosa / Sambousek Triangle",
+      "nameAr": "حبة سمبوسة / سمبوسك",
+      "region": "All MENA",
+      "regions": [
+        "egypt",
+        "levant",
+        "gulf",
+        "maghreb"
+      ],
+      "smallGrams": 25,
+      "mediumGrams": 40,
+      "largeGrams": 50,
+      "steps": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "handCue": "1 standard 3-finger pastry triangle",
+      "source": "Bawadi_2009_UAE_Ref"
+    },
+    {
+      "id": "P62",
+      "category": "pastries_mezze",
+      "nameEn": "Kibbeh Torpedo (Fried or Grilled)",
+      "nameAr": "قرص كبة (مقلية أو مشوية)",
+      "region": "Levant/Gulf",
+      "regions": [
+        "levant",
+        "gulf"
+      ],
+      "smallGrams": 30,
+      "mediumGrams": 50,
+      "largeGrams": 75,
+      "steps": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "handCue": "1 lemon-sized stuffed bulgur torpedo",
+      "source": "Qatar_FEL_2025"
+    },
+    {
+      "id": "P63",
+      "category": "pastries_mezze",
+      "nameEn": "Manakish Flatbread Pie (Zaatar/Cheese)",
+      "nameAr": "منقوشة زعتر أو جبنة",
+      "region": "Levant/Gulf",
+      "regions": [
+        "levant",
+        "gulf"
+      ],
+      "smallGrams": 55,
+      "mediumGrams": 115,
+      "largeGrams": 170,
+      "steps": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "handCue": "1 standard bakery round pie (open hand span)",
+      "source": "Bawadi_2009"
+    },
+    {
+      "id": "P64",
+      "category": "pastries_mezze",
+      "nameEn": "Mahshi Stuffed Grape Leaves (Warak Enab)",
+      "nameAr": "محشي ورق عنب",
+      "region": "Egypt/Levant",
+      "regions": [
+        "egypt",
+        "levant"
+      ],
+      "smallGrams": 60,
+      "mediumGrams": 120,
+      "largeGrams": 180,
+      "steps": [
+        0.125,
+        0.5,
+        1,
+        1.5
+      ],
+      "handCue": "8 finger-sized rolls (1 roll≈15g; S=4, L=12)",
+      "source": "Hoteit_2021_Egypt_DB",
+      "unitGrams": 15
+    },
+    {
+      "id": "P65",
+      "category": "pastries_mezze",
+      "nameEn": "Mahshi Stuffed Zucchini / Eggplant",
+      "nameAr": "محشي كوسة أو باذنجان",
+      "region": "Egypt/Levant",
+      "regions": [
+        "egypt",
+        "levant"
+      ],
+      "smallGrams": 50,
+      "mediumGrams": 100,
+      "largeGrams": 200,
+      "steps": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "handCue": "2 medium stuffed courgettes (1 piece=50g)",
+      "source": "Hoteit_2021",
+      "unitGrams": 50
+    },
+    {
+      "id": "P66",
+      "category": "pastries_mezze",
+      "nameEn": "Baba Ghanoush / Mutabbal Eggplant Dip",
+      "nameAr": "بابا غنوج / متبل باذنجان",
+      "region": "All MENA",
+      "regions": [
+        "egypt",
+        "levant",
+        "gulf",
+        "maghreb"
+      ],
+      "smallGrams": 30,
+      "mediumGrams": 90,
+      "largeGrams": 150,
+      "steps": [
+        0.33,
+        1,
+        1.67
+      ],
+      "handCue": "~1/2 cup mezze saucer (S=2 tbsp)",
+      "source": "Qatar_FEL_2025_Bawadi_2009"
+    },
+    {
+      "id": "P67",
+      "category": "pastries_mezze",
+      "nameEn": "Tabbouleh / Fattoush Salad",
+      "nameAr": "طبق تبولة / فتوش",
+      "region": "Levant/Gulf",
+      "regions": [
+        "levant",
+        "gulf"
+      ],
+      "smallGrams": 80,
+      "mediumGrams": 150,
+      "largeGrams": 250,
+      "steps": [
+        0.5,
+        1,
+        1.67
+      ],
+      "handCue": "1 heaped cup / side salad bowl",
+      "source": "Hoteit_2021_Bawadi_2009"
+    },
+    {
+      "id": "P68",
+      "category": "pastries_mezze",
+      "nameEn": "Sesame Tahini Paste / Tahini Dip",
+      "nameAr": "طحينة خام / سلطة طحينة",
+      "region": "All MENA",
+      "regions": [
+        "egypt",
+        "levant",
+        "gulf",
+        "maghreb"
+      ],
+      "smallGrams": 5,
+      "mediumGrams": 15,
+      "largeGrams": 45,
+      "steps": [
+        0.33,
+        1,
+        2,
+        3
+      ],
+      "handCue": "1 level eating tbsp (thumb tip = 1 tsp / 5g)",
+      "source": "Monash_FODMAP_USDA"
+    },
+    {
+      "id": "P69",
+      "category": "pastries_mezze",
+      "nameEn": "Olive Oil / Baladi Ghee (Samna)",
+      "nameAr": "زيت زيتون / سمن بلدي",
+      "region": "All MENA",
+      "regions": [
+        "egypt",
+        "levant",
+        "gulf",
+        "maghreb"
+      ],
+      "smallGrams": 5,
+      "mediumGrams": 14,
+      "largeGrams": 28,
+      "steps": [
+        0.36,
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "handCue": "1 standard tablespoon (S=1 tsp / 5g)",
+      "source": "USDA_FDC_171413"
+    },
+    {
+      "id": "P70",
+      "category": "pastries_mezze",
+      "nameEn": "Mixed Raw or Roasted Nuts",
+      "nameAr": "حفنة مكسرات مشكلة",
+      "region": "All MENA",
+      "regions": [
+        "egypt",
+        "levant",
+        "gulf",
+        "maghreb"
+      ],
+      "smallGrams": 10,
+      "mediumGrams": 28,
+      "largeGrams": 45,
+      "steps": [
+        0.36,
+        0.5,
+        1,
+        1.5
+      ],
+      "handCue": "1 closed handful (~1 oz; S=1 tbsp / 10g)",
+      "source": "Qatar_FEL_2025_USDA"
+    },
+    {
+      "id": "P71",
+      "category": "drinks",
+      "nameEn": "Saudi / Gulf Arabic Cardamom Coffee",
+      "nameAr": "قهوة سعودية / عربية بالهيل",
+      "region": "Gulf",
+      "regions": [
+        "gulf"
+      ],
+      "smallGrams": 30,
+      "mediumGrams": 90,
+      "largeGrams": 150,
+      "steps": [
+        0.33,
+        0.67,
+        1,
+        1.67
+      ],
+      "handCue": "3 handleless finjans (1 finjan = 30g)",
+      "source": "GCC_Dietetic_USDA"
+    },
+    {
+      "id": "P72",
+      "category": "drinks",
+      "nameEn": "Turkish / Egyptian Coffee (Ahwa Turki)",
+      "nameAr": "قهوة تركي (سادة / مظبوط)",
+      "region": "Egypt/Levant",
+      "regions": [
+        "egypt",
+        "levant"
+      ],
+      "smallGrams": 60,
+      "mediumGrams": 90,
+      "largeGrams": 120,
+      "steps": [
+        0.67,
+        1,
+        1.33
+      ],
+      "handCue": "1 medium kanaka cup (S=single 60ml)",
+      "source": "MENA_Cafe_Estimate"
+    },
+    {
+      "id": "P73",
+      "category": "drinks",
+      "nameEn": "Gulf Karak Chai (Spiced Milk Tea)",
+      "nameAr": "شاي كرك خليجي",
+      "region": "Gulf",
+      "regions": [
+        "gulf"
+      ],
+      "smallGrams": 102,
+      "mediumGrams": 185,
+      "largeGrams": 258,
+      "steps": [
+        0.55,
+        1,
+        1.4
+      ],
+      "handCue": "1 standard 180-200ml cafe cup (S=102g small glass)",
+      "source": "UAE_GCC_Beverage_Ref"
+    },
+    {
+      "id": "P74",
+      "category": "drinks",
+      "nameEn": "Moroccan Mint Tea / Egyptian Koshary Tea",
+      "nameAr": "أتاي مغربي بالنعناع / شاي كشري",
+      "region": "Maghreb/Egypt",
+      "regions": [
+        "egypt",
+        "maghreb"
+      ],
+      "smallGrams": 120,
+      "mediumGrams": 200,
+      "largeGrams": 280,
+      "steps": [
+        0.6,
+        1,
+        1.4
+      ],
+      "handCue": "1 standard glass kobbaya (S=Moroccan tea glass)",
+      "source": "MENA_Cafe_Estimate"
+    },
+    {
+      "id": "P75",
+      "category": "drinks",
+      "nameEn": "Fresh Laban / Laban Rayeb / Ayran",
+      "nameAr": "لبن طازج / لبن رايب / عيران",
+      "region": "All MENA",
+      "regions": [
+        "egypt",
+        "levant",
+        "gulf",
+        "maghreb"
+      ],
+      "smallGrams": 182,
+      "mediumGrams": 245,
+      "largeGrams": 345,
+      "steps": [
+        0.75,
+        1,
+        1.4
+      ],
+      "handCue": "1 standard 240ml glass (L=340ml bottle)",
+      "source": "Almarai_Juhayna_USDA"
+    },
+    {
+      "id": "P76",
+      "category": "drinks",
+      "nameEn": "Chilled Sweetened Karkadeh (Hibiscus)",
+      "nameAr": "مشروب كركديه بارد",
+      "region": "Egypt/Sudan",
+      "regions": [
+        "egypt"
+      ],
+      "smallGrams": 155,
+      "mediumGrams": 248,
+      "largeGrams": 340,
+      "steps": [
+        0.6,
+        1,
+        1.35
+      ],
+      "handCue": "1 standard 240ml Ramadan glass",
+      "source": "MENA_Ramadan_Estimate"
+    },
+    {
+      "id": "P77",
+      "category": "drinks",
+      "nameEn": "Qamar Al-Din Apricot Nectar",
+      "nameAr": "مشروب قمر الدين رمضاني",
+      "region": "All MENA",
+      "regions": [
+        "egypt",
+        "levant",
+        "gulf",
+        "maghreb"
+      ],
+      "smallGrams": 160,
+      "mediumGrams": 255,
+      "largeGrams": 350,
+      "steps": [
+        0.6,
+        1,
+        1.35
+      ],
+      "handCue": "1 standard 240ml Ramadan glass",
+      "source": "MENA_Ramadan_Estimate"
+    },
+    {
+      "id": "P78",
+      "category": "drinks",
+      "nameEn": "Egyptian Sobia Coconut-Milk Drink",
+      "nameAr": "مشروب سوبيا مصري",
+      "region": "Egypt/KSA",
+      "regions": [
+        "egypt",
+        "gulf"
+      ],
+      "smallGrams": 158,
+      "mediumGrams": 252,
+      "largeGrams": 368,
+      "steps": [
+        0.6,
+        1,
+        1.45
+      ],
+      "handCue": "1 standard 240ml chilled glass",
+      "source": "MENA_Ramadan_Estimate"
+    },
+    {
+      "id": "P79",
+      "category": "drinks",
+      "nameEn": "Tamr Hindi / Jallab Sweet Drink",
+      "nameAr": "مشروب تمر هندي / جلاب",
+      "region": "Levant/Egypt",
+      "regions": [
+        "egypt",
+        "levant"
+      ],
+      "smallGrams": 156,
+      "mediumGrams": 250,
+      "largeGrams": 345,
+      "steps": [
+        0.6,
+        1,
+        1.38
+      ],
+      "handCue": "1 standard 240ml chilled glass",
+      "source": "MENA_Ramadan_Estimate"
+    },
+    {
+      "id": "P80",
+      "category": "drinks",
+      "nameEn": "Hot Sahlab Milk Pudding Drink",
+      "nameAr": "مشروب سحلب ساخن بالمكسرات",
+      "region": "Egypt/Levant",
+      "regions": [
+        "egypt",
+        "levant"
+      ],
+      "smallGrams": 125,
+      "mediumGrams": 220,
+      "largeGrams": 300,
+      "steps": [
+        0.57,
+        1,
+        1.36
+      ],
+      "handCue": "1 standard winter mug (S=1/2 cup / 125g)",
+      "source": "Bawadi_2009"
+    }
+  ],
+  "cookingYields": [
+    {
+      "id": "YLD_01",
+      "nameEn": "Egyptian Short-Grain White Rice",
+      "nameAr": "أرز مصري أبيض قصير الحبة",
+      "method": "boiled_simmered",
+      "yieldFactor": 2.6,
+      "range": [
+        2.45,
+        2.75
+      ],
+      "rawKcal": 358,
+      "cookedKcal": 138,
+      "source": "USDA_SR_Dry_Cooked_Ratio"
+    },
+    {
+      "id": "YLD_02",
+      "nameEn": "Basmati Long-Grain White Rice",
+      "nameAr": "أرز بسمتي طويل الحبة",
+      "method": "soaked_boiled_steamed",
+      "yieldFactor": 2.85,
+      "range": [
+        2.7,
+        3
+      ],
+      "rawKcal": 365,
+      "cookedKcal": 128,
+      "source": "USDA_Yields_Bognar_2002"
+    },
+    {
+      "id": "YLD_03",
+      "nameEn": "Whole-Grain Brown Rice",
+      "nameAr": "أرز بني كامل الحبة",
+      "method": "boiled_simmered",
+      "yieldFactor": 2.65,
+      "range": [
+        2.5,
+        2.8
+      ],
+      "rawKcal": 367,
+      "cookedKcal": 138,
+      "source": "USDA_FDC_Ratio"
+    },
+    {
+      "id": "YLD_04",
+      "nameEn": "Durum Wheat Pasta / Macaroni",
+      "nameAr": "مكرونة قمح ديورم",
+      "method": "boiled_drained",
+      "yieldFactor": 2.35,
+      "range": [
+        2.15,
+        2.5
+      ],
+      "rawKcal": 371,
+      "cookedKcal": 158,
+      "source": "USDA_Yields_2012"
+    },
+    {
+      "id": "YLD_05",
+      "nameEn": "Whole Rolled Oats (Porridge in Water)",
+      "nameAr": "شوفان كامل الحبة (بالماء)",
+      "method": "simmered_porridge",
+      "yieldFactor": 4.5,
+      "range": [
+        3.8,
+        5.2
+      ],
+      "rawKcal": 379,
+      "cookedKcal": 84,
+      "source": "USDA_FDC_SR"
+    },
+    {
+      "id": "YLD_06",
+      "nameEn": "Coarse Bulgur",
+      "nameAr": "برغل خشن",
+      "method": "simmered_pilaf",
+      "yieldFactor": 2.7,
+      "range": [
+        2.5,
+        2.9
+      ],
+      "rawKcal": 342,
+      "cookedKcal": 127,
+      "source": "USDA_FDC_Solids_Ratio"
+    },
+    {
+      "id": "YLD_07",
+      "nameEn": "Semolina Couscous",
+      "nameAr": "كسكسي سميد القمح",
+      "method": "steamed_rehydrated",
+      "yieldFactor": 2.45,
+      "range": [
+        2.3,
+        2.6
+      ],
+      "rawKcal": 376,
+      "cookedKcal": 153,
+      "source": "USDA_FDC_CIQUAL"
+    },
+    {
+      "id": "YLD_08",
+      "nameEn": "Green Roasted Freekeh",
+      "nameAr": "فريكة خضراء محمصة",
+      "method": "simmered_pilaf",
+      "yieldFactor": 2.55,
+      "range": [
+        2.4,
+        2.75
+      ],
+      "rawKcal": 345,
+      "cookedKcal": 135,
+      "source": "FAO_Near_East_Solids_Ratio"
+    },
+    {
+      "id": "YLD_09",
+      "nameEn": "Dried Mature Fava Beans",
+      "nameAr": "فول تدميس جاف (مصفى)",
+      "method": "soaked_simmered_drained",
+      "yieldFactor": 2.55,
+      "range": [
+        2.4,
+        2.75
+      ],
+      "rawKcal": 341,
+      "cookedKcal": 134,
+      "source": "NNI_Egypt_USDA_FDC"
+    },
+    {
+      "id": "YLD_10",
+      "nameEn": "Dried Whole Brown / Green Lentils",
+      "nameAr": "عدس بجبة (بني جاف)",
+      "method": "boiled_drained",
+      "yieldFactor": 2.65,
+      "range": [
+        2.5,
+        2.8
+      ],
+      "rawKcal": 352,
+      "cookedKcal": 133,
+      "source": "FAO_Pulses_Bognar_2002"
+    },
+    {
+      "id": "YLD_11",
+      "nameEn": "Dried Split Red / Yellow Lentils",
+      "nameAr": "عدس أصفر مجروش",
+      "method": "boiled_soft",
+      "yieldFactor": 2.85,
+      "range": [
+        2.65,
+        3.1
+      ],
+      "rawKcal": 358,
+      "cookedKcal": 126,
+      "source": "FAO_Pulses_Bognar_2002"
+    },
+    {
+      "id": "YLD_12",
+      "nameEn": "Dried Chickpeas",
+      "nameAr": "حمص الشام جاف",
+      "method": "soaked_boiled_drained",
+      "yieldFactor": 2.4,
+      "range": [
+        2.25,
+        2.55
+      ],
+      "rawKcal": 378,
+      "cookedKcal": 164,
+      "source": "USDA_FDC_Ratio"
+    },
+    {
+      "id": "YLD_13",
+      "nameEn": "Dried White Beans (Fasolia)",
+      "nameAr": "فاصوليا بيضاء جافة",
+      "method": "soaked_boiled_drained",
+      "yieldFactor": 2.45,
+      "range": [
+        2.35,
+        2.6
+      ],
+      "rawKcal": 333,
+      "cookedKcal": 139,
+      "source": "Bognar_2002_USDA_FDC"
+    },
+    {
+      "id": "YLD_14",
+      "nameEn": "Dried Red Kidney Beans",
+      "nameAr": "فاصوليا حمراء جافة",
+      "method": "soaked_boiled_drained",
+      "yieldFactor": 2.45,
+      "range": [
+        2.35,
+        2.6
+      ],
+      "rawKcal": 333,
+      "cookedKcal": 127,
+      "source": "Bognar_2002_USDA_FDC"
+    },
+    {
+      "id": "YLD_15",
+      "nameEn": "Chicken Breast, Boneless Skinless (Grilled)",
+      "nameAr": "صدر دجاج بدون جلد (مشوي)",
+      "method": "dry_heat_grilled",
+      "yieldFactor": 0.72,
+      "range": [
+        0.68,
+        0.75
+      ],
+      "rawKcal": 120,
+      "cookedKcal": 165,
+      "source": "USDA_Cooking_Yields_2012"
+    },
+    {
+      "id": "YLD_16",
+      "nameEn": "Chicken Breast, Boneless Skinless (Boiled)",
+      "nameAr": "صدر دجاج بدون جلد (مسلوق)",
+      "method": "moist_heat_poached",
+      "yieldFactor": 0.76,
+      "range": [
+        0.73,
+        0.79
+      ],
+      "rawKcal": 120,
+      "cookedKcal": 158,
+      "source": "USDA_Cooking_Yields_2012"
+    },
+    {
+      "id": "YLD_17",
+      "nameEn": "Chicken Thigh, Boneless Skinless",
+      "nameAr": "ورك دجاج مخلي بدون جلد",
+      "method": "grilled_roasted",
+      "yieldFactor": 0.7,
+      "range": [
+        0.66,
+        0.74
+      ],
+      "rawKcal": 121,
+      "cookedKcal": 179,
+      "source": "USDA_Cooking_Yields_2012"
+    },
+    {
+      "id": "YLD_18",
+      "nameEn": "Lean Beef Retail Cuts (Grilled)",
+      "nameAr": "لحم بقري صافي قليل الدهن (مشوي)",
+      "method": "dry_heat_broiled_grilled",
+      "yieldFactor": 0.71,
+      "range": [
+        0.67,
+        0.75
+      ],
+      "rawKcal": 143,
+      "cookedKcal": 201,
+      "source": "USDA_Cooking_Yields_2012"
+    },
+    {
+      "id": "YLD_19",
+      "nameEn": "Lean Beef Cubes (Stewed)",
+      "nameAr": "مكعبات لحم بقري صافي (مسلوق)",
+      "method": "moist_heat_braised_drained",
+      "yieldFactor": 0.65,
+      "range": [
+        0.62,
+        0.68
+      ],
+      "rawKcal": 140,
+      "cookedKcal": 215,
+      "source": "USDA_Yields_Bognar_2002"
+    },
+    {
+      "id": "YLD_20",
+      "nameEn": "White Fish Fillet (Tilapia/Hammour)",
+      "nameAr": "فيليه سمك أبيض (بلطي / هامور)",
+      "method": "baked_grilled",
+      "yieldFactor": 0.78,
+      "range": [
+        0.74,
+        0.82
+      ],
+      "rawKcal": 96,
+      "cookedKcal": 123,
+      "source": "USDA_Yields_Bognar_2002"
+    },
+    {
+      "id": "YLD_21",
+      "nameEn": "Peeled Raw Shrimp / Prawns",
+      "nameAr": "جمبري مقشر",
+      "method": "boiled_grilled",
+      "yieldFactor": 0.75,
+      "range": [
+        0.71,
+        0.79
+      ],
+      "rawKcal": 85,
+      "cookedKcal": 113,
+      "source": "USDA_Cooking_Yields_2012"
+    },
+    {
+      "id": "YLD_22",
+      "nameEn": "Potatoes, Peeled (Boiled)",
+      "nameAr": "بطاطس مقشرة (مسلوقة)",
+      "method": "boiled_drained",
+      "yieldFactor": 0.98,
+      "range": [
+        0.95,
+        1.02
+      ],
+      "rawKcal": 77,
+      "cookedKcal": 79,
+      "source": "USDA_Yields_Bognar_2002"
+    },
+    {
+      "id": "YLD_23",
+      "nameEn": "Potatoes, Whole/Wedges (Baked)",
+      "nameAr": "بطاطس (مشوية بالفرن)",
+      "method": "dry_heat_baked",
+      "yieldFactor": 0.8,
+      "range": [
+        0.76,
+        0.84
+      ],
+      "rawKcal": 77,
+      "cookedKcal": 96,
+      "source": "USDA_Cooking_Yields_2012"
+    }
+  ],
+  "yieldByPlanningKey": {
+    "rice": 2.6,
+    "basmati": 2.85,
+    "brownrice": 2.65,
+    "pasta": 2.35,
+    "oats": 4.5,
+    "bulgur": 2.7,
+    "couscous": 2.45,
+    "freekeh": 2.55,
+    "quinoa": 2.6,
+    "fava": 2.55,
+    "lentils": 2.65,
+    "chickpeas": 2.4,
+    "whitebeans": 2.45,
+    "kidney": 2.45,
+    "soybeans": 2.3,
+    "chicken": 2.45,
+    "chickenthigh": 0.72,
+    "beef": 0.76,
+    "lamb": 0.7,
+    "turkey": 2.45,
+    "liver": 0.65,
+    "fish": 0.78,
+    "seabass": 0.78,
+    "salmon": 0.75,
+    "shrimp": 0.98,
+    "potato": 0.9,
+    "sweetpotato": 0.88,
+    "zucchini": 0.9,
+    "okra": 0.9,
+    "peas": 0.92,
+    "greenbeans": 0.9,
+    "spinach": 0.85,
+    "eggplant": 0.85,
+    "broccoli": 0.92,
+    "cauliflower": 0.92,
+    "taro": 0.9,
+    "beetroot": 0.9,
+    "pumpkin": 0.88,
+    "mushrooms": 0.8
+  },
+  "portionByPlanningKey": {
+    "bread": {
+      "registryId": "P01",
+      "unitKey": "baladi_loaf",
+      "unitGrams": 90,
+      "step": 0.5
+    },
+    "wholebread": {
+      "registryId": "P07",
+      "unitKey": "baladi_loaf",
+      "unitGrams": 90,
+      "step": 0.5
+    },
+    "rice": {
+      "registryId": "P18",
+      "unitKey": "tbsp",
+      "unitGrams": 20,
+      "step": 1,
+      "cupGrams": 165
+    },
+    "basmati": {
+      "registryId": "P19",
+      "unitKey": "tbsp",
+      "unitGrams": 20,
+      "step": 1,
+      "cupGrams": 158
+    },
+    "brownrice": {
+      "registryId": "P21",
+      "unitKey": "tbsp",
+      "unitGrams": 20,
+      "step": 1,
+      "cupGrams": 175
+    },
+    "pasta": {
+      "registryId": "P22",
+      "unitKey": "tbsp",
+      "unitGrams": 20,
+      "step": 1,
+      "cupGrams": 140
+    },
+    "bulgur": {
+      "registryId": "P23",
+      "unitKey": "tbsp",
+      "unitGrams": 20,
+      "step": 1,
+      "cupGrams": 160
+    },
+    "couscous": {
+      "registryId": "P24",
+      "unitKey": "tbsp",
+      "unitGrams": 20,
+      "step": 1,
+      "cupGrams": 157
+    },
+    "falafel": {
+      "registryId": "P13",
+      "unitKey": "taameya_patty",
+      "unitGrams": 25,
+      "step": 1
+    },
+    "fava": {
+      "registryId": "P16",
+      "unitKey": "tbsp",
+      "unitGrams": 25,
+      "step": 1,
+      "bowlGrams": 115
+    },
+    "egg": {
+      "registryId": "P44",
+      "unitKey": "egg",
+      "unitGrams": 50,
+      "step": 1
+    },
+    "yogurt": {
+      "registryId": "P42",
+      "unitKey": "yogurt_tub",
+      "unitGrams": 105,
+      "step": 1
+    },
+    "greekyogurt": {
+      "registryId": "P43",
+      "unitKey": "greek_yogurt_tub",
+      "unitGrams": 170,
+      "step": 0.5
+    },
+    "cottage": {
+      "registryId": "P34",
+      "unitKey": "cheese_piece",
+      "unitGrams": 100,
+      "step": 0.5
+    },
+    "feta": {
+      "registryId": "P35",
+      "unitKey": "cheese_piece",
+      "unitGrams": 30,
+      "step": 0.5
+    },
+    "tuna": {
+      "registryId": "P56",
+      "unitKey": "tuna_can",
+      "unitGrams": 130,
+      "step": 0.5
+    },
+    "tahini": {
+      "registryId": "P68",
+      "unitKey": "tbsp",
+      "unitGrams": 15,
+      "step": 0.5
+    },
+    "olive": {
+      "registryId": "P69",
+      "unitKey": "tsp",
+      "unitGrams": 5,
+      "step": 0.5
+    },
+    "dates": {
+      "registryId": "P31",
+      "unitKey": "date_piece",
+      "unitGrams": 10,
+      "step": 1
+    },
+    "shawarma_chicken": {
+      "registryId": "P48",
+      "unitKey": "meat_piece",
+      "unitGrams": 150,
+      "step": 0.5
+    },
+    "shawarma_beef": {
+      "registryId": "P50",
+      "unitKey": "meat_piece",
+      "unitGrams": 150,
+      "step": 0.5
+    },
+    "tabbouleh": {
+      "registryId": "P67",
+      "unitKey": "small_plate",
+      "unitGrams": 150,
+      "step": 0.5
+    },
+    "fattoush": {
+      "registryId": "P67",
+      "unitKey": "small_plate",
+      "unitGrams": 150,
+      "step": 0.5
+    },
+    "babaghanouj": {
+      "registryId": "P66",
+      "unitKey": "small_plate",
+      "unitGrams": 90,
+      "step": 0.5
+    }
+  }
+}

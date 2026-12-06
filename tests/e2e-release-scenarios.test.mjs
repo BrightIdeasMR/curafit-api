@@ -5,6 +5,7 @@ import { migrateLocal } from '../scripts/local-migrations.mjs';
 import { signHs256Jwt } from '../server/auth.mjs';
 import cloudflareEntry from '../server/cloudflare-entry.mjs';
 import { empty, generate, command } from '../server/coaching.mjs';
+import { saveAccount } from '../server/store.mjs';
 import { workoutPlan, isFriendlyForInjuries } from '../server/workouts.mjs';
 import { searchFoodCatalog, calculatePreparedBeverageOrRecipe, registerExternalFoodCatalogSnapshot } from '../server/food-catalog.mjs';
 import { localDate, dateOffset } from '../coaching-shared.mjs';
@@ -64,40 +65,27 @@ test('Release E2E Scenarios E01–E16 & Findings F01–F22 Verification Suite', 
     };
 
     // =========================================================================
-    // E01 & F03: Anonymous MVP -> Verified Signup + Explicit Account Claim
+    // E01 & F03: Fail-Closed Edge Auth + Legacy Anonymous Account Claim
     // =========================================================================
-    await t.test('E01 (F03): anonymous MVP session then verified KMM signup + explicit account claim transfers data once and blocks spoofing', async () => {
-      // 1. Spoofed oai-authenticated-user-id on public cloudflare-entry is stripped
+    await t.test('E01 (F03): edge fails closed without Bearer JWT, strips spoofed header, and allows atomic legacy anonymous claim', async () => {
+      // 1. Spoofed oai-authenticated-user-id on public cloudflare-entry is stripped and rejected with 401 UNAUTHENTICATED
       const spoofRes = await edgeApi('auth/session', {
         headers: { 'oai-authenticated-user-id': 'user:victim-account' }
       });
-      assert.equal(spoofRes.status, 200);
-      const spoofSession = await unwrap(spoofRes);
-      assert.ok(spoofSession.userId.startsWith('anon:'), 'Spoofed header must be stripped and replaced with anon cookie');
-      assert.notEqual(spoofSession.userId, 'user:victim-account');
+      assert.equal(spoofRes.status, 401);
+      assert.ok(spoofRes.headers.get('WWW-Authenticate')?.includes('Bearer'));
+      const spoofErr = await unwrap(spoofRes);
+      assert.equal(spoofErr.code, 'UNAUTHENTICATED');
 
-      const setCookie = spoofRes.headers.get('Set-Cookie');
-      assert.ok(setCookie && setCookie.includes('coach_uid='));
-      const cookieHeader = setCookie.split(';')[0];
-      const anonUserId = spoofSession.userId;
+      // 2. Seed a legacy anonymous account in D1 matching cookie UUID (for migration claim-anonymous)
+      const legacyUid = crypto.randomUUID();
+      const cookieHeader = `coach_uid=${legacyUid}`;
+      const anonUserId = `anon:${legacyUid}`;
+      const anonState = generate(empty(), { name: 'Anon E01', age: 28, weight: 82, height: 178, sex: 'male', goal: 'lose', serviceTrack: 'nutrition_and_workouts', dietType: 'balanced', selectedWorkoutDays: [1, 3, 5] }, 'e01-seed');
+      anonState.revision = 1;
+      await saveAccount(db, anonUserId, anonState, 0, { key: 'e01-anon-seed', digest: 'e01-seed', action: 'generate' });
 
-      // 2. Anonymous user generates a plan and logs water
-      const genRes = await edgeApi('commands?view=receipt', {
-        method: 'POST',
-        headers: {
-          Cookie: cookieHeader,
-          'Content-Type': 'application/json',
-          'Idempotency-Key': 'e01-anon-gen'
-        },
-        body: JSON.stringify({
-          revision: 0,
-          action: 'generate',
-          payload: { name: 'Anon E01', age: 28, weight: 82, height: 178, sex: 'male', goal: 'lose', serviceTrack: 'nutrition_and_workouts', dietType: 'balanced', selectedWorkoutDays: [1, 3, 5] }
-        })
-      });
-      assert.equal(genRes.status, 200);
-
-      // 3. Verified user signs in with Bearer JWT and claims the anonymous data with explicit consent
+      // 3. Verified user signs in with Bearer JWT and claims the legacy anonymous data with explicit consent
       const tokenA = await makeToken('user-e01-verified', { sid: 'sess-e01-a', deviceId: 'pixel-9' });
       const claimRes = await edgeApi('auth/claim-anonymous', {
         method: 'POST',

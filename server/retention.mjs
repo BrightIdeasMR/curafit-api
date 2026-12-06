@@ -5,7 +5,8 @@ import {
   dateOffset,
   normalizeLocale,
   canonicalInjuries,
-  isPregnantStatus
+  isPregnantStatus,
+  effectiveProfileWithLiveAge
 } from '../coaching-shared.mjs';
 import { apiError } from '../coaching-error.mjs';
 import { dailyWaterTarget } from './coaching.mjs';
@@ -262,7 +263,7 @@ export function buildClinicalSummaryReport(s, { periodDays = 30, locale = 'en' }
   const tz = s?.profile?.timezone || clockTimeZone() || 'Africa/Cairo';
   const today = localDate(now, tz);
   const windowStart = dateOffset(today, -(daysNum - 1));
-  const profile = s?.profile || {};
+  const profile = effectiveProfileWithLiveAge(s?.profile, today) || {};
   const plan = activePlan(s);
   const waterTarget = dailyWaterTarget(s, today);
   const analytics = computeProgressAnalytics(s, { range: daysNum === 90 ? '90d' : '30d' }, now);
@@ -274,13 +275,17 @@ export function buildClinicalSummaryReport(s, { periodDays = 30, locale = 'en' }
   const deltaKg = startKg != null && endKg != null ? Math.round((endKg - startKg) * 100) / 100 : null;
   const movingAvg7dStartKg = ma.length ? ma[0].avgKg : startKg;
   const movingAvg7dEndKg = ma.length ? ma.at(-1).avgKg : endKg;
-  const weeksSpan = Math.max(1, daysNum / 7);
-  const weeklyAvgDeltaPct = movingAvg7dStartKg && movingAvg7dEndKg
+  const actualSpanDays = ws.length >= 2
+    ? Math.max(0, Math.floor((Date.parse(`${ws.at(-1).date}T12:00:00Z`) - Date.parse(`${ws[0].date}T12:00:00Z`)) / 86400000))
+    : 0;
+  const weeksSpan = actualSpanDays >= 1 ? Math.max(1, actualSpanDays / 7) : null;
+  const weeklyAvgDeltaPct = weeksSpan && ws.length >= 2 && movingAvg7dStartKg && movingAvg7dEndKg
     ? Math.round(((movingAvg7dEndKg - movingAvg7dStartKg) / movingAvg7dStartKg) * (100 / weeksSpan) * 100) / 100
     : null;
 
-  const bmi = profile.weight && profile.height
-    ? Math.round((Number(profile.weight) / ((Number(profile.height) / 100) ** 2)) * 10) / 10
+  const bmiWeight = endKg ?? (profile.weight != null ? Number(profile.weight) : null);
+  const bmi = bmiWeight && profile.height
+    ? Math.round((bmiWeight / ((Number(profile.height) / 100) ** 2)) * 10) / 10
     : null;
 
   const diseases = Array.isArray(profile.diseases) ? profile.diseases.filter(d => d && d !== 'none') : [];
@@ -330,7 +335,10 @@ export function buildClinicalSummaryReport(s, { periodDays = 30, locale = 'en' }
     : null;
 
   const periodWater = (s?.waterLogs || []).filter(w => w.date >= windowStart && w.date <= today);
-  const hydrationAdherentDays = periodWater.filter(w => Number(w.cups || 0) >= Math.ceil((w.targetCups || waterTarget.targetCups) * 0.8)).length;
+  const hydrationAdherentDays = periodWater.filter(w => {
+    const tgtCups = w.targetCups || dailyWaterTarget(s, w.date).targetCups;
+    return Number(w.cups || 0) >= Math.ceil(tgtCups * 0.8);
+  }).length;
   const hydrationAdherencePct = periodWater.length ? Math.round((hydrationAdherentDays / periodWater.length) * 100) : null;
 
   const workoutsCompleted =

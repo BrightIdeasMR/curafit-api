@@ -14,7 +14,7 @@ import {computeStreakAndEngagement} from './progress-analytics.mjs';
 import {coachingInbox} from '../coaching-journey.mjs';
 import {FREE_FEATURES} from './subscriptions.mjs';
 import {CLINICAL_CONSTANTS} from '../clinical-constants.mjs';
-import {localDate,dateOffset,needsHealthConfirmation,hasActiveParqRedFlag,needsScheduleConfirmation,isPregnantStatus,effectiveProfileWithLiveAge} from '../coaching-shared.mjs';
+import {localDate,dateOffset,needsHealthConfirmation,hasActiveParqRedFlag,needsScheduleConfirmation,isPregnantStatus,effectiveProfileWithLiveAge,resolveLogicalEatingDate} from '../coaching-shared.mjs';
 
 function buildEligibilityStatusBlock(needsHealth,parqBlocked,needsSchedule){
  const reasons=[];
@@ -53,6 +53,10 @@ export const present=s=>{
  const plan=s.plans.find(p=>p.id===s.active_plan_id),ready=accountRecovery(s,clockNow(),tz),needsHealth=needsHealthConfirmation(s),parqBlocked=hasActiveParqRedFlag(s),needsSchedule=needsScheduleConfirmation(s);
  const safety=workoutSafetyIssues(liveState),dietIssues=[];
  if(plan)for(const day of plan.days){try{assertDietDay(day.meals.map(m=>m.snapshot),s.preferences.diet,day.targets||plan.targets,liveProfile);}catch(e){dietIssues.push({date:day.date,message:e.message});}}
+ const nutritionSafetyIssues=[];
+ if(plan&&liveProfile?.seniorMode===true&&plan.targets&&plan.targets.senior_mode!==true){
+  nutritionSafetyIssues.push({code:'SENIOR_MODE_PLAN_REFRESH_REQUIRED',message:'Profile reached senior safety mode (70+); refresh your nutrition plan to apply senior protein and deficit safeguards.'});
+ }
  if(safety.length){ready.progressionAllowed=false;if(ready.status!=='stop'){ready.status='hold';ready.reasonCode='WORKOUT_SAFETY_EXCLUSION_HOLD';ready.reasons=['Your current workout plan contains movements excluded for your declared injuries; swap them or regenerate your plan before progressing.'];}}
  const calibrationMetadata=s.lastReview?.calibrationMetadata||plan?.calibrationMetadata||s.lastCalibrationMetadata||null;
  const specialistHighlights=plan?.specialistHighlights||s.lastSpecialistHighlights||[];
@@ -61,12 +65,16 @@ export const present=s=>{
   ...(hydratedProfile?{profile:hydratedProfile}:{}),
   ...(hydratedPrefs?{preferences:hydratedPrefs}:{}),
   workoutSafetyIssues:safety,
+  nutritionSafetyIssues,
   dietVerificationIssues:dietIssues,
   serverNow:isoNow(),
   serverDate:currDate,
+  logicalEatingDate:resolveLogicalEatingDate(s,clockNow(),tz),
   timezone:tz,
   eligibility:buildEligibilityStatusBlock(needsHealth,parqBlocked,needsSchedule),
   ...(calibrationMetadata?{calibrationMetadata}:{}),
+  ...(Array.isArray(s.lastCalibrationEvents)&&s.lastCalibrationEvents.length?{calibrationEvents:s.lastCalibrationEvents}:{}),
+  ...(s.lastPropagationSummary?{propagationSummary:s.lastPropagationSummary}:{}),
   specialistHighlights,
   planQuality:plan?.days.flatMap(d=>nutritionQualityIssues(d.summary,d.targets||plan.targets).map(message=>({date:d.date,message})))||[],
   scheduledSessions:scheduledSessions(s,currDate),
@@ -83,12 +91,21 @@ function selectPrimaryTodayActivity(logs, currDate) {
  const manuals = todayLogs.filter(a => !a.source || a.source === 'manual');
  const latestWearable = wearables.at(-1) || null;
  const latestManual = manuals.at(-1) || null;
- if (!latestWearable) return latestManual;
- if (!latestManual) return latestWearable;
- const wAt = Date.parse(latestWearable.at || '') || 0;
- const mAt = Date.parse(latestManual.at || '') || 0;
- if (mAt > wAt && Number(latestManual.steps || 0) > Number(latestWearable.steps || 0)) return latestManual;
- return latestWearable;
+ let primary;
+ if (!latestWearable) primary = latestManual;
+ else if (!latestManual) primary = latestWearable;
+ else {
+  const wAt = Date.parse(latestWearable.at || '') || 0;
+  const mAt = Date.parse(latestManual.at || '') || 0;
+  primary = (mAt > wAt && Number(latestManual.steps || 0) > Number(latestWearable.steps || 0)) ? latestManual : latestWearable;
+ }
+ const fallbackSteps = [...todayLogs].reverse().find(a => a.steps != null)?.steps ?? null;
+ const fallbackEnergy = [...todayLogs].reverse().find(a => a.activeEnergyKcal != null)?.activeEnergyKcal ?? null;
+ return {
+  ...primary,
+  steps: primary.steps ?? fallbackSteps,
+  activeEnergyKcal: primary.activeEnergyKcal ?? fallbackEnergy
+ };
 }
 
 export const presentBootstrap=(s,extras={})=>{
@@ -142,9 +159,22 @@ export const presentBootstrap=(s,extras={})=>{
  const maternalContext=mat!=='none'?{
   status:mat,
   themeToken:'maternal_warm',
-  extraKcal:mat==='pregnant_t2'?CLINICAL_CONSTANTS.PREGNANCY_T2_EXTRA_KCAL:mat==='pregnant_t3'?CLINICAL_CONSTANTS.PREGNANCY_T3_EXTRA_KCAL:mat==='breastfeeding'?CLINICAL_CONSTANTS.BREASTFEEDING_EXTRA_KCAL:0,
+  extraKcal:mat==='pregnant_t2'||mat==='pregnant'?CLINICAL_CONSTANTS.PREGNANCY_T2_EXTRA_KCAL:mat==='pregnant_t3'?CLINICAL_CONSTANTS.PREGNANCY_T3_EXTRA_KCAL:mat==='breastfeeding'?CLINICAL_CONSTANTS.BREASTFEEDING_EXTRA_KCAL:0,
   safetyMode:true
  }:null;
+ const nutritionSafetyIssues=[];
+ if(plan&&liveProfile?.seniorMode===true&&plan.targets&&plan.targets.senior_mode!==true){
+  nutritionSafetyIssues.push({code:'SENIOR_MODE_PLAN_REFRESH_REQUIRED',message:'Profile reached senior safety mode (70+); refresh your nutrition plan to apply senior protein and deficit safeguards.'});
+ }
+ const planEndDate=plan?.days?.at(-1)?.date||null;
+ const planIsExpired=Boolean(planEndDate&&planEndDate<currDate);
+ const planWindowStatus=!plan?null:(planIsExpired?'expired':(planEndDate<=dateOffset(currDate,1)?'ending_soon':'active'));
+ const weekStartDate=dateOffset(currDate,-new Date(`${currDate}T12:00:00Z`).getUTCDay());
+ const completedThisWeek=(s.sessions||[]).filter(x=>x.status==='completed'&&x.date>=weekStartDate&&x.date<=currDate).length+(s.openWorkoutSessions||[]).filter(x=>x.date>=weekStartDate&&x.date<=currDate).length;
+ const activeSetFactor=(s.sessionAdjustment&&Date.parse(s.sessionAdjustment.expiresAt)>clockNow()&&(!s.sessionAdjustment.planId||s.sessionAdjustment.planId===s.workoutPlan?.id))?s.sessionAdjustment.setFactor:1;
+ const pendingMaint=(s.adaptations||[]).find(a=>a.status==='pending'&&a.kind==='maintenance')||null;
+ const goalReachedSummary=pendingMaint?{pendingAdaptationId:pendingMaint.id,reasonCode:pendingMaint.reasonCode,averageWeight:pendingMaint.averageWeight??null,expiresAt:pendingMaint.expiresAt||null}:null;
+ const logicalEatingDate=resolveLogicalEatingDate(s,clockNow(),tz);
  const calibrationMetadata=s.lastReview?.calibrationMetadata||plan?.calibrationMetadata||s.lastCalibrationMetadata||null;
  const specialistHighlights=plan?.specialistHighlights||s.lastSpecialistHighlights||[];
  const batchPrepMode=Boolean(s.preferences?.batchPrepMode||s.profile?.batchPrepMode);
@@ -163,6 +193,7 @@ export const presentBootstrap=(s,extras={})=>{
   revision:s.revision,
   serverNow:isoNow(),
   serverDate:currDate,
+  logicalEatingDate,
   timezone:tz,
   onboardingCompleted:Boolean(s.profile),
   daysSinceStart:engagementState.daysSinceStart??0,
@@ -174,7 +205,9 @@ export const presentBootstrap=(s,extras={})=>{
    serviceTrack:s.onboarding.serviceTrack,
    journeyStartedOn:s.onboarding.journeyStartedOn||null,
    workoutUiMode:s.profile?.workoutUiMode||'simple',
-   workoutPrefs:s.onboarding.workoutPrefs||null
+   workoutPrefs:s.onboarding.workoutPrefs?Object.fromEntries(
+    Object.entries(s.onboarding.workoutPrefs).filter(([k])=>!['name','age','weight','height','sex','goal','goalPace','targetWeight','dailyActivity','dietType','region','budget','mealsCount','serviceTrack','diseases','excludedGroups'].includes(k))
+   ):null
   }:null,
   profile:hydratedProfile,
   preferences:s.preferences?{...s.preferences,dashboardDensity,region:resolvedRegion,region_id:resolvedRegion,unitSystem:resolvedUnitSystem,unit_system:resolvedUnitSystem}:null,
@@ -185,12 +218,17 @@ export const presentBootstrap=(s,extras={})=>{
   newlyUnlockedBadges:extras.newlyUnlockedBadges||[],
   eligibility:buildEligibilityStatusBlock(needsHealth,parqBlocked,needsSchedule),
   ...(calibrationMetadata?{calibrationMetadata}:{}),
+  ...(Array.isArray(s.lastCalibrationEvents)&&s.lastCalibrationEvents.length?{calibrationEvents:s.lastCalibrationEvents}:{}),
+  ...(s.lastPropagationSummary?{propagationSummary:s.lastPropagationSummary}:{}),
+  ...(goalReachedSummary?{goalReachedSummary}:{}),
   specialistHighlights,
   activeNutritionPlanRef:plan?{
    id:plan.id,
    start_date:plan.start_date,
    end_date:plan.days.at(-1)?.date,
    effective_from:plan.effective_from,
+   isExpired:planIsExpired,
+   planWindowStatus,
    targets:plan.targets?{
     energy:plan.targets.energy,
     protein:plan.targets.protein,
@@ -203,12 +241,12 @@ export const presentBootstrap=(s,extras={})=>{
     min_energy_floor:plan.targets.min_energy_floor,
     energy_change:plan.targets.energy_change,
     goal_pace:plan.targets.goal_pace,
-    senior_mode:plan.targets.senior_mode,
+    ...(plan.targets.senior_mode?{senior_mode:true}:{}),
     noteCodes:plan.targets.noteCodes||[],
     ...(plan.targets.forecast?{forecast:plan.targets.forecast}:{})
    }:null
   }:null,
-  activeWorkoutPlanRef:s.workoutPlan?{id:s.workoutPlan.id,version:s.workoutPlan.version,split:s.workoutPlan.split,daysCount:s.workoutPlan.days.length,weeklySets:s.workoutPlan.weeklySets}:null,
+  activeWorkoutPlanRef:s.workoutPlan?{id:s.workoutPlan.id,version:s.workoutPlan.version,split:s.workoutPlan.split,daysCount:s.workoutPlan.days.length,completedThisWeek,weeklySets:s.workoutPlan.weeklySets}:null,
   scheduledSessions:upcoming7,
   todaySummary:{
    date:currDate,
@@ -218,19 +256,23 @@ export const presentBootstrap=(s,extras={})=>{
     carbs:todayDiary.totals.carbs,
     fat:todayDiary.totals.fat,
     fiber:todayDiary.totals.fiber,
+    knownTotals:todayDiary.knownTotals,
+    ...(todayDiary.incompleteMetrics.length?{incompleteMetrics:todayDiary.incompleteMetrics}:{}),
     targetEnergy:fastingState.seasonalContext?.maintenanceTargetKcal??todayDiary.planEnergy,
     basePlanEnergy:todayDiary.planEnergy,
+    ...(planIsExpired&&todayDiary.planEnergy!=null?{targetsFromExpiredPlan:true}:{}),
     targetProtein:dayTargets?.protein??null,
     targetCarbs:dayTargets?.carbs??null,
     targetFat:dayTargets?.fat??null,
     targetFiber:dayTargets?.fiber??(todayDiary.planEnergy?Math.max(25,Math.min(45,Math.round((todayDiary.planEnergy/1000)*14))):null),
     complete:todayDiary.complete,
     entriesCount:todayDiary.entries.length,
-    overBudgetByKcal,
-    postFeastRecoveryAvailable
+    ...(overBudgetByKcal>0?{overBudgetByKcal}:{}),
+    ...(postFeastRecoveryAvailable?{postFeastRecoveryAvailable:true}:{}),
+    ...(s.lastDiningRebalance?.date===currDate?{lastDiningRebalance:s.lastDiningRebalance}:{})
    },
    eidFlexActive,
-   hydration:{cups:todayWater?.cups||0,liters:todayWater?.liters||0,targetCups:wTarget.targetCups,targetLiters:wTarget.liters,targetMl:wTarget.targetMl,boostMl:hydrationBoostMl,boostReason:hydrationBoostReason,clinicianGuided:wTarget.clinicianGuided,guidanceCodes:wTarget.guidanceCodes,region:resolvedRegion,region_id:resolvedRegion,bonuses:wTarget.bonuses,weeklyTargets:weeklyHydrationTargets},
+   hydration:{cups:todayWater?.cups||0,liters:todayWater?.liters||0,targetCups:wTarget.targetCups,targetLiters:wTarget.liters,targetMl:wTarget.targetMl,...(hydrationBoostMl?{boostMl:hydrationBoostMl,boostReason:hydrationBoostReason}:{}),clinicianGuided:wTarget.clinicianGuided,guidanceCodes:wTarget.guidanceCodes,region:resolvedRegion,bonuses:wTarget.bonuses,weeklyTargets:weeklyHydrationTargets},
    activity:todayActivity?{steps:todayActivity.steps,activeEnergyKcal:todayActivity.activeEnergyKcal,source:todayActivity.source,updatedAt:todayActivity.at||null}:null,
    cardio:todayCardioSummary(s,currDate),
    latestWeight,
@@ -240,7 +282,7 @@ export const presentBootstrap=(s,extras={})=>{
    cycleState,
    ...(maternalContext?{maternalContext}:{}),
    recovery:{status:safety.length?(ready.status==='stop'?'stop':'hold'):ready.status,reasonCode:safety.length&&ready.status!=='stop'?'WORKOUT_SAFETY_EXCLUSION_HOLD':ready.reasonCode,progressionAllowed:ready.progressionAllowed&&!parqBlocked&&!needsHealth&&!needsSchedule&&!safety.length},
-   scheduledWorkout:todaySched?{...todaySched,status:todaySess?.status||'scheduled'}:null,
+   scheduledWorkout:todaySched?{...todaySched,status:todaySess?.status||'scheduled',setFactor:activeSetFactor}:null,
    ...(activeRecoverySummary.recommendedToday||activeRecoverySummary.blocked?{activeRecovery:activeRecoverySummary}:{})
   },
   streakSummary,
@@ -249,6 +291,7 @@ export const presentBootstrap=(s,extras={})=>{
   unreadCoachingInboxCount,
   pendingAdaptations:(s.adaptations||[]).filter(a=>a.status==='pending'),
   workoutSafetyIssues:safety,
+  ...(nutritionSafetyIssues.length?{nutritionSafetyIssues}:{}),
   entitlements:extras.entitlements||s.entitlements||{tier:'free',status:'none',features:[...FREE_FEATURES]},
   notificationPreferences:s.notificationPreferences,
   voiceCoaching:(()=>{const vc=resolveVoiceCoachingState(s);return {enabled:vc.enabled,dialect:vc.dialect,resolvedDialect:vc.resolvedDialect};})()
@@ -258,17 +301,19 @@ export const presentBootstrap=(s,extras={})=>{
 export const presentReceipt=(s,action,payload={},replayed=false,extras={})=>{
  const tz=s.profile?.timezone||'Africa/Cairo';
  const currDate=localDate(clockNow(),tz);
+ const logicalEatingDate=resolveLogicalEatingDate(s,clockNow(),tz);
  const deltas=s._lastReceipt?.affected||deriveSyncDeltas(s,action,payload,isoNow());
- const calibrationMetadata=['generate','review','renew_plan','comeback_restart','adaptation'].includes(action)
+ const calibrationMetadata=['generate','review','renew_plan','comeback_restart','adaptation','profile_clinical_update','commit_custom_meal_plan'].includes(action)
   ?(s.lastReview?.calibrationMetadata||s.lastCalibrationMetadata||null)
   :null;
- const specialistHighlights=['generate','renew_plan','comeback_restart'].includes(action)
+ const specialistHighlights=['generate','renew_plan','comeback_restart','profile_clinical_update','commit_custom_meal_plan'].includes(action)
   ?((s.plans||[]).find(p=>p.id===s.active_plan_id)?.specialistHighlights||s.lastSpecialistHighlights||[])
   :null;
  return {
   revision:s.revision,
   serverNow:isoNow(),
   serverDate:currDate,
+  logicalEatingDate,
   timezone:tz,
   commandReceipt:{
    revision:s.revision,
@@ -277,6 +322,9 @@ export const presentReceipt=(s,action,payload={},replayed=false,extras={})=>{
    at:s._lastReceipt?.at||isoNow()
   },
   ...(calibrationMetadata?{calibrationMetadata}:{}),
+  ...(Array.isArray(s._lastCalibrationEvents)&&s._lastCalibrationEvents.length?{calibrationEvents:s._lastCalibrationEvents}:(action==='profile_clinical_update'&&Array.isArray(s.lastCalibrationEvents)?{calibrationEvents:s.lastCalibrationEvents}:{})),
+  ...(s._lastPropagationSummary?{propagationSummary:s._lastPropagationSummary}:(action==='profile_clinical_update'&&s.lastPropagationSummary?{propagationSummary:s.lastPropagationSummary}:{})),
+  ...(s._lastPainResponse?{painResponse:s._lastPainResponse}:{}),
   ...(specialistHighlights?{specialistHighlights}:{}),
   newlyUnlockedBadges:extras.newlyUnlockedBadges||[],
   affected:deltas

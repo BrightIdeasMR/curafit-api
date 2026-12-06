@@ -66,7 +66,7 @@ export function applySettingsCommand(s,action,p){
  }
  if(action==='notification_preferences'){
   const prefs=plainRecord(p,'notificationPreferences'),next={...s.notificationPreferences};
-  for(const k of ['dailyReminder','workoutReminder','waterReminder','weeklyReviewReminder','mealReminders','fastingReminder','ramadanSuhoorReminder','exemptSuhoorFromQuietHours','streakSaverReminder','challengeNotifications','specialistNotesReminder']){
+  for(const k of ['dailyReminder','workoutReminder','waterReminder','weeklyReviewReminder','mealReminders','fastingReminder','ramadanSuhoorReminder','exemptSuhoorFromQuietHours','streakSaverReminder','challengeNotifications','specialistNotesReminder','cycleReminders']){
    if(prefs[k]!==undefined)next[k]=boolean(prefs[k],k);
   }
   if(prefs.preferredWorkoutReminderMinutesBefore!==undefined){
@@ -121,8 +121,12 @@ export function applySettingsCommand(s,action,p){
   s.activityLogs||=[];
   if(externalRecordId&&s.activityLogs.some(x=>x.externalRecordId===externalRecordId))return s;
   const requestedId=resolveClientId(p.clientId??p.id,p.clientId!==undefined?'clientId':'id');
+  // Preserve previously logged field (steps vs activeEnergyKcal) on same date+source instead of clobbering to null (BE-P1-23)
+  const existingLog=s.activityLogs.find(x=>x.date===date&&x.source===source&&(!externalRecordId||!x.externalRecordId))||null;
+  const mergedSteps=steps!=null?steps:(existingLog?.steps??null);
+  const mergedEnergy=activeEnergyKcal!=null?activeEnergyKcal:(existingLog?.activeEnergyKcal??null);
   s.activityLogs=s.activityLogs.filter(x=>!(x.date===date&&x.source===source&&(!externalRecordId||!x.externalRecordId)));
-  s.activityLogs.push({id:requestedId||crypto.randomUUID(),date,steps,activeEnergyKcal,source,externalRecordId,at:isoNow()});
+  s.activityLogs.push({id:requestedId||existingLog?.id||crypto.randomUUID(),date,steps:mergedSteps,activeEnergyKcal:mergedEnergy,source,externalRecordId,at:isoNow()});
   return s;
  }
 }

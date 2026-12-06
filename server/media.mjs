@@ -9,6 +9,57 @@ const AVATAR_MAX_BYTES = 512 * 1024;
 const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
 const ALLOWED_MIME = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const POSES = new Set(['front', 'side', 'back']);
+const PHOTO_ID_RE = /^[A-Za-z0-9_-]{8,80}$/;
+
+async function readStreamCapped(bodyOrStream, maxBytes, contentLengthHeader = null) {
+  if (contentLengthHeader != null) {
+    const declared = Number(contentLengthHeader);
+    if (Number.isFinite(declared) && declared > maxBytes) {
+      throw createApiError('Uploaded image exceeds the maximum allowed byte size.', 413, {
+        code: 'PHOTO_TOO_LARGE',
+        params: { maxBytes }
+      });
+    }
+  }
+  if (!bodyOrStream || typeof bodyOrStream.getReader !== 'function') {
+    const buf = new Uint8Array(await bodyOrStream.arrayBuffer());
+    if (buf.byteLength > maxBytes) {
+      throw createApiError('Uploaded image exceeds the maximum allowed byte size.', 413, {
+        code: 'PHOTO_TOO_LARGE',
+        params: { maxBytes }
+      });
+    }
+    return buf;
+  }
+  const reader = bodyOrStream.getReader();
+  const chunks = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value || !value.byteLength) continue;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel().catch(() => {});
+        throw createApiError('Uploaded image exceeds the maximum allowed byte size.', 413, {
+          code: 'PHOTO_TOO_LARGE',
+          params: { maxBytes }
+        });
+      }
+      chunks.push(value);
+    }
+  } finally {
+    try { reader.releaseLock(); } catch {}
+  }
+  const out = new Uint8Array(total);
+  let offset = 0;
+  for (const c of chunks) {
+    out.set(c, offset);
+    offset += c.byteLength;
+  }
+  return out;
+}
 
 function b64UrlToBytes(str) {
   const b64 = String(str).replace(/-/g, '+').replace(/_/g, '/');
@@ -42,7 +93,9 @@ function requireBucket(env) {
 }
 
 async function hmacKey(env) {
-  const secret = env?.MEDIA_SIGNING_SECRET || env?.AUTH_JWT_SECRET;
+  const secret = env?.STRICT_STORE_VERIFICATION === 'true'
+    ? env?.MEDIA_SIGNING_SECRET
+    : (env?.MEDIA_SIGNING_SECRET || env?.AUTH_JWT_SECRET);
   if (!secret || typeof secret !== 'string' || secret.length < 16) {
     throw createApiError('Media storage is temporarily unavailable; retry shortly.', 503, {
       code: 'MEDIA_STORAGE_UNAVAILABLE',
@@ -119,7 +172,13 @@ export async function handleSignedMediaRequest(request, env, token) {
 
   if (request.method === 'PUT' && claims.m === 'put') {
     const maxBytes = claims.maxBytes || PHOTO_MAX_BYTES;
-    const raw = new Uint8Array(await request.arrayBuffer());
+    const existingObj = await bucket.head(claims.k).catch(() => null);
+    if (existingObj) {
+      throw createApiError('This signed upload URL has already been used.', 409, {
+        code: 'PHOTO_ALREADY_UPLOADED'
+      });
+    }
+    const raw = await readStreamCapped(request.body || request, maxBytes, request.headers.get('Content-Length'));
     if (raw.byteLength === 0 || raw.byteLength > maxBytes) {
       throw createApiError('Uploaded image exceeds the maximum allowed byte size.', 413, {
         code: 'PHOTO_TOO_LARGE',
@@ -150,16 +209,31 @@ export async function signAvatarUrlIfNeeded(origin, avatarValue, userId, env) {
 export async function uploadProfileAvatar(request, env, db, userId, origin) {
   const bucket = requireBucket(env);
   const ct = request.headers.get('Content-Type') || '';
+  const contentLength = request.headers.get('Content-Length');
   let bytes = null;
   if (/^multipart\/form-data/i.test(ct)) {
+    if (contentLength != null && Number(contentLength) > AVATAR_MAX_BYTES + 65536) {
+      throw createApiError('Uploaded image exceeds the maximum allowed byte size.', 413, {
+        code: 'PHOTO_TOO_LARGE',
+        params: { maxBytes: AVATAR_MAX_BYTES }
+      });
+    }
     const form = await request.formData();
     const file = form.get('image') || form.get('file');
     if (!file || typeof file.arrayBuffer !== 'function') {
       throw createApiError('Image must be JPEG, PNG, or WebP format.', 415, { code: 'UNSUPPORTED_IMAGE_FORMAT' });
     }
-    bytes = new Uint8Array(await file.arrayBuffer());
+    if (typeof file.size === 'number' && file.size > AVATAR_MAX_BYTES) {
+      throw createApiError('Uploaded image exceeds the maximum allowed byte size.', 413, {
+        code: 'PHOTO_TOO_LARGE',
+        params: { maxBytes: AVATAR_MAX_BYTES }
+      });
+    }
+    bytes = typeof file.stream === 'function'
+      ? await readStreamCapped(file.stream(), AVATAR_MAX_BYTES)
+      : await readStreamCapped(file, AVATAR_MAX_BYTES);
   } else if (ALLOWED_MIME.has(ct.split(';')[0].trim().toLowerCase())) {
-    bytes = new Uint8Array(await request.arrayBuffer());
+    bytes = await readStreamCapped(request.body || request, AVATAR_MAX_BYTES, contentLength);
   } else {
     throw createApiError('Image must be JPEG, PNG, or WebP format.', 415, { code: 'UNSUPPORTED_IMAGE_FORMAT' });
   }
@@ -238,15 +312,20 @@ export async function confirmProgressPhoto(db, env, userId, origin, body = {}) {
   const photoId = String(body?.photoId || '').trim();
   const date = body?.date;
   const pose = String(body?.pose || '');
-  if (!photoId || !validDate(date) || !POSES.has(pose)) {
+  if (!PHOTO_ID_RE.test(photoId) || !validDate(date) || !POSES.has(pose)) {
     throw createApiError('photoId, valid YYYY-MM-DD date, and pose (front|side|back) are required.', 400, { code: 'VALIDATION_ERROR' });
   }
   const weightKgSnapshot = body?.weightKgSnapshot == null ? null : number(body.weightKgSnapshot, 35, 250, 'weightKgSnapshot');
-  let objectKey = body?.objectKey && String(body.objectKey).startsWith(`users/${userId}/photos/${photoId}.`) ? String(body.objectKey) : null;
+  let objectKey = null;
+  const requestedKey = typeof body?.objectKey === 'string' ? body.objectKey.trim() : '';
+  if (requestedKey && /^users\/[^/]+\/photos\/[A-Za-z0-9_-]{8,80}\.(webp|jpg|png)$/.test(requestedKey) && requestedKey.startsWith(`users/${userId}/photos/${photoId}.`)) {
+    const head = await bucket.head(requestedKey).catch(() => null);
+    if (head) objectKey = requestedKey;
+  }
   if (!objectKey) {
     for (const ext of ['webp', 'jpg', 'png']) {
       const candidate = `users/${userId}/photos/${photoId}.${ext}`;
-      const head = await bucket.head(candidate);
+      const head = await bucket.head(candidate).catch(() => null);
       if (head) { objectKey = candidate; break; }
     }
   }
@@ -321,15 +400,43 @@ export async function deleteProgressPhoto(db, env, userId, photoId) {
   return { deleted: true, id: photoId };
 }
 
-export async function collectUserMediaKeys(db, userId) {
-  const keys = [];
+export async function collectUserMediaKeys(db, userId, env = null) {
+  const keySet = new Set();
+  const identities = [userId];
   try {
-    const photoRows = await db.prepare('SELECT r2_object_key FROM coaching_progress_photos WHERE user_id=?').bind(userId).all();
-    for (const r of photoRows?.results || []) if (r.r2_object_key) keys.push(r.r2_object_key);
-    const userRow = await db.prepare('SELECT avatar_url FROM coaching_users WHERE user_id=?').bind(userId).first();
-    if (userRow?.avatar_url && userRow.avatar_url.startsWith(`avatars/${userId}/`)) keys.push(userRow.avatar_url);
+    const claims = await db.prepare("SELECT user_id FROM coaching_auth_sessions WHERE session_id='__claimed__' AND device_id=? AND revoked_at IS NOT NULL").bind(userId).all().catch(() => ({ results: [] }));
+    for (const r of claims?.results || []) if (r.user_id) identities.push(r.user_id);
+    for (const id of identities) {
+      const photoRows = await db.prepare('SELECT r2_object_key FROM coaching_progress_photos WHERE user_id=?').bind(id).all().catch(() => ({ results: [] }));
+      for (const r of photoRows?.results || []) if (r.r2_object_key) keySet.add(r.r2_object_key);
+      const userRow = await db.prepare('SELECT avatar_url FROM coaching_users WHERE user_id=?').bind(id).first().catch(() => null);
+      if (userRow?.avatar_url && userRow.avatar_url.startsWith(`avatars/${id}/`)) keySet.add(userRow.avatar_url);
+    }
   } catch {}
-  return keys;
+
+  const bucket = env?.CURAFIT_MEDIA_BUCKET;
+  if (bucket && typeof bucket.list === 'function') {
+    for (const id of identities) {
+      for (const prefix of [`users/${id}/`, `avatars/${id}/`]) {
+        let cursor = undefined;
+        let guard = 0;
+        while (guard < 20) {
+          guard++;
+          try {
+            const listing = await bucket.list(cursor ? { prefix, cursor } : { prefix });
+            for (const obj of listing?.objects || []) {
+              if (obj?.key) keySet.add(obj.key);
+            }
+            if (!listing?.truncated || !listing?.cursor) break;
+            cursor = listing.cursor;
+          } catch {
+            break;
+          }
+        }
+      }
+    }
+  }
+  return [...keySet];
 }
 
 export async function purgeMediaKeys(env, keys = []) {
@@ -343,6 +450,6 @@ export async function purgeMediaKeys(env, keys = []) {
 }
 
 export async function purgeUserMedia(db, env, userId) {
-  const keys = await collectUserMediaKeys(db, userId);
+  const keys = await collectUserMediaKeys(db, userId, env);
   return await purgeMediaKeys(env, keys);
 }

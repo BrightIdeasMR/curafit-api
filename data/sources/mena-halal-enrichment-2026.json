@@ -1,0 +1,4690 @@
+{
+  "schema_version": "2026.12.0-halal-mena",
+  "app_target": "CuraFit",
+  "halal_compliance": {
+    "certified_halal_only": true,
+    "pork_derivatives_excluded": true,
+    "alcohol_excluded": true,
+    "cheese_rennet_standard": "microbial_or_halal_bovine"
+  },
+  "clinical_standards": {
+    "phosphorus_bioavailability_kdigo_2024": {
+      "organic_plant_absorption_pct": "20-50",
+      "organic_animal_absorption_pct": "40-60",
+      "inorganic_additive_absorption_pct": "90-100"
+    },
+    "purine_groups_mg_per_100g": {
+      "1": "<50 (very_low)",
+      "2": "50-100 (low_moderate)",
+      "3": "100-200 (moderate_high)",
+      "4": ">200 (high)"
+    },
+    "fodmap_reference_basis": "Monash_per_100g_edible_portion"
+  },
+  "gap_1_portion_registry": [
+    {
+      "id": "P01",
+      "cat": "breads",
+      "en": "Egyptian Subsidized Baladi Bread (82% Wheat)",
+      "ar": "عيش بلدي مصري مدعم",
+      "region": "Egypt",
+      "s_g": 45,
+      "m_g": 90,
+      "l_g": 110,
+      "steps": [
+        0.25,
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "hand_cue": "1 MoSIT round loaf (open hand span, ~18 cm)",
+      "src": "MoSIT_Egypt_2020_NNI_2006"
+    },
+    {
+      "id": "P02",
+      "cat": "breads",
+      "en": "Egyptian Tourist White Flatbread (72% Flour)",
+      "ar": "عيش سياحي أبيض",
+      "region": "Egypt",
+      "s_g": 40,
+      "m_g": 60,
+      "l_g": 80,
+      "steps": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "hand_cue": "1 medium bakery white pita (palm + fingers)",
+      "src": "MoSIT_Egypt_2024_2026"
+    },
+    {
+      "id": "P03",
+      "cat": "breads",
+      "en": "Egyptian Shami White Pita Bread",
+      "ar": "عيش شامي أبيض",
+      "region": "Egypt",
+      "s_g": 35,
+      "m_g": 65,
+      "l_g": 95,
+      "steps": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "hand_cue": "1 soft thick white round loaf (~16 cm)",
+      "src": "Egypt_Bakery_Estimate"
+    },
+    {
+      "id": "P04",
+      "cat": "breads",
+      "en": "Egyptian Fino Baguette Roll",
+      "ar": "عيش فينو مصري",
+      "region": "Egypt",
+      "s_g": 40,
+      "m_g": 60,
+      "l_g": 85,
+      "steps": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "hand_cue": "1 standard deli/school roll (hand length)",
+      "src": "MoSIT_Egypt_2026"
+    },
+    {
+      "id": "P05",
+      "cat": "breads",
+      "en": "Egyptian Bran Diet Bread (Aish Sen)",
+      "ar": "عيش سن بالردة",
+      "region": "Egypt",
+      "s_g": 30,
+      "m_g": 50,
+      "l_g": 70,
+      "steps": [
+        0.5,
+        1,
+        2
+      ],
+      "hand_cue": "1 dry or soft dark bran round loaf",
+      "src": "Egypt_Retail_Estimate"
+    },
+    {
+      "id": "P06",
+      "cat": "breads",
+      "en": "Gulf / Levantine White Arabic Pita",
+      "ar": "خبز عربي أبيض (لبناني / خليجي)",
+      "region": "Gulf/Levant",
+      "s_g": 28,
+      "m_g": 60,
+      "l_g": 95,
+      "steps": [
+        0.25,
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "hand_cue": "1 standard double-layer pita (~20 cm)",
+      "src": "USDA_FDC_174915_Bawadi_2009"
+    },
+    {
+      "id": "P07",
+      "cat": "breads",
+      "en": "Gulf Whole-Wheat Brown Arabic Pita",
+      "ar": "خبز عربي أسمر (بر)",
+      "region": "Gulf/Levant",
+      "s_g": 30,
+      "m_g": 60,
+      "l_g": 90,
+      "steps": [
+        0.25,
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "hand_cue": "1 medium brown Arabic pocket loaf",
+      "src": "Qatar_FEL_2025"
+    },
+    {
+      "id": "P08",
+      "cat": "breads",
+      "en": "Levantine Saj / Markouk Thin Flatbread",
+      "ar": "خبز صاج / مرقوق شامي",
+      "region": "Levant/Gulf",
+      "s_g": 40,
+      "m_g": 75,
+      "l_g": 110,
+      "steps": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "hand_cue": "1 thin folded griddle sheet",
+      "src": "Levant_Bakery_Estimate"
+    },
+    {
+      "id": "P09",
+      "cat": "breads",
+      "en": "Saudi Tamees Tandoor Flatbread",
+      "ar": "خبز تميس سعودي",
+      "region": "Gulf (KSA)",
+      "s_g": 60,
+      "m_g": 88,
+      "l_g": 175,
+      "steps": [
+        0.5,
+        1,
+        2
+      ],
+      "hand_cue": "1 standard quarter-circle tandoor wedge",
+      "src": "GCC_Dietetic_Compilation"
+    },
+    {
+      "id": "P10",
+      "cat": "breads",
+      "en": "Gulf Regag Crisp Wafer Bread",
+      "ar": "خبز رقاق خليجي",
+      "region": "Gulf",
+      "s_g": 20,
+      "m_g": 40,
+      "l_g": 100,
+      "steps": [
+        0.5,
+        1,
+        2,
+        2.5
+      ],
+      "hand_cue": "2 paper-thin crisp sheets (100g = Qatar FEL / Thareed)",
+      "src": "Qatar_FEL_2025"
+    },
+    {
+      "id": "P11",
+      "cat": "breads",
+      "en": "Maghreb Khobz / Kesra Country Loaf",
+      "ar": "خبز الدار المغاربي / كسرة",
+      "region": "Maghreb",
+      "s_g": 60,
+      "m_g": 120,
+      "l_g": 240,
+      "steps": [
+        0.25,
+        0.5,
+        1,
+        2
+      ],
+      "hand_cue": "1/2 medium round or 1 individual mini round",
+      "src": "Maghreb_Recipe_Yield"
+    },
+    {
+      "id": "P12",
+      "cat": "breads",
+      "en": "Moroccan Msemen / Baghrir Flatbread",
+      "ar": "مسمن / بغرير مغربي",
+      "region": "Maghreb",
+      "s_g": 45,
+      "m_g": 80,
+      "l_g": 120,
+      "steps": [
+        0.5,
+        1,
+        2
+      ],
+      "hand_cue": "1 folded laminated square (palm-sized)",
+      "src": "Maghreb_Culinary_Estimate"
+    },
+    {
+      "id": "P13",
+      "cat": "legumes",
+      "en": "Egyptian Taameya Patty (Plain Fried)",
+      "ar": "قرص طعمية مصري سادة",
+      "region": "Egypt",
+      "s_g": 20,
+      "m_g": 25,
+      "l_g": 35,
+      "steps": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "hand_cue": "1 standard street-cart green fava patty (2 thumbs)",
+      "src": "Egypt_Food_Guides"
+    },
+    {
+      "id": "P14",
+      "cat": "legumes",
+      "en": "Egyptian Stuffed Taameya (Mahshia)",
+      "ar": "قرص طعمية محشية",
+      "region": "Egypt",
+      "s_g": 35,
+      "m_g": 45,
+      "l_g": 60,
+      "steps": [
+        1,
+        2,
+        3
+      ],
+      "hand_cue": "1 thick sesame-crusted stuffed disc (palm center)",
+      "src": "Egypt_Food_Guides"
+    },
+    {
+      "id": "P15",
+      "cat": "legumes",
+      "en": "Levantine / Gulf Chickpea Falafel Ball",
+      "ar": "حبة فلافل بحمص (شامي / خليجي)",
+      "region": "Levant/Gulf",
+      "s_g": 17,
+      "m_g": 20,
+      "l_g": 25,
+      "steps": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "hand_cue": "1 ping-pong-ball-sized chickpea patty",
+      "src": "Hoteit_2021_Bawadi_2009_USDA"
+    },
+    {
+      "id": "P16",
+      "cat": "legumes",
+      "en": "Cooked Ful Medames (Stewed Fava Beans)",
+      "ar": "فول مدمس مطبوخ",
+      "region": "All MENA",
+      "s_g": 60,
+      "m_g": 115,
+      "l_g": 230,
+      "steps": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "hand_cue": "1/2 cup (1 cupped fist; S=3 tbsp, L=full bowl)",
+      "src": "Bawadi_2009_Hoteit_2021"
+    },
+    {
+      "id": "P17",
+      "cat": "legumes",
+      "en": "Hummus bi Tahini Dip",
+      "ar": "حمص بالطحينة",
+      "region": "Levant/Gulf",
+      "s_g": 30,
+      "m_g": 100,
+      "l_g": 160,
+      "steps": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "hand_cue": "6 level tbsp / 1 small mezze saucer (S=2 tbsp)",
+      "src": "Hoteit_2021_USDA_FDC_321358"
+    },
+    {
+      "id": "P18",
+      "cat": "grains",
+      "en": "Cooked Egyptian Short-Grain White Rice",
+      "ar": "أرز مصري مطبوخ",
+      "region": "Egypt/Levant",
+      "tbsp_g": 15,
+      "tbsp5_g": 75,
+      "cup_g": 165,
+      "plate_g": 260,
+      "s_g": 75,
+      "m_g": 165,
+      "l_g": 260,
+      "steps": [
+        0.09,
+        0.45,
+        1,
+        1.5
+      ],
+      "hand_cue": "1 cup = 165g (1 tbsp=15g, 5 tbsp=75g, 1 plate=260g)",
+      "src": "Egypt_Food_DB"
+    },
+    {
+      "id": "P19",
+      "cat": "grains",
+      "en": "Cooked Basmati Long-Grain Rice",
+      "ar": "أرز بسمتي مطبوخ",
+      "region": "Gulf/MENA",
+      "tbsp_g": 13,
+      "tbsp5_g": 65,
+      "cup_g": 158,
+      "plate_g": 280,
+      "s_g": 65,
+      "m_g": 158,
+      "l_g": 280,
+      "steps": [
+        0.08,
+        0.41,
+        1,
+        1.75
+      ],
+      "hand_cue": "1 cup = 158g (1 tbsp=13g, 5 tbsp=65g, 1 plate=280g)",
+      "src": "USDA_FDC_SR_Gulf_Ref"
+    },
+    {
+      "id": "P20",
+      "cat": "grains",
+      "en": "Gulf Spiced Rice & Meat Plate (Kabsa/Mandi)",
+      "ar": "طبق كبسة / مندي / مجبوس",
+      "region": "Gulf",
+      "s_g": 250,
+      "m_g": 400,
+      "l_g": 600,
+      "steps": [
+        0.5,
+        0.75,
+        1,
+        1.5
+      ],
+      "hand_cue": "1 standard diner plate (2 cupped hands rice + meat)",
+      "src": "GCC_Dietetic_PMC12641437"
+    },
+    {
+      "id": "P21",
+      "cat": "grains",
+      "en": "Cooked Whole-Grain Brown Rice",
+      "ar": "أرز بني مطبوخ",
+      "region": "All MENA",
+      "tbsp_g": 15,
+      "tbsp5_g": 75,
+      "cup_g": 175,
+      "plate_g": 260,
+      "s_g": 75,
+      "m_g": 175,
+      "l_g": 260,
+      "steps": [
+        0.09,
+        0.43,
+        1,
+        1.5
+      ],
+      "hand_cue": "1 cup = 175g (1 tbsp=15g, 5 tbsp=75g, 1 plate=260g)",
+      "src": "USDA_FDC_Qatar_FEL_2025"
+    },
+    {
+      "id": "P22",
+      "cat": "grains",
+      "en": "Cooked Boiled Pasta / Macaroni",
+      "ar": "مكرونة مسلوقة",
+      "region": "All MENA",
+      "tbsp_g": 12,
+      "tbsp5_g": 60,
+      "cup_g": 140,
+      "plate_g": 240,
+      "s_g": 60,
+      "m_g": 140,
+      "l_g": 240,
+      "steps": [
+        0.09,
+        0.43,
+        1,
+        1.7
+      ],
+      "hand_cue": "1 cup = 140g (1 tbsp=12g, 5 tbsp=60g, 1 plate=240g)",
+      "src": "USDA_FDC_Qatar_FEL_2025"
+    },
+    {
+      "id": "P23",
+      "cat": "grains",
+      "en": "Cooked Coarse Bulgur Pilaf",
+      "ar": "برغل مطبوخ",
+      "region": "Levant/Gulf",
+      "tbsp_g": 14,
+      "tbsp5_g": 70,
+      "cup_g": 160,
+      "plate_g": 240,
+      "s_g": 70,
+      "m_g": 160,
+      "l_g": 240,
+      "steps": [
+        0.09,
+        0.44,
+        1,
+        1.5
+      ],
+      "hand_cue": "1 cup = 160g (1 tbsp=14g, 5 tbsp=70g, 1 plate=240g)",
+      "src": "Hoteit_2021_Qatar_FEL_2025"
+    },
+    {
+      "id": "P24",
+      "cat": "grains",
+      "en": "Cooked Steamed Semolina Couscous",
+      "ar": "كسكسي مطبوخ على البخار",
+      "region": "Maghreb",
+      "tbsp_g": 12,
+      "tbsp5_g": 60,
+      "cup_g": 157,
+      "plate_g": 250,
+      "s_g": 60,
+      "m_g": 157,
+      "l_g": 250,
+      "steps": [
+        0.08,
+        0.38,
+        1,
+        1.6
+      ],
+      "hand_cue": "1 cup = 157g (1 tbsp=12g, 5 tbsp=60g, 1 plate=250g)",
+      "src": "CIQUAL_USDA_FDC"
+    },
+    {
+      "id": "P25",
+      "cat": "grains",
+      "en": "Cooked Green Roasted Freekeh Pilaf",
+      "ar": "فريكة مطبوخة",
+      "region": "Levant/Egypt",
+      "tbsp_g": 14,
+      "tbsp5_g": 70,
+      "cup_g": 165,
+      "plate_g": 250,
+      "s_g": 70,
+      "m_g": 165,
+      "l_g": 250,
+      "steps": [
+        0.08,
+        0.42,
+        1,
+        1.5
+      ],
+      "hand_cue": "1 cup = 165g (1 tbsp=14g, 5 tbsp=70g, 1 plate=250g)",
+      "src": "Qatar_FEL_2025"
+    },
+    {
+      "id": "P26",
+      "cat": "grains",
+      "en": "Cooked Oatmeal Porridge",
+      "ar": "شوفان مطبوخ",
+      "region": "All MENA",
+      "tbsp_g": 15,
+      "s_g": 120,
+      "m_g": 240,
+      "l_g": 350,
+      "steps": [
+        0.5,
+        1,
+        1.5
+      ],
+      "hand_cue": "1 standard 240ml cup/bowl (1 fist)",
+      "src": "Qatar_FEL_2025_USDA"
+    },
+    {
+      "id": "P27",
+      "cat": "grains",
+      "en": "Cooked Whole Lentils / Lentil Soup",
+      "ar": "عدس مطبوخ / شوربة عدس",
+      "region": "All MENA",
+      "s_g": 100,
+      "m_g": 200,
+      "l_g": 280,
+      "steps": [
+        0.5,
+        1,
+        1.5
+      ],
+      "hand_cue": "1 standard soup cup (S=1/2 cup, L=deep bowl)",
+      "src": "Qatar_FEL_2025_Egypt_DB"
+    },
+    {
+      "id": "P28",
+      "cat": "grains",
+      "en": "Cooked Boiled Chickpeas (Drained)",
+      "ar": "حمص حب مسلوق",
+      "region": "All MENA",
+      "tbsp_g": 14,
+      "s_g": 82,
+      "m_g": 164,
+      "l_g": 240,
+      "steps": [
+        0.09,
+        0.5,
+        1,
+        1.5
+      ],
+      "hand_cue": "1 cup = 164g (S=1/2 cup / 82g)",
+      "src": "USDA_FDC_SR"
+    },
+    {
+      "id": "P29",
+      "cat": "dates",
+      "en": "Ajwa Al-Madinah Date (Pitted Flesh)",
+      "ar": "تمر عجوة المدينة (بدون نوى)",
+      "region": "Gulf (KSA)",
+      "unit_pitted_g": 7,
+      "unit_range_g": [
+        6,
+        8
+      ],
+      "s_g": 21,
+      "m_g": 35,
+      "l_g": 49,
+      "steps": [
+        0.2,
+        0.6,
+        1,
+        1.4,
+        2
+      ],
+      "hand_cue": "5 pitted Ajwa dates (1 date = 7.0g flesh; S=3, L=7)",
+      "src": "PMC11477978_KSA_Cultivar_Lab"
+    },
+    {
+      "id": "P30",
+      "cat": "dates",
+      "en": "Sukkari Al-Qassim Date (Pitted Flesh)",
+      "ar": "تمر سكري القصيم (بدون نوى)",
+      "region": "Gulf (KSA)",
+      "unit_pitted_g": 11,
+      "unit_range_g": [
+        9,
+        13
+      ],
+      "s_g": 11,
+      "m_g": 33,
+      "l_g": 55,
+      "steps": [
+        0.33,
+        1,
+        1.67,
+        2.33
+      ],
+      "hand_cue": "3 pitted Sukkari dates (1 date = 11.0g flesh; S=1, L=5)",
+      "src": "PMC11477978_KSA_Cultivar_Lab"
+    },
+    {
+      "id": "P31",
+      "cat": "dates",
+      "en": "Egyptian Siwi / Saidi Date (Pitted Flesh)",
+      "ar": "تمر سيوي / صعيدي مصري (بدون نوى)",
+      "region": "Egypt",
+      "unit_pitted_g": 9.5,
+      "unit_range_g": [
+        7,
+        11
+      ],
+      "s_g": 28,
+      "m_g": 48,
+      "l_g": 67,
+      "steps": [
+        0.2,
+        0.6,
+        1,
+        1.4
+      ],
+      "hand_cue": "5 pitted Siwi dates (1 date = 9.5g flesh; S=3, L=7)",
+      "src": "Egypt_Siwi_Cultivar_Lab"
+    },
+    {
+      "id": "P32",
+      "cat": "dates",
+      "en": "Medjool Date (Pitted Flesh)",
+      "ar": "تمر مجدول (بدون نوى)",
+      "region": "Levant/MENA",
+      "unit_pitted_g": 24,
+      "unit_range_g": [
+        18,
+        30
+      ],
+      "s_g": 18,
+      "m_g": 24,
+      "l_g": 30,
+      "steps": [
+        0.5,
+        1,
+        2,
+        3
+      ],
+      "hand_cue": "1 pitted Medjool (S=18g small, L=30g jumbo; 2x=48g)",
+      "src": "USDA_FDC_168191_Monash"
+    },
+    {
+      "id": "P33",
+      "cat": "dates",
+      "en": "Fresh Rutab / Zaghloul / Barhi Date (Pitted)",
+      "ar": "بلح رطب / زغلول / برحي (بدون نوى)",
+      "region": "Egypt/Gulf",
+      "unit_pitted_g": 12,
+      "s_g": 36,
+      "m_g": 60,
+      "l_g": 96,
+      "steps": [
+        0.2,
+        0.6,
+        1,
+        1.6
+      ],
+      "hand_cue": "5 fresh pitted dates (1 piece ≈ 12g flesh)",
+      "src": "Egypt_GCC_Horticulture"
+    },
+    {
+      "id": "P34",
+      "cat": "dairy",
+      "en": "Egyptian Areesh (Kareish) Cottage Cheese",
+      "ar": "جبنة قريش فلاحي مصرية",
+      "region": "Egypt",
+      "s_g": 50,
+      "m_g": 100,
+      "l_g": 150,
+      "steps": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "hand_cue": "1 standard mat-ridged block (deck-of-cards size)",
+      "src": "Egypt_Dairy_Retail"
+    },
+    {
+      "id": "P35",
+      "cat": "dairy",
+      "en": "White Feta Cheese (Tetra Pak / Deli)",
+      "ar": "جبنة فيتا بيضاء",
+      "region": "All MENA",
+      "s_g": 15,
+      "m_g": 30,
+      "l_g": 60,
+      "steps": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "hand_cue": "2 level tbsp / 1 matchbox cube (2 thumbs)",
+      "src": "Domty_Panda_Egypt_Ref"
+    },
+    {
+      "id": "P36",
+      "cat": "dairy",
+      "en": "Egyptian Istambouli / Baramili Aged White Cheese",
+      "ar": "جبنة اسطنبولي / براميلي",
+      "region": "Egypt",
+      "s_g": 15,
+      "m_g": 30,
+      "l_g": 60,
+      "steps": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "hand_cue": "1 matchbox cube of brined white cheese",
+      "src": "Egypt_Dairy_Retail"
+    },
+    {
+      "id": "P37",
+      "cat": "dairy",
+      "en": "Egyptian Roumi (Ras) Aged Hard Cheese",
+      "ar": "جبنة رومي (راس) مصرية",
+      "region": "Egypt",
+      "s_g": 20,
+      "m_g": 40,
+      "l_g": 60,
+      "steps": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "hand_cue": "2 thin deli slices (S=1 slice, L=3 slices)",
+      "src": "Egypt_Ras_Cheese_Ref"
+    },
+    {
+      "id": "P38",
+      "cat": "dairy",
+      "en": "Halloumi / Akkawi White Cheese",
+      "ar": "جبنة حلوم / عكاوي",
+      "region": "Levant/Gulf",
+      "s_g": 25,
+      "m_g": 50,
+      "l_g": 75,
+      "steps": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "hand_cue": "2 finger-thick slices (grilled or fresh)",
+      "src": "Bawadi_2009_Qatar_FEL_2025"
+    },
+    {
+      "id": "P39",
+      "cat": "dairy",
+      "en": "Strained Labneh (Plain or Balls)",
+      "ar": "لبنة مصفاة",
+      "region": "Levant/Gulf",
+      "s_g": 15,
+      "m_g": 45,
+      "l_g": 60,
+      "steps": [
+        0.33,
+        0.67,
+        1,
+        1.33,
+        2
+      ],
+      "hand_cue": "2 golf-ball-sized labneh balls / 3 level tbsp",
+      "src": "Bawadi_2009"
+    },
+    {
+      "id": "P40",
+      "cat": "dairy",
+      "en": "Processed Cheese Triangle Portion",
+      "ar": "جبنة مثلثات مطبوخة",
+      "region": "All MENA",
+      "s_g": 15,
+      "m_g": 30,
+      "l_g": 45,
+      "steps": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "hand_cue": "2 foil-wrapped triangles (15g per triangle)",
+      "src": "Puck_President_120g_8pcs"
+    },
+    {
+      "id": "P41",
+      "cat": "dairy",
+      "en": "Shredded Mozzarella / Cheddar Cheese",
+      "ar": "جبنة موزاريلا / شيدر مبشورة",
+      "region": "All MENA",
+      "s_g": 10,
+      "m_g": 30,
+      "l_g": 60,
+      "steps": [
+        0.33,
+        1,
+        1.5,
+        2
+      ],
+      "hand_cue": "1/4 cup / small handful (S=1 tbsp)",
+      "src": "Puck_President_Label"
+    },
+    {
+      "id": "P42",
+      "cat": "dairy",
+      "en": "Plain Fresh Yogurt Cup (Zabadi / Rob)",
+      "ar": "علبة زبادي بلدي / طازج",
+      "region": "All MENA",
+      "s_g": 105,
+      "m_g": 170,
+      "l_g": 250,
+      "steps": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "hand_cue": "1 standard GCC 170g tub (S=105g Egypt pot)",
+      "src": "Almarai_AlSafi_Juhayna"
+    },
+    {
+      "id": "P43",
+      "cat": "dairy",
+      "en": "Plain Greek Yogurt Cup",
+      "ar": "علبة زبادي يوناني",
+      "region": "Egypt/Gulf",
+      "s_g": 80,
+      "m_g": 160,
+      "l_g": 180,
+      "steps": [
+        0.5,
+        1,
+        1.125,
+        2
+      ],
+      "hand_cue": "1 standard KSA/UAE 160g pot (180g = Egypt pot)",
+      "src": "Nada_160g_Juhayna_180g"
+    },
+    {
+      "id": "P44",
+      "cat": "dairy",
+      "en": "Whole Chicken Egg (Shelled, Edible)",
+      "ar": "بيضة دجاج (مقشرة)",
+      "region": "All MENA",
+      "s_g": 44,
+      "m_g": 50,
+      "l_g": 100,
+      "steps": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "hand_cue": "1 large hen egg (L=2 eggs)",
+      "src": "USDA_FDC_Qatar_FEL_2025"
+    },
+    {
+      "id": "P45",
+      "cat": "meats",
+      "en": "Grilled Beef/Lamb Kofta Skewer",
+      "ar": "سيخ كفتة مشوية",
+      "region": "All MENA",
+      "s_g": 45,
+      "m_g": 85,
+      "l_g": 180,
+      "steps": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "hand_cue": "2 thumb-length kofta fingers / 1 restaurant skewer",
+      "src": "NNI_Egypt_DB"
+    },
+    {
+      "id": "P46",
+      "cat": "meats",
+      "en": "Shish Tawook Grilled Chicken Skewer",
+      "ar": "سيخ شيش طاووق مشوي",
+      "region": "Levant/Gulf/Egypt",
+      "s_g": 75,
+      "m_g": 100,
+      "l_g": 200,
+      "steps": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "hand_cue": "1 standard skewer (5-6 marinated cubes, palm size)",
+      "src": "Qatar_FEL_2025"
+    },
+    {
+      "id": "P47",
+      "cat": "meats",
+      "en": "Grilled Lamb/Beef Kebab Skewer (Tikka)",
+      "ar": "سيخ كباب / تكة لحم مشوي",
+      "region": "All MENA",
+      "s_g": 65,
+      "m_g": 100,
+      "l_g": 200,
+      "steps": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "hand_cue": "1 standard skewer of cubed meat (palm center)",
+      "src": "Bahrain_FCT_2025"
+    },
+    {
+      "id": "P48",
+      "cat": "meats",
+      "en": "Chicken Shawarma (Carved Meat Only)",
+      "ar": "شاورما دجاج (لحم صافي)",
+      "region": "All MENA",
+      "s_g": 80,
+      "m_g": 150,
+      "l_g": 250,
+      "steps": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "hand_cue": "1 cupped palmful of shaved roasted chicken",
+      "src": "Hoteit_2021_Spinneys_UAE"
+    },
+    {
+      "id": "P49",
+      "cat": "meats",
+      "en": "Chicken Shawarma Sandwich / Wrap",
+      "ar": "ساندوتش شاورما دجاج",
+      "region": "All MENA",
+      "s_g": 120,
+      "m_g": 185,
+      "l_g": 280,
+      "steps": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "hand_cue": "1 standard Arabic/Saj wrap (160-230g UAE range)",
+      "src": "Bawadi_2009_UAE_Ref"
+    },
+    {
+      "id": "P50",
+      "cat": "meats",
+      "en": "Beef / Lamb Shawarma (Carved Meat Only)",
+      "ar": "شاورما لحم (لحم صافي)",
+      "region": "All MENA",
+      "s_g": 75,
+      "m_g": 150,
+      "l_g": 250,
+      "steps": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "hand_cue": "1 cupped palmful of shaved beef/lamb",
+      "src": "Hoteit_2021"
+    },
+    {
+      "id": "P51",
+      "cat": "meats",
+      "en": "Beef / Lamb Shawarma Sandwich / Wrap",
+      "ar": "ساندوتش شاورما لحم",
+      "region": "All MENA",
+      "s_g": 120,
+      "m_g": 180,
+      "l_g": 270,
+      "steps": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "hand_cue": "1 standard Arabic/Fino wrap with tahini",
+      "src": "Bawadi_2009_Egypt_Ref"
+    },
+    {
+      "id": "P52",
+      "cat": "meats",
+      "en": "Grilled Skinless Chicken Breast (Cooked)",
+      "ar": "صدر دجاج مشوي صافي",
+      "region": "All MENA",
+      "s_g": 90,
+      "m_g": 145,
+      "l_g": 215,
+      "steps": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "hand_cue": "1 cooked single breast lobe (~200g raw; full palm)",
+      "src": "USDA_Cooking_Yields_2012"
+    },
+    {
+      "id": "P53",
+      "cat": "meats",
+      "en": "Grilled Chicken Leg Quarter (Boneless Edible)",
+      "ar": "ربع دجاجة مشوية (ورك مخلي)",
+      "region": "All MENA",
+      "s_g": 55,
+      "m_g": 130,
+      "l_g": 250,
+      "steps": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "hand_cue": "Edible meat from 1 thigh+drumstick (S=drumstick)",
+      "src": "CIQUAL_USDA_FDC"
+    },
+    {
+      "id": "P54",
+      "cat": "meats",
+      "en": "Grilled Lean Beef Steak / Cubes (Cooked)",
+      "ar": "قطعة ستيك / لحم بقري مشوي",
+      "region": "All MENA",
+      "s_g": 85,
+      "m_g": 140,
+      "l_g": 210,
+      "steps": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "hand_cue": "1 palm-sized cooked steak (~200g raw)",
+      "src": "Qatar_FEL_2025_USDA"
+    },
+    {
+      "id": "P55",
+      "cat": "meats",
+      "en": "Grilled / Baked White Fish Fillet (Cooked)",
+      "ar": "فيليه سمك مشوي (بلطي / هامور)",
+      "region": "All MENA",
+      "s_g": 100,
+      "m_g": 160,
+      "l_g": 240,
+      "steps": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "hand_cue": "1 checkbook-sized cooked fillet",
+      "src": "Qatar_FEL_2025"
+    },
+    {
+      "id": "P56",
+      "cat": "canned_supp",
+      "en": "Canned Tuna in Brine/Water (Drained)",
+      "ar": "علبة تونة بالماء والملح (مصفاة)",
+      "region": "All MENA",
+      "s_g": 60,
+      "m_g": 112,
+      "l_g": 130,
+      "steps": [
+        0.5,
+        1,
+        1.16,
+        2
+      ],
+      "hand_cue": "1 drained 160g tin (130g = drained 185g Egypt tin)",
+      "src": "Rio_Mare_Sunshine_Spec"
+    },
+    {
+      "id": "P57",
+      "cat": "canned_supp",
+      "en": "Canned Tuna in Olive/Veg Oil (Drained)",
+      "ar": "علبة تونة بالزيت (مصفاة)",
+      "region": "All MENA",
+      "s_g": 52,
+      "m_g": 104,
+      "l_g": 130,
+      "steps": [
+        0.5,
+        1,
+        1.25,
+        2
+      ],
+      "hand_cue": "1 drained 160g Rio Mare tin (S=80g mini, L=185g)",
+      "src": "Rio_Mare_Sunshine_Spec"
+    },
+    {
+      "id": "P58",
+      "cat": "canned_supp",
+      "en": "Canned Sardines in Oil (Drained)",
+      "ar": "علبة سردين بالزيت (مصفاة)",
+      "region": "Maghreb/MENA",
+      "s_g": 45,
+      "m_g": 90,
+      "l_g": 140,
+      "steps": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "hand_cue": "1 standard 125g tin drained (~3-4 pilchards)",
+      "src": "Canned_Seafood_Spec"
+    },
+    {
+      "id": "P59",
+      "cat": "canned_supp",
+      "en": "Whey Protein Powder Scoop",
+      "ar": "سكوب واي بروتين بودرة",
+      "region": "All MENA",
+      "s_g": 15,
+      "m_g": 30,
+      "l_g": 45,
+      "steps": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "hand_cue": "1 level 70cc plastic scoop",
+      "src": "Sports_Nutrition_Std"
+    },
+    {
+      "id": "P60",
+      "cat": "canned_supp",
+      "en": "Packaged Protein Bar",
+      "ar": "بار بروتين جاهز",
+      "region": "Egypt/Gulf",
+      "s_g": 45,
+      "m_g": 60,
+      "l_g": 70,
+      "steps": [
+        0.5,
+        1,
+        1.17
+      ],
+      "hand_cue": "1 standard retail bar (70g = Abu Auf Egypt bar)",
+      "src": "Abu_Auf_Label"
+    },
+    {
+      "id": "P61",
+      "cat": "pastries_mezze",
+      "en": "Samboosa / Sambousek Triangle",
+      "ar": "حبة سمبوسة / سمبوسك",
+      "region": "All MENA",
+      "s_g": 25,
+      "m_g": 40,
+      "l_g": 50,
+      "steps": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "hand_cue": "1 standard 3-finger pastry triangle",
+      "src": "Bawadi_2009_UAE_Ref"
+    },
+    {
+      "id": "P62",
+      "cat": "pastries_mezze",
+      "en": "Kibbeh Torpedo (Fried or Grilled)",
+      "ar": "قرص كبة (مقلية أو مشوية)",
+      "region": "Levant/Gulf",
+      "s_g": 30,
+      "m_g": 50,
+      "l_g": 75,
+      "steps": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "hand_cue": "1 lemon-sized stuffed bulgur torpedo",
+      "src": "Qatar_FEL_2025"
+    },
+    {
+      "id": "P63",
+      "cat": "pastries_mezze",
+      "en": "Manakish Flatbread Pie (Zaatar/Cheese)",
+      "ar": "منقوشة زعتر أو جبنة",
+      "region": "Levant/Gulf",
+      "s_g": 55,
+      "m_g": 115,
+      "l_g": 170,
+      "steps": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "hand_cue": "1 standard bakery round pie (open hand span)",
+      "src": "Bawadi_2009"
+    },
+    {
+      "id": "P64",
+      "cat": "pastries_mezze",
+      "en": "Mahshi Stuffed Grape Leaves (Warak Enab)",
+      "ar": "محشي ورق عنب",
+      "region": "Egypt/Levant",
+      "unit_g": 15,
+      "s_g": 60,
+      "m_g": 120,
+      "l_g": 180,
+      "steps": [
+        0.125,
+        0.5,
+        1,
+        1.5
+      ],
+      "hand_cue": "8 finger-sized rolls (1 roll≈15g; S=4, L=12)",
+      "src": "Hoteit_2021_Egypt_DB"
+    },
+    {
+      "id": "P65",
+      "cat": "pastries_mezze",
+      "en": "Mahshi Stuffed Zucchini / Eggplant",
+      "ar": "محشي كوسة أو باذنجان",
+      "region": "Egypt/Levant",
+      "unit_g": 50,
+      "s_g": 50,
+      "m_g": 100,
+      "l_g": 200,
+      "steps": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "hand_cue": "2 medium stuffed courgettes (1 piece=50g)",
+      "src": "Hoteit_2021"
+    },
+    {
+      "id": "P66",
+      "cat": "pastries_mezze",
+      "en": "Baba Ghanoush / Mutabbal Eggplant Dip",
+      "ar": "بابا غنوج / متبل باذنجان",
+      "region": "All MENA",
+      "s_g": 30,
+      "m_g": 90,
+      "l_g": 150,
+      "steps": [
+        0.33,
+        1,
+        1.67
+      ],
+      "hand_cue": "~1/2 cup mezze saucer (S=2 tbsp)",
+      "src": "Qatar_FEL_2025_Bawadi_2009"
+    },
+    {
+      "id": "P67",
+      "cat": "pastries_mezze",
+      "en": "Tabbouleh / Fattoush Salad",
+      "ar": "طبق تبولة / فتوش",
+      "region": "Levant/Gulf",
+      "s_g": 80,
+      "m_g": 150,
+      "l_g": 250,
+      "steps": [
+        0.5,
+        1,
+        1.67
+      ],
+      "hand_cue": "1 heaped cup / side salad bowl",
+      "src": "Hoteit_2021_Bawadi_2009"
+    },
+    {
+      "id": "P68",
+      "cat": "pastries_mezze",
+      "en": "Sesame Tahini Paste / Tahini Dip",
+      "ar": "طحينة خام / سلطة طحينة",
+      "region": "All MENA",
+      "s_g": 5,
+      "m_g": 15,
+      "l_g": 45,
+      "steps": [
+        0.33,
+        1,
+        2,
+        3
+      ],
+      "hand_cue": "1 level eating tbsp (thumb tip = 1 tsp / 5g)",
+      "src": "Monash_FODMAP_USDA"
+    },
+    {
+      "id": "P69",
+      "cat": "pastries_mezze",
+      "en": "Olive Oil / Baladi Ghee (Samna)",
+      "ar": "زيت زيتون / سمن بلدي",
+      "region": "All MENA",
+      "s_g": 5,
+      "m_g": 14,
+      "l_g": 28,
+      "steps": [
+        0.36,
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "hand_cue": "1 standard tablespoon (S=1 tsp / 5g)",
+      "src": "USDA_FDC_171413"
+    },
+    {
+      "id": "P70",
+      "cat": "pastries_mezze",
+      "en": "Mixed Raw or Roasted Nuts",
+      "ar": "حفنة مكسرات مشكلة",
+      "region": "All MENA",
+      "s_g": 10,
+      "m_g": 28,
+      "l_g": 45,
+      "steps": [
+        0.36,
+        0.5,
+        1,
+        1.5
+      ],
+      "hand_cue": "1 closed handful (~1 oz; S=1 tbsp / 10g)",
+      "src": "Qatar_FEL_2025_USDA"
+    },
+    {
+      "id": "P71",
+      "cat": "drinks",
+      "en": "Saudi / Gulf Arabic Cardamom Coffee",
+      "ar": "قهوة سعودية / عربية بالهيل",
+      "region": "Gulf",
+      "s_g": 30,
+      "m_g": 90,
+      "l_g": 150,
+      "steps": [
+        0.33,
+        0.67,
+        1,
+        1.67
+      ],
+      "hand_cue": "3 handleless finjans (1 finjan = 30g)",
+      "src": "GCC_Dietetic_USDA"
+    },
+    {
+      "id": "P72",
+      "cat": "drinks",
+      "en": "Turkish / Egyptian Coffee (Ahwa Turki)",
+      "ar": "قهوة تركي (سادة / مظبوط)",
+      "region": "Egypt/Levant",
+      "s_g": 60,
+      "m_g": 90,
+      "l_g": 120,
+      "steps": [
+        0.67,
+        1,
+        1.33
+      ],
+      "hand_cue": "1 medium kanaka cup (S=single 60ml)",
+      "src": "MENA_Cafe_Estimate"
+    },
+    {
+      "id": "P73",
+      "cat": "drinks",
+      "en": "Gulf Karak Chai (Spiced Milk Tea)",
+      "ar": "شاي كرك خليجي",
+      "region": "Gulf",
+      "s_g": 102,
+      "m_g": 185,
+      "l_g": 258,
+      "steps": [
+        0.55,
+        1,
+        1.4
+      ],
+      "hand_cue": "1 standard 180-200ml cafe cup (S=102g small glass)",
+      "src": "UAE_GCC_Beverage_Ref"
+    },
+    {
+      "id": "P74",
+      "cat": "drinks",
+      "en": "Moroccan Mint Tea / Egyptian Koshary Tea",
+      "ar": "أتاي مغربي بالنعناع / شاي كشري",
+      "region": "Maghreb/Egypt",
+      "s_g": 120,
+      "m_g": 200,
+      "l_g": 280,
+      "steps": [
+        0.6,
+        1,
+        1.4
+      ],
+      "hand_cue": "1 standard glass kobbaya (S=Moroccan tea glass)",
+      "src": "MENA_Cafe_Estimate"
+    },
+    {
+      "id": "P75",
+      "cat": "drinks",
+      "en": "Fresh Laban / Laban Rayeb / Ayran",
+      "ar": "لبن طازج / لبن رايب / عيران",
+      "region": "All MENA",
+      "s_g": 182,
+      "m_g": 245,
+      "l_g": 345,
+      "steps": [
+        0.75,
+        1,
+        1.4
+      ],
+      "hand_cue": "1 standard 240ml glass (L=340ml bottle)",
+      "src": "Almarai_Juhayna_USDA"
+    },
+    {
+      "id": "P76",
+      "cat": "drinks",
+      "en": "Chilled Sweetened Karkadeh (Hibiscus)",
+      "ar": "مشروب كركديه بارد",
+      "region": "Egypt/Sudan",
+      "s_g": 155,
+      "m_g": 248,
+      "l_g": 340,
+      "steps": [
+        0.6,
+        1,
+        1.35
+      ],
+      "hand_cue": "1 standard 240ml Ramadan glass",
+      "src": "MENA_Ramadan_Estimate"
+    },
+    {
+      "id": "P77",
+      "cat": "drinks",
+      "en": "Qamar Al-Din Apricot Nectar",
+      "ar": "مشروب قمر الدين رمضاني",
+      "region": "All MENA",
+      "s_g": 160,
+      "m_g": 255,
+      "l_g": 350,
+      "steps": [
+        0.6,
+        1,
+        1.35
+      ],
+      "hand_cue": "1 standard 240ml Ramadan glass",
+      "src": "MENA_Ramadan_Estimate"
+    },
+    {
+      "id": "P78",
+      "cat": "drinks",
+      "en": "Egyptian Sobia Coconut-Milk Drink",
+      "ar": "مشروب سوبيا مصري",
+      "region": "Egypt/KSA",
+      "s_g": 158,
+      "m_g": 252,
+      "l_g": 368,
+      "steps": [
+        0.6,
+        1,
+        1.45
+      ],
+      "hand_cue": "1 standard 240ml chilled glass",
+      "src": "MENA_Ramadan_Estimate"
+    },
+    {
+      "id": "P79",
+      "cat": "drinks",
+      "en": "Tamr Hindi / Jallab Sweet Drink",
+      "ar": "مشروب تمر هندي / جلاب",
+      "region": "Levant/Egypt",
+      "s_g": 156,
+      "m_g": 250,
+      "l_g": 345,
+      "steps": [
+        0.6,
+        1,
+        1.38
+      ],
+      "hand_cue": "1 standard 240ml chilled glass",
+      "src": "MENA_Ramadan_Estimate"
+    },
+    {
+      "id": "P80",
+      "cat": "drinks",
+      "en": "Hot Sahlab Milk Pudding Drink",
+      "ar": "مشروب سحلب ساخن بالمكسرات",
+      "region": "Egypt/Levant",
+      "s_g": 125,
+      "m_g": 220,
+      "l_g": 300,
+      "steps": [
+        0.57,
+        1,
+        1.36
+      ],
+      "hand_cue": "1 standard winter mug (S=1/2 cup / 125g)",
+      "src": "Bawadi_2009"
+    }
+  ],
+  "gap_2_micronutrient_backfill": [
+    {
+      "id": "G2A_01",
+      "set": "2a",
+      "en": "Egyptian Baladi Bread (82% Wheat)",
+      "ar": "عيش بلدي مصري (استخراج 82%)",
+      "region": "Egypt",
+      "kcal": 254,
+      "prot": 8.8,
+      "carb": 52.5,
+      "fat": 1,
+      "fib": 3.8,
+      "sfa": 0.2,
+      "sug": 1.8,
+      "na_mg": 338,
+      "k_mg": 236,
+      "p_mg": {
+        "tot": 134,
+        "plant": 134,
+        "animal": 0,
+        "inorg_add": 0
+      },
+      "fe_mg": {
+        "tot": 2.89,
+        "heme": 0,
+        "non_heme": 2.89
+      },
+      "purine_grp": 1,
+      "fodmap": "High",
+      "tier": "AOAC_Wet_Lab_Plus_USDA_Submacro",
+      "src": "NNI_Egypt_2006_Item12"
+    },
+    {
+      "id": "G2A_02",
+      "set": "2a",
+      "en": "Chicken Shawarma (Carved Meat Only)",
+      "ar": "شاورما دجاج (لحم صافي بدون خبز)",
+      "region": "Levant/Gulf/Egypt",
+      "kcal": 197,
+      "prot": 29.7,
+      "carb": 1.1,
+      "fat": 8.2,
+      "fib": 0.2,
+      "sfa": 3.2,
+      "sug": 1.1,
+      "na_mg": 445,
+      "k_mg": 310,
+      "p_mg": {
+        "tot": 215,
+        "plant": 5,
+        "animal": 210,
+        "inorg_add": 0
+      },
+      "fe_mg": {
+        "tot": 1.5,
+        "heme": 0.6,
+        "non_heme": 0.9
+      },
+      "purine_grp": 3,
+      "fodmap": "Moderate",
+      "tier": "AOAC_Wet_Lab_Plus_USDA_KP",
+      "src": "Hoteit_2020_2021_Bahrain_FCT_2025"
+    },
+    {
+      "id": "G2A_03",
+      "set": "2a",
+      "en": "Chicken Shawarma Sandwich (Wrap)",
+      "ar": "ساندوتش شاورما دجاج (مع الثومية والمخلل)",
+      "region": "Levant/Gulf/Egypt",
+      "kcal": 248,
+      "prot": 17.8,
+      "carb": 22.4,
+      "fat": 9.8,
+      "fib": 1.5,
+      "sfa": 2.4,
+      "sug": 1.9,
+      "na_mg": 540,
+      "k_mg": 225,
+      "p_mg": {
+        "tot": 162,
+        "plant": 52,
+        "animal": 110,
+        "inorg_add": 0
+      },
+      "fe_mg": {
+        "tot": 1.65,
+        "heme": 0.35,
+        "non_heme": 1.3
+      },
+      "purine_grp": 3,
+      "fodmap": "High",
+      "tier": "FAO_Recipe_Calc",
+      "src": "Bawadi_2009_Hoteit_2021"
+    },
+    {
+      "id": "G2A_04",
+      "set": "2a",
+      "en": "Beef Shawarma (Carved Meat Only)",
+      "ar": "شاورما لحم (لحم صافي بدون خبز)",
+      "region": "Levant/Gulf/Egypt",
+      "kcal": 179,
+      "prot": 17.5,
+      "carb": 2.6,
+      "fat": 11,
+      "fib": 0.3,
+      "sfa": 4.9,
+      "sug": 1,
+      "na_mg": 412,
+      "k_mg": 305,
+      "p_mg": {
+        "tot": 195,
+        "plant": 7,
+        "animal": 188,
+        "inorg_add": 0
+      },
+      "fe_mg": {
+        "tot": 1.4,
+        "heme": 0.84,
+        "non_heme": 0.56
+      },
+      "purine_grp": 3,
+      "fodmap": "Moderate",
+      "tier": "AOAC_Wet_Lab_Plus_USDA_KP",
+      "src": "Hoteit_2020_2021_Bahrain_FCT_2025"
+    },
+    {
+      "id": "G2A_05",
+      "set": "2a",
+      "en": "Beef Shawarma Sandwich (Wrap)",
+      "ar": "ساندوتش شاورما لحم (مع الطحينة والبصل)",
+      "region": "Levant/Gulf/Egypt",
+      "kcal": 258,
+      "prot": 15.6,
+      "carb": 23.8,
+      "fat": 11.2,
+      "fib": 1.8,
+      "sfa": 4.1,
+      "sug": 2.1,
+      "na_mg": 525,
+      "k_mg": 240,
+      "p_mg": {
+        "tot": 168,
+        "plant": 68,
+        "animal": 100,
+        "inorg_add": 0
+      },
+      "fe_mg": {
+        "tot": 2.35,
+        "heme": 0.85,
+        "non_heme": 1.5
+      },
+      "purine_grp": 3,
+      "fodmap": "High",
+      "tier": "FAO_Recipe_Calc",
+      "src": "Bawadi_2009_NNI_Baladi"
+    },
+    {
+      "id": "G2A_06",
+      "set": "2a",
+      "en": "Egyptian Taameya (Deep-Fried Fava Bean)",
+      "ar": "طعمية مصرية مقلية (بالفول المدشوش)",
+      "region": "Egypt",
+      "kcal": 318,
+      "prot": 12.6,
+      "carb": 30.8,
+      "fat": 16.2,
+      "fib": 6.8,
+      "sfa": 2.3,
+      "sug": 2.6,
+      "na_mg": 540,
+      "k_mg": 395,
+      "p_mg": {
+        "tot": 185,
+        "plant": 180,
+        "animal": 0,
+        "inorg_add": 5
+      },
+      "fe_mg": {
+        "tot": 3.1,
+        "heme": 0,
+        "non_heme": 3.1
+      },
+      "purine_grp": 3,
+      "fodmap": "High",
+      "tier": "FAO_Recipe_Calc_Plus_Lab_Analogue",
+      "src": "USDA_Fava_Hoteit_Bahrain_Falafel"
+    },
+    {
+      "id": "G2A_07",
+      "set": "2a",
+      "en": "Egyptian Taameya (Air-Fried, Light Oil)",
+      "ar": "طعمية مصرية في القلاية الهوائية",
+      "region": "Egypt",
+      "kcal": 216,
+      "prot": 14.4,
+      "carb": 34.8,
+      "fat": 3.4,
+      "fib": 7.7,
+      "sfa": 0.5,
+      "sug": 2.9,
+      "na_mg": 590,
+      "k_mg": 445,
+      "p_mg": {
+        "tot": 210,
+        "plant": 205,
+        "animal": 0,
+        "inorg_add": 5
+      },
+      "fe_mg": {
+        "tot": 3.5,
+        "heme": 0,
+        "non_heme": 3.5
+      },
+      "purine_grp": 3,
+      "fodmap": "High",
+      "tier": "FAO_Retention_Model",
+      "src": "Bognar_2002_Oil_Reduction_Model"
+    },
+    {
+      "id": "G2A_08",
+      "set": "2a",
+      "en": "Tabbouleh Salad",
+      "ar": "تبولة شامية",
+      "region": "Levant/Gulf",
+      "kcal": 53,
+      "prot": 1.9,
+      "carb": 6.1,
+      "fat": 2.3,
+      "fib": 2.2,
+      "sfa": 0.4,
+      "sug": 1,
+      "na_mg": 464,
+      "k_mg": 265,
+      "p_mg": {
+        "tot": 42,
+        "plant": 42,
+        "animal": 0,
+        "inorg_add": 0
+      },
+      "fe_mg": {
+        "tot": 1.4,
+        "heme": 0,
+        "non_heme": 1.4
+      },
+      "purine_grp": 1,
+      "fodmap": "Low",
+      "tier": "AOAC_Wet_Lab_Plus_USDA_KP",
+      "src": "Hoteit_2020_2021_2024"
+    },
+    {
+      "id": "G2A_09",
+      "set": "2a",
+      "en": "Fattoush Salad",
+      "ar": "فتوش شامي",
+      "region": "Levant/Gulf",
+      "kcal": 52,
+      "prot": 1.5,
+      "carb": 7.2,
+      "fat": 1.9,
+      "fib": 1.8,
+      "sfa": 0.4,
+      "sug": 2.3,
+      "na_mg": 292,
+      "k_mg": 195,
+      "p_mg": {
+        "tot": 36,
+        "plant": 36,
+        "animal": 0,
+        "inorg_add": 0
+      },
+      "fe_mg": {
+        "tot": 1,
+        "heme": 0,
+        "non_heme": 1
+      },
+      "purine_grp": 1,
+      "fodmap": "Moderate",
+      "tier": "AOAC_Wet_Lab_Plus_USDA_KP",
+      "src": "Hoteit_2020_2021_2024"
+    },
+    {
+      "id": "G2A_10",
+      "set": "2a",
+      "en": "Baba Ghanoush (Levantine Veg & Olive Oil)",
+      "ar": "بابا غنوج شامي (بالخضار وزيت الزيتون)",
+      "region": "Levant",
+      "kcal": 39,
+      "prot": 1.1,
+      "carb": 4.5,
+      "fat": 1.8,
+      "fib": 2.1,
+      "sfa": 0.3,
+      "sug": 2.2,
+      "na_mg": 346,
+      "k_mg": 215,
+      "p_mg": {
+        "tot": 28,
+        "plant": 28,
+        "animal": 0,
+        "inorg_add": 0
+      },
+      "fe_mg": {
+        "tot": 0.7,
+        "heme": 0,
+        "non_heme": 0.7
+      },
+      "purine_grp": 1,
+      "fodmap": "Low",
+      "tier": "AOAC_Wet_Lab_Plus_USDA_KP",
+      "src": "Hoteit_2020_2021"
+    },
+    {
+      "id": "G2B_01",
+      "set": "2b",
+      "en": "Maqluba (Chicken, Rice & Fried Eggplant)",
+      "ar": "مقلوبة دجاج بالباذنجان",
+      "region": "Levant",
+      "kcal": 168,
+      "prot": 8.4,
+      "carb": 19.8,
+      "fat": 6.2,
+      "fib": 1.8,
+      "sfa": 1.4,
+      "sug": 1.5,
+      "na_mg": 380,
+      "k_mg": 210,
+      "p_mg": {
+        "tot": 108,
+        "plant": 46,
+        "animal": 62,
+        "inorg_add": 0
+      },
+      "fe_mg": {
+        "tot": 1.15,
+        "heme": 0.25,
+        "non_heme": 0.9
+      },
+      "purine_grp": 2,
+      "fodmap": "Moderate",
+      "tier": "FAO_Recipe_Calc",
+      "src": "Hoteit_Analogue_EuroFIR"
+    },
+    {
+      "id": "G2B_02",
+      "set": "2b",
+      "en": "Musakhan (Sumac Chicken on Taboon Bread)",
+      "ar": "مسخن فلسطيني بالدجاج والسماق",
+      "region": "Levant",
+      "kcal": 242,
+      "prot": 13.2,
+      "carb": 20.5,
+      "fat": 11.8,
+      "fib": 2.1,
+      "sfa": 2.2,
+      "sug": 2.4,
+      "na_mg": 430,
+      "k_mg": 220,
+      "p_mg": {
+        "tot": 145,
+        "plant": 55,
+        "animal": 90,
+        "inorg_add": 0
+      },
+      "fe_mg": {
+        "tot": 1.6,
+        "heme": 0.4,
+        "non_heme": 1.2
+      },
+      "purine_grp": 3,
+      "fodmap": "High",
+      "tier": "FAO_Recipe_Calc",
+      "src": "Palestine_Jordan_EuroFIR"
+    },
+    {
+      "id": "G2B_03",
+      "set": "2b",
+      "en": "Mulukhiyah (Cooked Jew's Mallow Stew)",
+      "ar": "ملوخية مطبوخة بالتقلية",
+      "region": "Egypt/Levant",
+      "kcal": 91,
+      "prot": 3.5,
+      "carb": 9.8,
+      "fat": 6,
+      "fib": 4.2,
+      "sfa": 1.9,
+      "sug": 0.7,
+      "na_mg": 300,
+      "k_mg": 250,
+      "p_mg": {
+        "tot": 74,
+        "plant": 68,
+        "animal": 6,
+        "inorg_add": 0
+      },
+      "fe_mg": {
+        "tot": 1.4,
+        "heme": 0.05,
+        "non_heme": 1.35
+      },
+      "purine_grp": 1,
+      "fodmap": "High",
+      "tier": "AOAC_Wet_Lab",
+      "src": "NNI_Egypt_2006_Item40_Hoteit_2020"
+    },
+    {
+      "id": "G2B_04",
+      "set": "2b",
+      "en": "Shish Tawook (Grilled Chicken Skewers)",
+      "ar": "شيش طاووق مشوي",
+      "region": "Levant/Gulf/Egypt",
+      "kcal": 156,
+      "prot": 24.8,
+      "carb": 2.4,
+      "fat": 5.2,
+      "fib": 0.2,
+      "sfa": 1.3,
+      "sug": 1.1,
+      "na_mg": 420,
+      "k_mg": 290,
+      "p_mg": {
+        "tot": 218,
+        "plant": 8,
+        "animal": 210,
+        "inorg_add": 0
+      },
+      "fe_mg": {
+        "tot": 1.1,
+        "heme": 0.44,
+        "non_heme": 0.66
+      },
+      "purine_grp": 3,
+      "fodmap": "Moderate",
+      "tier": "FAO_Recipe_Calc",
+      "src": "Qatar_FEL_2025_USDA"
+    },
+    {
+      "id": "G2B_05",
+      "set": "2b",
+      "en": "Dawood Basha (Beef Meatballs in Tomato Sauce)",
+      "ar": "داوود باشا بصلصة الطماطم",
+      "region": "Levant/Egypt",
+      "kcal": 158,
+      "prot": 10.6,
+      "carb": 8.4,
+      "fat": 9.2,
+      "fib": 1.4,
+      "sfa": 3.6,
+      "sug": 3.8,
+      "na_mg": 410,
+      "k_mg": 285,
+      "p_mg": {
+        "tot": 122,
+        "plant": 27,
+        "animal": 95,
+        "inorg_add": 0
+      },
+      "fe_mg": {
+        "tot": 1.85,
+        "heme": 0.85,
+        "non_heme": 1
+      },
+      "purine_grp": 3,
+      "fodmap": "High",
+      "tier": "FAO_Recipe_Calc",
+      "src": "Hoteit_Kafta_Analogue_USDA"
+    },
+    {
+      "id": "G2B_06",
+      "set": "2b",
+      "en": "Kibbeh Baked in Tray (Bil Sanieh)",
+      "ar": "كبة بالصينية مشوية",
+      "region": "Levant",
+      "kcal": 266,
+      "prot": 11.3,
+      "carb": 19.7,
+      "fat": 15.8,
+      "fib": 2.6,
+      "sfa": 3.7,
+      "sug": 2.3,
+      "na_mg": 478,
+      "k_mg": 235,
+      "p_mg": {
+        "tot": 148,
+        "plant": 68,
+        "animal": 80,
+        "inorg_add": 0
+      },
+      "fe_mg": {
+        "tot": 1.8,
+        "heme": 0.65,
+        "non_heme": 1.15
+      },
+      "purine_grp": 3,
+      "fodmap": "High",
+      "tier": "AOAC_Wet_Lab_Plus_USDA_KP",
+      "src": "Hoteit_2020_2021"
+    },
+    {
+      "id": "G2B_07",
+      "set": "2b",
+      "en": "Kibbeh Fried (Makliyeh Torpedoes)",
+      "ar": "كبة مقلية محشية باللحم والصنوبر",
+      "region": "Levant/Gulf",
+      "kcal": 286,
+      "prot": 11.8,
+      "carb": 22.4,
+      "fat": 16.8,
+      "fib": 2.8,
+      "sfa": 4.2,
+      "sug": 1.8,
+      "na_mg": 495,
+      "k_mg": 240,
+      "p_mg": {
+        "tot": 154,
+        "plant": 72,
+        "animal": 82,
+        "inorg_add": 0
+      },
+      "fe_mg": {
+        "tot": 1.95,
+        "heme": 0.7,
+        "non_heme": 1.25
+      },
+      "purine_grp": 3,
+      "fodmap": "High",
+      "tier": "FAO_Recipe_Calc",
+      "src": "Qatar_FEL_2025_Bognar_2002"
+    },
+    {
+      "id": "G2B_08",
+      "set": "2b",
+      "en": "Manakish Zaatar",
+      "ar": "مناقيش زعتر بالزيت",
+      "region": "Levant/Gulf",
+      "kcal": 286,
+      "prot": 8.8,
+      "carb": 35.5,
+      "fat": 12,
+      "fib": 3.2,
+      "sfa": 1.9,
+      "sug": 1.6,
+      "na_mg": 545,
+      "k_mg": 165,
+      "p_mg": {
+        "tot": 128,
+        "plant": 128,
+        "animal": 0,
+        "inorg_add": 0
+      },
+      "fe_mg": {
+        "tot": 2.75,
+        "heme": 0,
+        "non_heme": 2.75
+      },
+      "purine_grp": 1,
+      "fodmap": "High",
+      "tier": "FAO_Recipe_Calc",
+      "src": "Bawadi_2009_USDA"
+    },
+    {
+      "id": "G2B_09",
+      "set": "2b",
+      "en": "Manakish Cheese (Akkawi)",
+      "ar": "مناقيش جبنة عكاوي",
+      "region": "Levant/Gulf",
+      "kcal": 289,
+      "prot": 13.8,
+      "carb": 32.8,
+      "fat": 11.4,
+      "fib": 1.6,
+      "sfa": 6.8,
+      "sug": 1.8,
+      "na_mg": 640,
+      "k_mg": 135,
+      "p_mg": {
+        "tot": 215,
+        "plant": 65,
+        "animal": 150,
+        "inorg_add": 0
+      },
+      "fe_mg": {
+        "tot": 1.65,
+        "heme": 0,
+        "non_heme": 1.65
+      },
+      "purine_grp": 1,
+      "fodmap": "High",
+      "tier": "FAO_Recipe_Calc",
+      "src": "Bawadi_2009_USDA"
+    },
+    {
+      "id": "G2B_10",
+      "set": "2b",
+      "en": "Mutabbal (Eggplant & Tahini Blend)",
+      "ar": "متبل باذنجان بالطحينة",
+      "region": "Levant/Gulf/Egypt",
+      "kcal": 142,
+      "prot": 3.5,
+      "carb": 6.9,
+      "fat": 10.9,
+      "fib": 2.9,
+      "sfa": 1.8,
+      "sug": 2.6,
+      "na_mg": 365,
+      "k_mg": 245,
+      "p_mg": {
+        "tot": 92,
+        "plant": 82,
+        "animal": 10,
+        "inorg_add": 0
+      },
+      "fe_mg": {
+        "tot": 1.35,
+        "heme": 0,
+        "non_heme": 1.35
+      },
+      "purine_grp": 1,
+      "fodmap": "Low",
+      "tier": "Exchange_List_Plus_FAO_Min",
+      "src": "Qatar_FEL_PMC12787736_2025"
+    },
+    {
+      "id": "G2B_11",
+      "set": "2b",
+      "en": "Jareesh (Crushed Wheat, Chicken & Laban)",
+      "ar": "جريش سعودي بالدجاج واللبن",
+      "region": "Gulf (KSA)",
+      "kcal": 120,
+      "prot": 5.1,
+      "carb": 15.7,
+      "fat": 3.9,
+      "fib": 2.4,
+      "sfa": 1.8,
+      "sug": 1.6,
+      "na_mg": 285,
+      "k_mg": 165,
+      "p_mg": {
+        "tot": 96,
+        "plant": 56,
+        "animal": 40,
+        "inorg_add": 0
+      },
+      "fe_mg": {
+        "tot": 0.95,
+        "heme": 0.15,
+        "non_heme": 0.8
+      },
+      "purine_grp": 2,
+      "fodmap": "High",
+      "tier": "ESHA_Recipe_Model_Plus_FAO_Min",
+      "src": "Basaqr_PMC12641437_Summary"
+    },
+    {
+      "id": "G2B_12",
+      "set": "2b",
+      "en": "Marqooq / Margoug (Whole-Wheat Stew)",
+      "ar": "مرقوق سعودي باللحم والخضار",
+      "region": "Gulf (KSA)",
+      "kcal": 89,
+      "prot": 4.1,
+      "carb": 11,
+      "fat": 3.6,
+      "fib": 1.9,
+      "sfa": 1.1,
+      "sug": 2.1,
+      "na_mg": 260,
+      "k_mg": 215,
+      "p_mg": {
+        "tot": 68,
+        "plant": 38,
+        "animal": 30,
+        "inorg_add": 0
+      },
+      "fe_mg": {
+        "tot": 1.05,
+        "heme": 0.3,
+        "non_heme": 0.75
+      },
+      "purine_grp": 2,
+      "fodmap": "High",
+      "tier": "ESHA_Recipe_Model_Plus_FAO_Min",
+      "src": "Basaqr_PMC12641437_2025"
+    },
+    {
+      "id": "G2B_13",
+      "set": "2b",
+      "en": "Saleeg (Hejazi Milk-Broth Chicken Rice)",
+      "ar": "سليق حجازي بالدجاج والحليب",
+      "region": "Gulf (KSA)",
+      "kcal": 112,
+      "prot": 6.5,
+      "carb": 11.1,
+      "fat": 4.3,
+      "fib": 0.4,
+      "sfa": 1.7,
+      "sug": 1.5,
+      "na_mg": 275,
+      "k_mg": 135,
+      "p_mg": {
+        "tot": 88,
+        "plant": 24,
+        "animal": 64,
+        "inorg_add": 0
+      },
+      "fe_mg": {
+        "tot": 0.55,
+        "heme": 0.18,
+        "non_heme": 0.37
+      },
+      "purine_grp": 2,
+      "fodmap": "Moderate",
+      "tier": "ESHA_Recipe_Model_Plus_FAO_Min",
+      "src": "Basaqr_PMC12641437_Summary"
+    },
+    {
+      "id": "G2B_14",
+      "set": "2b",
+      "en": "Mutabbaq Savory (Egg, Leek & Minced Beef)",
+      "ar": "مطبق مالح باللحم والبيض والكراث",
+      "region": "Gulf (KSA)",
+      "kcal": 157,
+      "prot": 7,
+      "carb": 16,
+      "fat": 6.9,
+      "fib": 2,
+      "sfa": 2.1,
+      "sug": 1.4,
+      "na_mg": 390,
+      "k_mg": 155,
+      "p_mg": {
+        "tot": 104,
+        "plant": 42,
+        "animal": 62,
+        "inorg_add": 0
+      },
+      "fe_mg": {
+        "tot": 1.45,
+        "heme": 0.35,
+        "non_heme": 1.1
+      },
+      "purine_grp": 2,
+      "fodmap": "High",
+      "tier": "ESHA_Recipe_Model_Plus_FAO_Min",
+      "src": "Basaqr_PMC12641437_2025_Item11"
+    },
+    {
+      "id": "G2B_15",
+      "set": "2b",
+      "en": "Samboosa Baked (Minced Beef Pastry)",
+      "ar": "سمبوسة لحم مخبوزة بالفرن",
+      "region": "Gulf/MENA",
+      "kcal": 238,
+      "prot": 12.8,
+      "carb": 29.5,
+      "fat": 7.6,
+      "fib": 1.9,
+      "sfa": 2.8,
+      "sug": 1.5,
+      "na_mg": 440,
+      "k_mg": 185,
+      "p_mg": {
+        "tot": 126,
+        "plant": 52,
+        "animal": 74,
+        "inorg_add": 0
+      },
+      "fe_mg": {
+        "tot": 2.1,
+        "heme": 0.75,
+        "non_heme": 1.35
+      },
+      "purine_grp": 3,
+      "fodmap": "High",
+      "tier": "FAO_Recipe_Calc",
+      "src": "Bawadi_2009_Baked_Retention"
+    },
+    {
+      "id": "G2B_16",
+      "set": "2b",
+      "en": "Samboosa Fried (Minced Beef Pastry)",
+      "ar": "سمبوسة لحم مقلية",
+      "region": "Gulf/MENA",
+      "kcal": 322,
+      "prot": 11.8,
+      "carb": 31,
+      "fat": 16.8,
+      "fib": 1.8,
+      "sfa": 4.4,
+      "sug": 1.4,
+      "na_mg": 465,
+      "k_mg": 175,
+      "p_mg": {
+        "tot": 118,
+        "plant": 48,
+        "animal": 70,
+        "inorg_add": 0
+      },
+      "fe_mg": {
+        "tot": 1.95,
+        "heme": 0.7,
+        "non_heme": 1.25
+      },
+      "purine_grp": 3,
+      "fodmap": "High",
+      "tier": "FAO_Recipe_Calc",
+      "src": "Bawadi_2009_USDA_FNDDS"
+    },
+    {
+      "id": "G2B_17",
+      "set": "2b",
+      "en": "Luqaimat / Awameh (Fried Sweet Dumplings)",
+      "ar": "لقيمات / عوامة بالقطر أو الدبس",
+      "region": "Gulf/MENA",
+      "kcal": 328,
+      "prot": 3.8,
+      "carb": 56.5,
+      "fat": 9.8,
+      "fib": 1.1,
+      "sfa": 2.2,
+      "sug": 31,
+      "na_mg": 165,
+      "k_mg": 95,
+      "p_mg": {
+        "tot": 58,
+        "plant": 46,
+        "animal": 12,
+        "inorg_add": 0
+      },
+      "fe_mg": {
+        "tot": 0.95,
+        "heme": 0,
+        "non_heme": 0.95
+      },
+      "purine_grp": 1,
+      "fodmap": "High",
+      "tier": "Exchange_Lab_Reconciled",
+      "src": "Qatar_FEL_PMC12787736_UAEU"
+    },
+    {
+      "id": "G2B_18",
+      "set": "2b",
+      "en": "Moroccan Harira Soup",
+      "ar": "حريرة مغربية تقليدية",
+      "region": "Maghreb",
+      "kcal": 78,
+      "prot": 4.4,
+      "carb": 11.2,
+      "fat": 1.8,
+      "fib": 2.6,
+      "sfa": 0.6,
+      "sug": 2.1,
+      "na_mg": 340,
+      "k_mg": 235,
+      "p_mg": {
+        "tot": 72,
+        "plant": 52,
+        "animal": 20,
+        "inorg_add": 0
+      },
+      "fe_mg": {
+        "tot": 1.35,
+        "heme": 0.2,
+        "non_heme": 1.15
+      },
+      "purine_grp": 2,
+      "fodmap": "High",
+      "tier": "FAO_Recipe_Calc",
+      "src": "Moroccan_VIGISAN_2021_Ingredients"
+    },
+    {
+      "id": "G2B_19",
+      "set": "2b",
+      "en": "Couscous with Seven Vegetables",
+      "ar": "كسكسي مغاربي بالسبع خضار والحمص",
+      "region": "Maghreb",
+      "kcal": 118,
+      "prot": 3.9,
+      "carb": 20.4,
+      "fat": 2.4,
+      "fib": 3.1,
+      "sfa": 0.5,
+      "sug": 2.8,
+      "na_mg": 295,
+      "k_mg": 210,
+      "p_mg": {
+        "tot": 68,
+        "plant": 68,
+        "animal": 0,
+        "inorg_add": 0
+      },
+      "fe_mg": {
+        "tot": 1.1,
+        "heme": 0,
+        "non_heme": 1.1
+      },
+      "purine_grp": 2,
+      "fodmap": "High",
+      "tier": "FAO_Recipe_Calc",
+      "src": "Moroccan_VIGISAN_2021_CIQUAL"
+    },
+    {
+      "id": "G2B_20",
+      "set": "2b",
+      "en": "Couscous with Chicken & Vegetables",
+      "ar": "كسكسي مغاربي بالدجاج والخضار",
+      "region": "Maghreb",
+      "kcal": 142,
+      "prot": 9.2,
+      "carb": 18.2,
+      "fat": 3.6,
+      "fib": 2.4,
+      "sfa": 0.9,
+      "sug": 2.1,
+      "na_mg": 330,
+      "k_mg": 225,
+      "p_mg": {
+        "tot": 112,
+        "plant": 50,
+        "animal": 62,
+        "inorg_add": 0
+      },
+      "fe_mg": {
+        "tot": 1.15,
+        "heme": 0.22,
+        "non_heme": 0.93
+      },
+      "purine_grp": 2,
+      "fodmap": "High",
+      "tier": "FAO_Recipe_Calc",
+      "src": "Moroccan_VIGISAN_2021_CIQUAL"
+    },
+    {
+      "id": "G2B_21",
+      "set": "2b",
+      "en": "Chicken Tagine with Olives & Preserved Lemon",
+      "ar": "طاجين دجاج بالزيتون والليمون المرقد",
+      "region": "Maghreb",
+      "kcal": 148,
+      "prot": 14.6,
+      "carb": 3.8,
+      "fat": 8.2,
+      "fib": 1.1,
+      "sfa": 1.8,
+      "sug": 1.2,
+      "na_mg": 520,
+      "k_mg": 245,
+      "p_mg": {
+        "tot": 142,
+        "plant": 18,
+        "animal": 124,
+        "inorg_add": 0
+      },
+      "fe_mg": {
+        "tot": 1.25,
+        "heme": 0.42,
+        "non_heme": 0.83
+      },
+      "purine_grp": 3,
+      "fodmap": "Moderate",
+      "tier": "FAO_Recipe_Calc",
+      "src": "Moroccan_VIGISAN_2021_USDA"
+    },
+    {
+      "id": "G2B_22",
+      "set": "2b",
+      "en": "Beef/Lamb Tagine with Prunes & Almonds",
+      "ar": "طاجين لحم مغربي بالبرقوق واللوز",
+      "region": "Maghreb",
+      "kcal": 192,
+      "prot": 13.8,
+      "carb": 11.4,
+      "fat": 10.2,
+      "fib": 2.2,
+      "sfa": 3.6,
+      "sug": 7.4,
+      "na_mg": 360,
+      "k_mg": 340,
+      "p_mg": {
+        "tot": 152,
+        "plant": 36,
+        "animal": 116,
+        "inorg_add": 0
+      },
+      "fe_mg": {
+        "tot": 2.15,
+        "heme": 1.05,
+        "non_heme": 1.1
+      },
+      "purine_grp": 3,
+      "fodmap": "High",
+      "tier": "FAO_Recipe_Calc",
+      "src": "Moroccan_VIGISAN_2021_USDA"
+    },
+    {
+      "id": "G2B_23",
+      "set": "2b",
+      "en": "Shakshuka (Poached Eggs in Tomato-Pepper)",
+      "ar": "شكشوكة بالبيض والطماطم والفلفل",
+      "region": "Maghreb/Egypt/Gulf",
+      "kcal": 116,
+      "prot": 5.8,
+      "carb": 5.6,
+      "fat": 7.8,
+      "fib": 1.4,
+      "sfa": 1.9,
+      "sug": 3.4,
+      "na_mg": 345,
+      "k_mg": 230,
+      "p_mg": {
+        "tot": 94,
+        "plant": 24,
+        "animal": 70,
+        "inorg_add": 0
+      },
+      "fe_mg": {
+        "tot": 1.35,
+        "heme": 0,
+        "non_heme": 1.35
+      },
+      "purine_grp": 1,
+      "fodmap": "Moderate",
+      "tier": "FAO_Recipe_Calc",
+      "src": "MENA_Standard_USDA"
+    },
+    {
+      "id": "G2B_24",
+      "set": "2b",
+      "en": "Ful Medames with Oil & Lemon",
+      "ar": "فول مدمس بالزيت والليمون",
+      "region": "Egypt/Levant",
+      "kcal": 132,
+      "prot": 6.8,
+      "carb": 15.2,
+      "fat": 5.2,
+      "fib": 4.6,
+      "sfa": 0.7,
+      "sug": 1.6,
+      "na_mg": 440,
+      "k_mg": 255,
+      "p_mg": {
+        "tot": 108,
+        "plant": 108,
+        "animal": 0,
+        "inorg_add": 0
+      },
+      "fe_mg": {
+        "tot": 1.55,
+        "heme": 0,
+        "non_heme": 1.55
+      },
+      "purine_grp": 2,
+      "fodmap": "High",
+      "tier": "AOAC_Wet_Lab_Plus_USDA_KP",
+      "src": "Hoteit_2020_2021_Bawadi_2009"
+    },
+    {
+      "id": "G2B_25",
+      "set": "2b",
+      "en": "Ful Medames with Tahini & Oil",
+      "ar": "فول مدمس بالطحينة",
+      "region": "Egypt/Levant",
+      "kcal": 154,
+      "prot": 7.8,
+      "carb": 15.6,
+      "fat": 7.2,
+      "fib": 4.9,
+      "sfa": 1,
+      "sug": 1.5,
+      "na_mg": 455,
+      "k_mg": 275,
+      "p_mg": {
+        "tot": 138,
+        "plant": 138,
+        "animal": 0,
+        "inorg_add": 0
+      },
+      "fe_mg": {
+        "tot": 2.05,
+        "heme": 0,
+        "non_heme": 2.05
+      },
+      "purine_grp": 2,
+      "fodmap": "High",
+      "tier": "FAO_Recipe_Calc",
+      "src": "Bawadi_Hoteit_USDA_Tahini"
+    },
+    {
+      "id": "G2B_26",
+      "set": "2b",
+      "en": "Egyptian Koshary (Complete Bowl)",
+      "ar": "كشري مصري متكامل",
+      "region": "Egypt",
+      "kcal": 146,
+      "prot": 4.6,
+      "carb": 23.4,
+      "fat": 4.1,
+      "fib": 3.1,
+      "sfa": 0.6,
+      "sug": 2.2,
+      "na_mg": 340,
+      "k_mg": 195,
+      "p_mg": {
+        "tot": 86,
+        "plant": 86,
+        "animal": 0,
+        "inorg_add": 0
+      },
+      "fe_mg": {
+        "tot": 1.45,
+        "heme": 0,
+        "non_heme": 1.45
+      },
+      "purine_grp": 2,
+      "fodmap": "High",
+      "tier": "FAO_Recipe_Calc_Plus_Lipid_Lab",
+      "src": "PMC8470785_USDA_FAO"
+    },
+    {
+      "id": "G2B_27",
+      "set": "2b",
+      "en": "Mahshi Grape Leaves (Warak Enab)",
+      "ar": "محشي ورق عنب",
+      "region": "Egypt/Levant",
+      "kcal": 102,
+      "prot": 4.4,
+      "carb": 17.7,
+      "fat": 1.5,
+      "fib": 2.8,
+      "sfa": 0.4,
+      "sug": 1.1,
+      "na_mg": 416,
+      "k_mg": 210,
+      "p_mg": {
+        "tot": 64,
+        "plant": 56,
+        "animal": 8,
+        "inorg_add": 0
+      },
+      "fe_mg": {
+        "tot": 1.3,
+        "heme": 0.15,
+        "non_heme": 1.15
+      },
+      "purine_grp": 1,
+      "fodmap": "Moderate",
+      "tier": "AOAC_Wet_Lab_Plus_USDA_KP",
+      "src": "Hoteit_2020_2021"
+    },
+    {
+      "id": "G2B_28",
+      "set": "2b",
+      "en": "Mahshi Cabbage Rolls (Koromb / Malfouf)",
+      "ar": "محشي كرنب (ملفوف)",
+      "region": "Egypt/Levant",
+      "kcal": 140,
+      "prot": 5,
+      "carb": 17.3,
+      "fat": 6.2,
+      "fib": 2.4,
+      "sfa": 2.1,
+      "sug": 2,
+      "na_mg": 626,
+      "k_mg": 195,
+      "p_mg": {
+        "tot": 68,
+        "plant": 48,
+        "animal": 20,
+        "inorg_add": 0
+      },
+      "fe_mg": {
+        "tot": 1.4,
+        "heme": 0.25,
+        "non_heme": 1.15
+      },
+      "purine_grp": 2,
+      "fodmap": "High",
+      "tier": "AOAC_Wet_Lab_Plus_USDA_KP",
+      "src": "NNI_Egypt_2006_Item12_Hoteit_2020"
+    },
+    {
+      "id": "G2B_29",
+      "set": "2b",
+      "en": "Mahshi Zucchini (Koussa Mehchi)",
+      "ar": "محشي كوسة",
+      "region": "Egypt/Levant",
+      "kcal": 123,
+      "prot": 3.8,
+      "carb": 20.3,
+      "fat": 2.9,
+      "fib": 1.9,
+      "sfa": 1.4,
+      "sug": 1,
+      "na_mg": 461,
+      "k_mg": 225,
+      "p_mg": {
+        "tot": 62,
+        "plant": 46,
+        "animal": 16,
+        "inorg_add": 0
+      },
+      "fe_mg": {
+        "tot": 1.4,
+        "heme": 0.2,
+        "non_heme": 1.2
+      },
+      "purine_grp": 1,
+      "fodmap": "Moderate",
+      "tier": "AOAC_Wet_Lab_Plus_USDA_KP",
+      "src": "Hoteit_2020_2021"
+    },
+    {
+      "id": "G2B_30",
+      "set": "2b",
+      "en": "Macarona Bechamel (Baked Beef Penne)",
+      "ar": "مكرونة بالبشاميل واللحم المفروم",
+      "region": "Egypt",
+      "kcal": 188,
+      "prot": 9.2,
+      "carb": 18.6,
+      "fat": 8.6,
+      "fib": 1.2,
+      "sfa": 4.4,
+      "sug": 2.4,
+      "na_mg": 385,
+      "k_mg": 175,
+      "p_mg": {
+        "tot": 128,
+        "plant": 42,
+        "animal": 86,
+        "inorg_add": 0
+      },
+      "fe_mg": {
+        "tot": 1.45,
+        "heme": 0.5,
+        "non_heme": 0.95
+      },
+      "purine_grp": 2,
+      "fodmap": "High",
+      "tier": "FAO_Recipe_Calc",
+      "src": "EuroFIR_Egypt_Standard"
+    },
+    {
+      "id": "G2B_31",
+      "set": "2b",
+      "en": "Egyptian Hawawshi (Beef in Baladi Loaf)",
+      "ar": "حواوشي بلدي مصري باللحم",
+      "region": "Egypt",
+      "kcal": 248,
+      "prot": 13.4,
+      "carb": 22.8,
+      "fat": 11.6,
+      "fib": 2.4,
+      "sfa": 4.6,
+      "sug": 1.8,
+      "na_mg": 540,
+      "k_mg": 245,
+      "p_mg": {
+        "tot": 156,
+        "plant": 66,
+        "animal": 90,
+        "inorg_add": 0
+      },
+      "fe_mg": {
+        "tot": 2.45,
+        "heme": 0.85,
+        "non_heme": 1.6
+      },
+      "purine_grp": 3,
+      "fodmap": "High",
+      "tier": "FAO_Recipe_Calc",
+      "src": "NNI_Baladi_Beef_EuroFIR"
+    },
+    {
+      "id": "G2B_32",
+      "set": "2b",
+      "en": "Feteer Meshaltet (Plain Baladi Ghee)",
+      "ar": "فطير مشلتت فلاحي بالسمن البلدي",
+      "region": "Egypt",
+      "kcal": 356,
+      "prot": 6.8,
+      "carb": 41.5,
+      "fat": 18.2,
+      "fib": 1.6,
+      "sfa": 10.8,
+      "sug": 1.2,
+      "na_mg": 360,
+      "k_mg": 85,
+      "p_mg": {
+        "tot": 78,
+        "plant": 72,
+        "animal": 6,
+        "inorg_add": 0
+      },
+      "fe_mg": {
+        "tot": 1.35,
+        "heme": 0,
+        "non_heme": 1.35
+      },
+      "purine_grp": 1,
+      "fodmap": "High",
+      "tier": "FAO_Recipe_Calc",
+      "src": "EuroFIR_Egypt_Pastry"
+    },
+    {
+      "id": "G2B_33",
+      "set": "2b",
+      "en": "Saudi Areekah (Whole Wheat, Dates & Ghee)",
+      "ar": "عريكة جنوبية بالتمر والسمن",
+      "region": "Gulf (KSA)",
+      "kcal": 307,
+      "prot": 5.6,
+      "carb": 50.2,
+      "fat": 10.3,
+      "fib": 5.7,
+      "sfa": 5.8,
+      "sug": 6.1,
+      "na_mg": 106,
+      "k_mg": 310,
+      "p_mg": {
+        "tot": 132,
+        "plant": 126,
+        "animal": 6,
+        "inorg_add": 0
+      },
+      "fe_mg": {
+        "tot": 1.95,
+        "heme": 0,
+        "non_heme": 1.95
+      },
+      "purine_grp": 1,
+      "fodmap": "High",
+      "tier": "ESHA_Recipe_Model_Plus_FAO_Min",
+      "src": "Basaqr_PMC12641437_2025_Item1"
+    },
+    {
+      "id": "G2B_34",
+      "set": "2b",
+      "en": "Gulf Thareed / Tashreeb Laham",
+      "ar": "ثريد / تشريب لحم خليجي",
+      "region": "Gulf",
+      "kcal": 128,
+      "prot": 7.4,
+      "carb": 14.2,
+      "fat": 4.6,
+      "fib": 1.8,
+      "sfa": 1.8,
+      "sug": 2,
+      "na_mg": 335,
+      "k_mg": 230,
+      "p_mg": {
+        "tot": 98,
+        "plant": 42,
+        "animal": 56,
+        "inorg_add": 0
+      },
+      "fe_mg": {
+        "tot": 1.45,
+        "heme": 0.55,
+        "non_heme": 0.9
+      },
+      "purine_grp": 2,
+      "fodmap": "High",
+      "tier": "FAO_Recipe_Calc",
+      "src": "Qatar_FEL_2025_Bahrain_FCT"
+    },
+    {
+      "id": "G2B_35",
+      "set": "2b",
+      "en": "Chorba Frik / Shorabit Freekeh Soup",
+      "ar": "شوربة فريك مغاربية / شامية باللحم",
+      "region": "Maghreb/Levant",
+      "kcal": 92,
+      "prot": 5.6,
+      "carb": 11.4,
+      "fat": 2.6,
+      "fib": 2.3,
+      "sfa": 0.8,
+      "sug": 1.6,
+      "na_mg": 360,
+      "k_mg": 195,
+      "p_mg": {
+        "tot": 84,
+        "plant": 48,
+        "animal": 36,
+        "inorg_add": 0
+      },
+      "fe_mg": {
+        "tot": 1.3,
+        "heme": 0.35,
+        "non_heme": 0.95
+      },
+      "purine_grp": 2,
+      "fodmap": "High",
+      "tier": "FAO_Recipe_Calc",
+      "src": "Qatar_FEL_2025_Maghreb"
+    }
+  ],
+  "gap_3_cooking_yield_factors": [
+    {
+      "id": "YLD_01",
+      "en": "Egyptian Short-Grain White Rice",
+      "ar": "أرز مصري أبيض قصير الحبة",
+      "method": "boiled_simmered",
+      "yf": 2.6,
+      "range": [
+        2.45,
+        2.75
+      ],
+      "raw_kcal": 358,
+      "cooked_kcal": 138,
+      "src": "USDA_SR_Dry_Cooked_Ratio"
+    },
+    {
+      "id": "YLD_02",
+      "en": "Basmati Long-Grain White Rice",
+      "ar": "أرز بسمتي طويل الحبة",
+      "method": "soaked_boiled_steamed",
+      "yf": 2.85,
+      "range": [
+        2.7,
+        3
+      ],
+      "raw_kcal": 365,
+      "cooked_kcal": 128,
+      "src": "USDA_Yields_Bognar_2002"
+    },
+    {
+      "id": "YLD_03",
+      "en": "Whole-Grain Brown Rice",
+      "ar": "أرز بني كامل الحبة",
+      "method": "boiled_simmered",
+      "yf": 2.65,
+      "range": [
+        2.5,
+        2.8
+      ],
+      "raw_kcal": 367,
+      "cooked_kcal": 138,
+      "src": "USDA_FDC_Ratio"
+    },
+    {
+      "id": "YLD_04",
+      "en": "Durum Wheat Pasta / Macaroni",
+      "ar": "مكرونة قمح ديورم",
+      "method": "boiled_drained",
+      "yf": 2.35,
+      "range": [
+        2.15,
+        2.5
+      ],
+      "raw_kcal": 371,
+      "cooked_kcal": 158,
+      "src": "USDA_Yields_2012"
+    },
+    {
+      "id": "YLD_05",
+      "en": "Whole Rolled Oats (Porridge in Water)",
+      "ar": "شوفان كامل الحبة (بالماء)",
+      "method": "simmered_porridge",
+      "yf": 4.5,
+      "range": [
+        3.8,
+        5.2
+      ],
+      "raw_kcal": 379,
+      "cooked_kcal": 84,
+      "src": "USDA_FDC_SR"
+    },
+    {
+      "id": "YLD_06",
+      "en": "Coarse Bulgur",
+      "ar": "برغل خشن",
+      "method": "simmered_pilaf",
+      "yf": 2.7,
+      "range": [
+        2.5,
+        2.9
+      ],
+      "raw_kcal": 342,
+      "cooked_kcal": 127,
+      "src": "USDA_FDC_Solids_Ratio"
+    },
+    {
+      "id": "YLD_07",
+      "en": "Semolina Couscous",
+      "ar": "كسكسي سميد القمح",
+      "method": "steamed_rehydrated",
+      "yf": 2.45,
+      "range": [
+        2.3,
+        2.6
+      ],
+      "raw_kcal": 376,
+      "cooked_kcal": 153,
+      "src": "USDA_FDC_CIQUAL"
+    },
+    {
+      "id": "YLD_08",
+      "en": "Green Roasted Freekeh",
+      "ar": "فريكة خضراء محمصة",
+      "method": "simmered_pilaf",
+      "yf": 2.55,
+      "range": [
+        2.4,
+        2.75
+      ],
+      "raw_kcal": 345,
+      "cooked_kcal": 135,
+      "src": "FAO_Near_East_Solids_Ratio"
+    },
+    {
+      "id": "YLD_09",
+      "en": "Dried Mature Fava Beans",
+      "ar": "فول تدميس جاف (مصفى)",
+      "method": "soaked_simmered_drained",
+      "yf": 2.55,
+      "range": [
+        2.4,
+        2.75
+      ],
+      "raw_kcal": 341,
+      "cooked_kcal": 134,
+      "src": "NNI_Egypt_USDA_FDC"
+    },
+    {
+      "id": "YLD_10",
+      "en": "Dried Whole Brown / Green Lentils",
+      "ar": "عدس بجبة (بني جاف)",
+      "method": "boiled_drained",
+      "yf": 2.65,
+      "range": [
+        2.5,
+        2.8
+      ],
+      "raw_kcal": 352,
+      "cooked_kcal": 133,
+      "src": "FAO_Pulses_Bognar_2002"
+    },
+    {
+      "id": "YLD_11",
+      "en": "Dried Split Red / Yellow Lentils",
+      "ar": "عدس أصفر مجروش",
+      "method": "boiled_soft",
+      "yf": 2.85,
+      "range": [
+        2.65,
+        3.1
+      ],
+      "raw_kcal": 358,
+      "cooked_kcal": 126,
+      "src": "FAO_Pulses_Bognar_2002"
+    },
+    {
+      "id": "YLD_12",
+      "en": "Dried Chickpeas",
+      "ar": "حمص الشام جاف",
+      "method": "soaked_boiled_drained",
+      "yf": 2.4,
+      "range": [
+        2.25,
+        2.55
+      ],
+      "raw_kcal": 378,
+      "cooked_kcal": 164,
+      "src": "USDA_FDC_Ratio"
+    },
+    {
+      "id": "YLD_13",
+      "en": "Dried White Beans (Fasolia)",
+      "ar": "فاصوليا بيضاء جافة",
+      "method": "soaked_boiled_drained",
+      "yf": 2.45,
+      "range": [
+        2.35,
+        2.6
+      ],
+      "raw_kcal": 333,
+      "cooked_kcal": 139,
+      "src": "Bognar_2002_USDA_FDC"
+    },
+    {
+      "id": "YLD_14",
+      "en": "Dried Red Kidney Beans",
+      "ar": "فاصوليا حمراء جافة",
+      "method": "soaked_boiled_drained",
+      "yf": 2.45,
+      "range": [
+        2.35,
+        2.6
+      ],
+      "raw_kcal": 333,
+      "cooked_kcal": 127,
+      "src": "Bognar_2002_USDA_FDC"
+    },
+    {
+      "id": "YLD_15",
+      "en": "Chicken Breast, Boneless Skinless (Grilled)",
+      "ar": "صدر دجاج بدون جلد (مشوي)",
+      "method": "dry_heat_grilled",
+      "yf": 0.72,
+      "range": [
+        0.68,
+        0.75
+      ],
+      "raw_kcal": 120,
+      "cooked_kcal": 165,
+      "src": "USDA_Cooking_Yields_2012"
+    },
+    {
+      "id": "YLD_16",
+      "en": "Chicken Breast, Boneless Skinless (Boiled)",
+      "ar": "صدر دجاج بدون جلد (مسلوق)",
+      "method": "moist_heat_poached",
+      "yf": 0.76,
+      "range": [
+        0.73,
+        0.79
+      ],
+      "raw_kcal": 120,
+      "cooked_kcal": 158,
+      "src": "USDA_Cooking_Yields_2012"
+    },
+    {
+      "id": "YLD_17",
+      "en": "Chicken Thigh, Boneless Skinless",
+      "ar": "ورك دجاج مخلي بدون جلد",
+      "method": "grilled_roasted",
+      "yf": 0.7,
+      "range": [
+        0.66,
+        0.74
+      ],
+      "raw_kcal": 121,
+      "cooked_kcal": 179,
+      "src": "USDA_Cooking_Yields_2012"
+    },
+    {
+      "id": "YLD_18",
+      "en": "Lean Beef Retail Cuts (Grilled)",
+      "ar": "لحم بقري صافي قليل الدهن (مشوي)",
+      "method": "dry_heat_broiled_grilled",
+      "yf": 0.71,
+      "range": [
+        0.67,
+        0.75
+      ],
+      "raw_kcal": 143,
+      "cooked_kcal": 201,
+      "src": "USDA_Cooking_Yields_2012"
+    },
+    {
+      "id": "YLD_19",
+      "en": "Lean Beef Cubes (Stewed)",
+      "ar": "مكعبات لحم بقري صافي (مسلوق)",
+      "method": "moist_heat_braised_drained",
+      "yf": 0.65,
+      "range": [
+        0.62,
+        0.68
+      ],
+      "raw_kcal": 140,
+      "cooked_kcal": 215,
+      "src": "USDA_Yields_Bognar_2002"
+    },
+    {
+      "id": "YLD_20",
+      "en": "White Fish Fillet (Tilapia/Hammour)",
+      "ar": "فيليه سمك أبيض (بلطي / هامور)",
+      "method": "baked_grilled",
+      "yf": 0.78,
+      "range": [
+        0.74,
+        0.82
+      ],
+      "raw_kcal": 96,
+      "cooked_kcal": 123,
+      "src": "USDA_Yields_Bognar_2002"
+    },
+    {
+      "id": "YLD_21",
+      "en": "Peeled Raw Shrimp / Prawns",
+      "ar": "جمبري مقشر",
+      "method": "boiled_grilled",
+      "yf": 0.75,
+      "range": [
+        0.71,
+        0.79
+      ],
+      "raw_kcal": 85,
+      "cooked_kcal": 113,
+      "src": "USDA_Cooking_Yields_2012"
+    },
+    {
+      "id": "YLD_22",
+      "en": "Potatoes, Peeled (Boiled)",
+      "ar": "بطاطس مقشرة (مسلوقة)",
+      "method": "boiled_drained",
+      "yf": 0.98,
+      "range": [
+        0.95,
+        1.02
+      ],
+      "raw_kcal": 77,
+      "cooked_kcal": 79,
+      "src": "USDA_Yields_Bognar_2002"
+    },
+    {
+      "id": "YLD_23",
+      "en": "Potatoes, Whole/Wedges (Baked)",
+      "ar": "بطاطس (مشوية بالفرن)",
+      "method": "dry_heat_baked",
+      "yf": 0.8,
+      "range": [
+        0.76,
+        0.84
+      ],
+      "raw_kcal": 77,
+      "cooked_kcal": 96,
+      "src": "USDA_Cooking_Yields_2012"
+    }
+  ],
+  "gap_4_halal_supermarket_barcodes": [
+    {
+      "sku": "SKU_01",
+      "ean13": "6281007032568",
+      "brand_en": "Almarai",
+      "brand_ar": "المراعي",
+      "en": "Almarai Full Fat Fresh Milk 200ml",
+      "ar": "حليب المراعي طازج كامل الدسم 200 مل",
+      "market": "KSA/UAE",
+      "per_100": {
+        "kcal": 60,
+        "prot": 3.1,
+        "carb": 4.7,
+        "fat": 3.1,
+        "fib": 0,
+        "sfa": 2,
+        "sug": 4.7,
+        "na_mg": 45
+      },
+      "serving": {
+        "size": 200,
+        "unit": "ml",
+        "kcal": 120,
+        "prot": 6.2,
+        "carb": 9.4,
+        "fat": 6.2,
+        "na_mg": 90
+      },
+      "inorg_p_add": false
+    },
+    {
+      "sku": "SKU_02",
+      "ean13": "6281007032575",
+      "brand_en": "Almarai",
+      "brand_ar": "المراعي",
+      "en": "Almarai Low Fat Fresh Milk 200ml",
+      "ar": "حليب المراعي طازج قليل الدسم 200 مل",
+      "market": "KSA/UAE",
+      "per_100": {
+        "kcal": 43,
+        "prot": 3.2,
+        "carb": 4.8,
+        "fat": 1.1,
+        "fib": 0,
+        "sfa": 0.7,
+        "sug": 4.8,
+        "na_mg": 50
+      },
+      "serving": {
+        "size": 200,
+        "unit": "ml",
+        "kcal": 86,
+        "prot": 6.4,
+        "carb": 9.6,
+        "fat": 2.2,
+        "na_mg": 100
+      },
+      "inorg_p_add": false
+    },
+    {
+      "sku": "SKU_03",
+      "ean13": "6281007044462",
+      "brand_en": "Almarai",
+      "brand_ar": "المراعي",
+      "en": "Almarai Vetal Fresh Low Fat Laban 340ml",
+      "ar": "لبن المراعي فيتال قليل الدسم 340 مل",
+      "market": "KSA/UAE",
+      "per_100": {
+        "kcal": 50,
+        "prot": 3.1,
+        "carb": 4.8,
+        "fat": 2,
+        "fib": 0,
+        "sfa": 1.4,
+        "sug": 4.8,
+        "na_mg": 51
+      },
+      "serving": {
+        "size": 250,
+        "unit": "ml",
+        "kcal": 125,
+        "prot": 7.8,
+        "carb": 12,
+        "fat": 5,
+        "na_mg": 128
+      },
+      "inorg_p_add": false
+    },
+    {
+      "sku": "SKU_04",
+      "ean13": "6281007063067",
+      "brand_en": "Almarai",
+      "brand_ar": "المراعي",
+      "en": "Almarai Full Fat Fresh Yogurt 1kg",
+      "ar": "زبادي المراعي طازج كامل الدسم 1 كجم",
+      "market": "KSA/UAE",
+      "per_100": {
+        "kcal": 71,
+        "prot": 4.1,
+        "carb": 6.2,
+        "fat": 3.2,
+        "fib": 0,
+        "sfa": 2,
+        "sug": 6.2,
+        "na_mg": 68
+      },
+      "serving": {
+        "size": 170,
+        "unit": "g",
+        "kcal": 120,
+        "prot": 7,
+        "carb": 10.5,
+        "fat": 5.5,
+        "na_mg": 115
+      },
+      "inorg_p_add": false
+    },
+    {
+      "sku": "SKU_05",
+      "ean13": "6281007045780",
+      "brand_en": "Almarai",
+      "brand_ar": "المراعي",
+      "en": "Almarai Plain Full Fat Greek Style Yogurt 150g",
+      "ar": "زبادي المراعي يوناني كامل الدسم 150 جم",
+      "market": "KSA/UAE",
+      "per_100": {
+        "kcal": 139,
+        "prot": 6.8,
+        "carb": 8.8,
+        "fat": 8.4,
+        "fib": 0,
+        "sfa": 5.1,
+        "sug": 8.7,
+        "na_mg": 95
+      },
+      "serving": {
+        "size": 150,
+        "unit": "g",
+        "kcal": 208,
+        "prot": 10.2,
+        "carb": 13.2,
+        "fat": 12.6,
+        "na_mg": 143
+      },
+      "inorg_p_add": false
+    },
+    {
+      "sku": "SKU_06",
+      "ean13": "6223000350065",
+      "brand_en": "Juhayna",
+      "brand_ar": "جهينة",
+      "en": "Juhayna Full Cream UHT Milk 1L",
+      "ar": "حليب جهينة كامل الدسم 1 لتر",
+      "market": "Egypt",
+      "per_100": {
+        "kcal": 57,
+        "prot": 3,
+        "carb": 4.7,
+        "fat": 3,
+        "fib": 0,
+        "sfa": 2,
+        "sug": 4.7,
+        "na_mg": 48
+      },
+      "serving": {
+        "size": 250,
+        "unit": "ml",
+        "kcal": 143,
+        "prot": 7.5,
+        "carb": 11.8,
+        "fat": 7.5,
+        "na_mg": 120
+      },
+      "inorg_p_add": false
+    },
+    {
+      "sku": "SKU_07",
+      "ean13": "6223000350072",
+      "brand_en": "Juhayna",
+      "brand_ar": "جهينة",
+      "en": "Juhayna Semi-Skimmed (Half Cream) UHT Milk 1L",
+      "ar": "حليب جهينة نصف دسم 1 لتر",
+      "market": "Egypt",
+      "per_100": {
+        "kcal": 45,
+        "prot": 3.1,
+        "carb": 4.8,
+        "fat": 1.5,
+        "fib": 0,
+        "sfa": 1,
+        "sug": 4.8,
+        "na_mg": 50
+      },
+      "serving": {
+        "size": 250,
+        "unit": "ml",
+        "kcal": 113,
+        "prot": 7.8,
+        "carb": 12,
+        "fat": 3.8,
+        "na_mg": 125
+      },
+      "inorg_p_add": false
+    },
+    {
+      "sku": "SKU_08",
+      "ean13": "6223000350027",
+      "brand_en": "Juhayna",
+      "brand_ar": "جهينة",
+      "en": "Juhayna Skimmed UHT Milk 1.5L",
+      "ar": "حليب جهينة خالي الدسم 1.5 لتر",
+      "market": "Egypt",
+      "per_100": {
+        "kcal": 35,
+        "prot": 3.3,
+        "carb": 4.9,
+        "fat": 0.2,
+        "fib": 0,
+        "sfa": 0.1,
+        "sug": 4.9,
+        "na_mg": 52
+      },
+      "serving": {
+        "size": 250,
+        "unit": "ml",
+        "kcal": 88,
+        "prot": 8.3,
+        "carb": 12.3,
+        "fat": 0.5,
+        "na_mg": 130
+      },
+      "inorg_p_add": false
+    },
+    {
+      "sku": "SKU_09",
+      "ean13": "6222014352218",
+      "brand_en": "Juhayna",
+      "brand_ar": "جهينة",
+      "en": "Juhayna Natural Rayeb Fermented Milk 440g",
+      "ar": "لبن رايب جهينة طبيعي 440 جم",
+      "market": "Egypt",
+      "per_100": {
+        "kcal": 56,
+        "prot": 3.2,
+        "carb": 4.8,
+        "fat": 2.6,
+        "fib": 0,
+        "sfa": 1.7,
+        "sug": 4.8,
+        "na_mg": 60
+      },
+      "serving": {
+        "size": 220,
+        "unit": "g",
+        "kcal": 123,
+        "prot": 7,
+        "carb": 10.6,
+        "fat": 5.7,
+        "na_mg": 132
+      },
+      "inorg_p_add": false
+    },
+    {
+      "sku": "SKU_10",
+      "ean13": "6222014352195",
+      "brand_en": "Juhayna",
+      "brand_ar": "جهينة",
+      "en": "Juhayna Plain Greek Yogurt 2% Fat 180g",
+      "ar": "زبادي يوناني سادة جهينة 2% دسم 180 جم",
+      "market": "Egypt",
+      "per_100": {
+        "kcal": 67,
+        "prot": 8.3,
+        "carb": 4,
+        "fat": 2,
+        "fib": 0,
+        "sfa": 1.3,
+        "sug": 4,
+        "na_mg": 55
+      },
+      "serving": {
+        "size": 180,
+        "unit": "g",
+        "kcal": 121,
+        "prot": 15,
+        "carb": 7.2,
+        "fat": 3.6,
+        "na_mg": 99
+      },
+      "inorg_p_add": false
+    },
+    {
+      "sku": "SKU_11",
+      "ean13": "6224001105005",
+      "brand_en": "Lamar",
+      "brand_ar": "لمار",
+      "en": "Lamar Full Cream UHT Milk 1L",
+      "ar": "حليب لمار كامل الدسم 1 لتر",
+      "market": "Egypt",
+      "per_100": {
+        "kcal": 59,
+        "prot": 3.1,
+        "carb": 4.8,
+        "fat": 3,
+        "fib": 0,
+        "sfa": 2.5,
+        "sug": 4.8,
+        "na_mg": 44
+      },
+      "serving": {
+        "size": 250,
+        "unit": "ml",
+        "kcal": 148,
+        "prot": 7.8,
+        "carb": 12,
+        "fat": 7.5,
+        "na_mg": 110
+      },
+      "inorg_p_add": false
+    },
+    {
+      "sku": "SKU_12",
+      "ean13": "6224008637615",
+      "brand_en": "Lamar",
+      "brand_ar": "لمار",
+      "en": "Lamar 0% Fat Skimmed UHT Milk 1L",
+      "ar": "حليب لمار خالي الدسم 0% 1 لتر",
+      "market": "Egypt",
+      "per_100": {
+        "kcal": 34,
+        "prot": 3.3,
+        "carb": 4.9,
+        "fat": 0.1,
+        "fib": 0,
+        "sfa": 0.1,
+        "sug": 4.9,
+        "na_mg": 48
+      },
+      "serving": {
+        "size": 250,
+        "unit": "ml",
+        "kcal": 85,
+        "prot": 8.3,
+        "carb": 12.3,
+        "fat": 0.3,
+        "na_mg": 120
+      },
+      "inorg_p_add": false
+    },
+    {
+      "sku": "SKU_13",
+      "ean13": "6224001105081",
+      "brand_en": "Lamar",
+      "brand_ar": "لمار",
+      "en": "Lamar 100% Orange Juice No Sugar Added 1L",
+      "ar": "عصير لمار برتقال 100% بدون سكر 1 لتر",
+      "market": "Egypt",
+      "per_100": {
+        "kcal": 45,
+        "prot": 0.7,
+        "carb": 10.4,
+        "fat": 0.1,
+        "fib": 0.2,
+        "sfa": 0,
+        "sug": 8.8,
+        "na_mg": 5
+      },
+      "serving": {
+        "size": 200,
+        "unit": "ml",
+        "kcal": 90,
+        "prot": 1.4,
+        "carb": 20.8,
+        "fat": 0.2,
+        "na_mg": 10
+      },
+      "inorg_p_add": false
+    },
+    {
+      "sku": "SKU_14",
+      "ean13": "6223000755976",
+      "brand_en": "Domty",
+      "brand_ar": "دومتي",
+      "en": "Domty Classic White Feta Cheese 500g",
+      "ar": "جبنة فيتا بيضاء كلاسيك دومتي 500 جم",
+      "market": "Egypt",
+      "per_100": {
+        "kcal": 307,
+        "prot": 4.5,
+        "carb": 7,
+        "fat": 29,
+        "fib": 0,
+        "sfa": 14,
+        "sug": 0,
+        "na_mg": 1160
+      },
+      "serving": {
+        "size": 30,
+        "unit": "g",
+        "kcal": 92,
+        "prot": 1.4,
+        "carb": 2.1,
+        "fat": 8.7,
+        "na_mg": 348
+      },
+      "inorg_p_add": false
+    },
+    {
+      "sku": "SKU_15",
+      "ean13": "6223000758281",
+      "brand_en": "Domty",
+      "brand_ar": "دومتي",
+      "en": "Domty Light Feta Cheese 250g",
+      "ar": "جبنة فيتا لايت دومتي 250 جم",
+      "market": "Egypt",
+      "per_100": {
+        "kcal": 140,
+        "prot": 8,
+        "carb": 8,
+        "fat": 8.5,
+        "fib": 0,
+        "sfa": 1,
+        "sug": 1,
+        "na_mg": 370
+      },
+      "serving": {
+        "size": 30,
+        "unit": "g",
+        "kcal": 42,
+        "prot": 2.4,
+        "carb": 2.4,
+        "fat": 2.6,
+        "na_mg": 111
+      },
+      "inorg_p_add": false
+    },
+    {
+      "sku": "SKU_16",
+      "ean13": "6223000757871",
+      "brand_en": "Domty",
+      "brand_ar": "دومتي",
+      "en": "Domty Plus Feta Cheese with Olives 125g",
+      "ar": "جبنة دومتي بلس فيتا بالزيتون 125 جم",
+      "market": "Egypt",
+      "per_100": {
+        "kcal": 284,
+        "prot": 5.5,
+        "carb": 7,
+        "fat": 26,
+        "fib": 0.3,
+        "sfa": 13,
+        "sug": 1.5,
+        "na_mg": 1080
+      },
+      "serving": {
+        "size": 30,
+        "unit": "g",
+        "kcal": 85,
+        "prot": 1.7,
+        "carb": 2.1,
+        "fat": 7.8,
+        "na_mg": 324
+      },
+      "inorg_p_add": false
+    },
+    {
+      "sku": "SKU_17",
+      "ean13": "6223000756546",
+      "brand_en": "Domty",
+      "brand_ar": "دومتي",
+      "en": "Domty Orange Nectar Drink 1L",
+      "ar": "عصير دومتي نكتار برتقال 1 لتر",
+      "market": "Egypt",
+      "per_100": {
+        "kcal": 48,
+        "prot": 0.2,
+        "carb": 11.8,
+        "fat": 0,
+        "fib": 0.2,
+        "sfa": 0,
+        "sug": 11.2,
+        "na_mg": 12
+      },
+      "serving": {
+        "size": 200,
+        "unit": "ml",
+        "kcal": 96,
+        "prot": 0.4,
+        "carb": 23.6,
+        "fat": 0,
+        "na_mg": 24
+      },
+      "inorg_p_add": false
+    },
+    {
+      "sku": "SKU_18",
+      "ean13": "6223000200001",
+      "brand_en": "Panda",
+      "brand_ar": "باندا",
+      "en": "Panda Classic White Feta Cheese 500g",
+      "ar": "جبنة فيتا بيضاء باندا 500 جم",
+      "market": "Egypt",
+      "per_100": {
+        "kcal": 230,
+        "prot": 6.7,
+        "carb": 6.7,
+        "fat": 19,
+        "fib": 0,
+        "sfa": 14,
+        "sug": 6.7,
+        "na_mg": 1250
+      },
+      "serving": {
+        "size": 30,
+        "unit": "g",
+        "kcal": 69,
+        "prot": 2,
+        "carb": 2,
+        "fat": 5.7,
+        "na_mg": 375
+      },
+      "inorg_p_add": false
+    },
+    {
+      "sku": "SKU_19",
+      "ean13": "6223000200049",
+      "brand_en": "Panda",
+      "brand_ar": "باندا",
+      "en": "Panda Classic White Feta Cheese 250g",
+      "ar": "جبنة فيتا بيضاء باندا 250 جم",
+      "market": "Egypt",
+      "per_100": {
+        "kcal": 230,
+        "prot": 6.7,
+        "carb": 6.7,
+        "fat": 19,
+        "fib": 0,
+        "sfa": 14,
+        "sug": 6.7,
+        "na_mg": 1250
+      },
+      "serving": {
+        "size": 30,
+        "unit": "g",
+        "kcal": 69,
+        "prot": 2,
+        "carb": 2,
+        "fat": 5.7,
+        "na_mg": 375
+      },
+      "inorg_p_add": false
+    },
+    {
+      "sku": "SKU_20",
+      "ean13": "6223000205068",
+      "brand_en": "Panda",
+      "brand_ar": "باندا",
+      "en": "Panda Processed Cheese Triangles 8pcs 120g",
+      "ar": "جبنة مثلثات باندا 8 قطع 120 جم",
+      "market": "Egypt",
+      "per_100": {
+        "kcal": 265,
+        "prot": 8.5,
+        "carb": 5.5,
+        "fat": 23,
+        "fib": 0,
+        "sfa": 13.5,
+        "sug": 4,
+        "na_mg": 820
+      },
+      "serving": {
+        "size": 15,
+        "unit": "g",
+        "kcal": 40,
+        "prot": 1.3,
+        "carb": 0.8,
+        "fat": 3.5,
+        "na_mg": 123
+      },
+      "inorg_p_add": true
+    },
+    {
+      "sku": "SKU_21",
+      "ean13": "6224000147006",
+      "brand_en": "Obour Land",
+      "brand_ar": "عبور لاند",
+      "en": "Obour Land White Feta Cheese 500g",
+      "ar": "جبنة فيتا بيضاء عبور لاند 500 جم",
+      "market": "Egypt",
+      "per_100": {
+        "kcal": 280,
+        "prot": 5.5,
+        "carb": 4.5,
+        "fat": 24,
+        "fib": 0,
+        "sfa": 13,
+        "sug": 2,
+        "na_mg": 1120
+      },
+      "serving": {
+        "size": 30,
+        "unit": "g",
+        "kcal": 84,
+        "prot": 1.7,
+        "carb": 1.4,
+        "fat": 7.2,
+        "na_mg": 336
+      },
+      "inorg_p_add": false
+    },
+    {
+      "sku": "SKU_22",
+      "ean13": "6224000147822",
+      "brand_en": "Obour Land",
+      "brand_ar": "عبور لاند",
+      "en": "Obour Land White Cheese with Olive 500g",
+      "ar": "جبنة بيضاء بالزيتون عبور لاند 500 جم",
+      "market": "Egypt",
+      "per_100": {
+        "kcal": 270,
+        "prot": 5.5,
+        "carb": 6,
+        "fat": 24.8,
+        "fib": 0.3,
+        "sfa": 12.6,
+        "sug": 2,
+        "na_mg": 1150
+      },
+      "serving": {
+        "size": 30,
+        "unit": "g",
+        "kcal": 81,
+        "prot": 1.7,
+        "carb": 1.8,
+        "fat": 7.4,
+        "na_mg": 345
+      },
+      "inorg_p_add": false
+    },
+    {
+      "sku": "SKU_23",
+      "ean13": "6224008709305",
+      "brand_en": "Obour Land",
+      "brand_ar": "عبور لاند",
+      "en": "Obour Land Creamy Cheese Spread Tub 500g",
+      "ar": "جبنة كريمي قابلة للفرد عبور لاند 500 جم",
+      "market": "Egypt",
+      "per_100": {
+        "kcal": 295,
+        "prot": 7.5,
+        "carb": 4.5,
+        "fat": 27.5,
+        "fib": 0,
+        "sfa": 16.5,
+        "sug": 3.5,
+        "na_mg": 780
+      },
+      "serving": {
+        "size": 30,
+        "unit": "g",
+        "kcal": 89,
+        "prot": 2.3,
+        "carb": 1.4,
+        "fat": 8.3,
+        "na_mg": 234
+      },
+      "inorg_p_add": true
+    },
+    {
+      "sku": "SKU_24",
+      "ean13": "6223000660034",
+      "brand_en": "Al-Doha",
+      "brand_ar": "الضحى",
+      "en": "Al-Doha Egyptian Short-Grain White Rice 1kg",
+      "ar": "أرز مصري أبيض الضحى 1 كجم",
+      "market": "Egypt",
+      "per_100": {
+        "kcal": 358,
+        "prot": 7,
+        "carb": 79.2,
+        "fat": 0.8,
+        "fib": 1.3,
+        "sfa": 0.2,
+        "sug": 0.2,
+        "na_mg": 5
+      },
+      "serving": {
+        "size": 50,
+        "unit": "g",
+        "kcal": 179,
+        "prot": 3.5,
+        "carb": 39.6,
+        "fat": 0.4,
+        "na_mg": 3
+      },
+      "inorg_p_add": false
+    },
+    {
+      "sku": "SKU_25",
+      "ean13": "6223000663844",
+      "brand_en": "Al-Doha",
+      "brand_ar": "الضحى",
+      "en": "Al-Doha Durum Semolina Spaghetti 400g",
+      "ar": "مكرونة اسباجتي الضحى 400 جم",
+      "market": "Egypt",
+      "per_100": {
+        "kcal": 345,
+        "prot": 12,
+        "carb": 71,
+        "fat": 1.4,
+        "fib": 3,
+        "sfa": 0.3,
+        "sug": 2.5,
+        "na_mg": 6
+      },
+      "serving": {
+        "size": 80,
+        "unit": "g",
+        "kcal": 276,
+        "prot": 9.6,
+        "carb": 56.8,
+        "fat": 1.1,
+        "na_mg": 5
+      },
+      "inorg_p_add": false
+    },
+    {
+      "sku": "SKU_26",
+      "ean13": "6223000663967",
+      "brand_en": "Al-Doha",
+      "brand_ar": "الضحى",
+      "en": "Al-Doha Oat Pasta 400g",
+      "ar": "مكرونة بالشوفان الضحى 400 جم",
+      "market": "Egypt",
+      "per_100": {
+        "kcal": 348,
+        "prot": 12.8,
+        "carb": 67.5,
+        "fat": 3,
+        "fib": 6.5,
+        "sfa": 0.5,
+        "sug": 1.8,
+        "na_mg": 8
+      },
+      "serving": {
+        "size": 80,
+        "unit": "g",
+        "kcal": 278,
+        "prot": 10.2,
+        "carb": 54,
+        "fat": 2.4,
+        "na_mg": 6
+      },
+      "inorg_p_add": false
+    },
+    {
+      "sku": "SKU_27",
+      "ean13": "6223004612626",
+      "brand_en": "Abu Auf",
+      "brand_ar": "أبو عوف",
+      "en": "Abu Auf Whole Grain Rolled Oats 450g",
+      "ar": "شوفان كامل الحبة أبو عوف 450 جم",
+      "market": "Egypt",
+      "per_100": {
+        "kcal": 379,
+        "prot": 13.2,
+        "carb": 67.7,
+        "fat": 6.5,
+        "fib": 10.1,
+        "sfa": 1.2,
+        "sug": 1,
+        "na_mg": 4
+      },
+      "serving": {
+        "size": 40,
+        "unit": "g",
+        "kcal": 152,
+        "prot": 5.3,
+        "carb": 27.1,
+        "fat": 2.6,
+        "na_mg": 2
+      },
+      "inorg_p_add": false
+    },
+    {
+      "sku": "SKU_28",
+      "ean13": "6223006315358",
+      "brand_en": "Abu Auf",
+      "brand_ar": "أبو عوف",
+      "en": "Abu Auf Banana & Cashew Protein Bar 70g",
+      "ar": "بار بروتين بالموز والكاجو أبو عوف 70 جم",
+      "market": "Egypt",
+      "per_100": {
+        "kcal": 386,
+        "prot": 28.6,
+        "carb": 44.3,
+        "fat": 10,
+        "fib": 5.7,
+        "sfa": 4.3,
+        "sug": 18.5,
+        "na_mg": 161
+      },
+      "serving": {
+        "size": 70,
+        "unit": "g",
+        "kcal": 270,
+        "prot": 20,
+        "carb": 31,
+        "fat": 7,
+        "na_mg": 113
+      },
+      "inorg_p_add": false
+    },
+    {
+      "sku": "SKU_29",
+      "ean13": "6223006317284",
+      "brand_en": "Abu Auf",
+      "brand_ar": "أبو عوف",
+      "en": "Abu Auf Almond Bliss Protein Bar 70g",
+      "ar": "بار بروتين باللوز أبو عوف 70 جم",
+      "market": "Egypt/KSA",
+      "per_100": {
+        "kcal": 385,
+        "prot": 28.6,
+        "carb": 42.9,
+        "fat": 10.7,
+        "fib": 5.7,
+        "sfa": 4,
+        "sug": 17.1,
+        "na_mg": 200
+      },
+      "serving": {
+        "size": 70,
+        "unit": "g",
+        "kcal": 270,
+        "prot": 20,
+        "carb": 30,
+        "fat": 7.5,
+        "na_mg": 140
+      },
+      "inorg_p_add": false
+    },
+    {
+      "sku": "SKU_30",
+      "ean13": "6223011431128",
+      "brand_en": "Abu Auf",
+      "brand_ar": "أبو عوف",
+      "en": "Abu Auf Protein Puffs Sour Cream & Onion 60g",
+      "ar": "مقرمشات بروتين بالكريمة والبصل 60 جم",
+      "market": "Egypt",
+      "per_100": {
+        "kcal": 410,
+        "prot": 30,
+        "carb": 48,
+        "fat": 10.5,
+        "fib": 3.5,
+        "sfa": 2.2,
+        "sug": 3,
+        "na_mg": 580
+      },
+      "serving": {
+        "size": 30,
+        "unit": "g",
+        "kcal": 123,
+        "prot": 9,
+        "carb": 14.4,
+        "fat": 3.2,
+        "na_mg": 174
+      },
+      "inorg_p_add": false
+    },
+    {
+      "sku": "SKU_31",
+      "ean13": "6224010439115",
+      "brand_en": "Healthy Spread",
+      "brand_ar": "هيلثي سبريد",
+      "en": "Healthy Spread Protein Chocolate Hazelnut Spread 375g",
+      "ar": "شوكولاتة بالبروتين بدون سكر هيلثي سبريد",
+      "market": "Egypt",
+      "per_100": {
+        "kcal": 400,
+        "prot": 26.7,
+        "carb": 25.3,
+        "fat": 21.3,
+        "fib": 4.5,
+        "sfa": 12.5,
+        "sug": 3.5,
+        "na_mg": 85
+      },
+      "serving": {
+        "size": 15,
+        "unit": "g",
+        "kcal": 60,
+        "prot": 4,
+        "carb": 3.8,
+        "fat": 3.2,
+        "na_mg": 13
+      },
+      "inorg_p_add": false
+    },
+    {
+      "sku": "SKU_32",
+      "ean13": "6224010439283",
+      "brand_en": "Healthy Spread",
+      "brand_ar": "هيلثي سبريد",
+      "en": "Healthy Spread Vegan Nut-Free Dark Spread 375g",
+      "ar": "شوكولاتة نباتي بدون مكسرات هيلثي سبريد",
+      "market": "Egypt",
+      "per_100": {
+        "kcal": 420,
+        "prot": 6.5,
+        "carb": 36,
+        "fat": 28,
+        "fib": 6,
+        "sfa": 19.5,
+        "sug": 1.5,
+        "na_mg": 65
+      },
+      "serving": {
+        "size": 15,
+        "unit": "g",
+        "kcal": 63,
+        "prot": 1,
+        "carb": 5.4,
+        "fat": 4.2,
+        "na_mg": 10
+      },
+      "inorg_p_add": false
+    },
+    {
+      "sku": "SKU_33",
+      "ean13": "8004030125001",
+      "brand_en": "Rio Mare",
+      "brand_ar": "ريو ماري",
+      "en": "Rio Mare Tuna in Olive Oil 160g (Drained 104g)",
+      "ar": "تونة ريو ماري بزيت الزيتون 160 جم (مصفاة 104 جم)",
+      "market": "All MENA",
+      "basis": "drained_edible",
+      "per_100": {
+        "kcal": 212,
+        "prot": 24,
+        "carb": 0,
+        "fat": 13.5,
+        "fib": 0,
+        "sfa": 2.9,
+        "sug": 0,
+        "na_mg": 600
+      },
+      "serving": {
+        "size": 104,
+        "unit": "g",
+        "kcal": 220,
+        "prot": 25,
+        "carb": 0,
+        "fat": 14,
+        "na_mg": 624
+      },
+      "inorg_p_add": false
+    },
+    {
+      "sku": "SKU_34",
+      "ean13": "8004030357556",
+      "brand_en": "Rio Mare",
+      "brand_ar": "ريو ماري",
+      "en": "Rio Mare Tuna in Natural Brine 160g (Drained 112g)",
+      "ar": "تونة ريو ماري بالماء والملح 160 جم (مصفاة 112 جم)",
+      "market": "All MENA",
+      "basis": "drained_edible",
+      "per_100": {
+        "kcal": 101,
+        "prot": 24,
+        "carb": 0,
+        "fat": 0.5,
+        "fib": 0,
+        "sfa": 0.2,
+        "sug": 0,
+        "na_mg": 440
+      },
+      "serving": {
+        "size": 112,
+        "unit": "g",
+        "kcal": 113,
+        "prot": 26.9,
+        "carb": 0,
+        "fat": 0.6,
+        "na_mg": 493
+      },
+      "inorg_p_add": false
+    },
+    {
+      "sku": "SKU_35",
+      "ean13": "8004030383562",
+      "brand_en": "Rio Mare",
+      "brand_ar": "ريو ماري",
+      "en": "Rio Mare Tuna in Olive Oil Mini 80g (Drained 52g)",
+      "ar": "تونة ريو ماري بزيت الزيتون 80 جم (مصفاة 52 جم)",
+      "market": "All MENA",
+      "basis": "drained_edible",
+      "per_100": {
+        "kcal": 212,
+        "prot": 24,
+        "carb": 0,
+        "fat": 13.5,
+        "fib": 0,
+        "sfa": 2.9,
+        "sug": 0,
+        "na_mg": 600
+      },
+      "serving": {
+        "size": 52,
+        "unit": "g",
+        "kcal": 110,
+        "prot": 12.5,
+        "carb": 0,
+        "fat": 7,
+        "na_mg": 312
+      },
+      "inorg_p_add": false
+    },
+    {
+      "sku": "SKU_36",
+      "ean13": "6223000717394",
+      "brand_en": "Sunshine",
+      "brand_ar": "صن شاين",
+      "en": "Sunshine Diet Tuna Chunks in Brine 185g (Drained 130g)",
+      "ar": "تونة صن شاين قطع دايت 185 جم (مصفاة 130 جم)",
+      "market": "Egypt",
+      "basis": "drained_edible",
+      "per_100": {
+        "kcal": 98,
+        "prot": 23,
+        "carb": 0,
+        "fat": 0.8,
+        "fib": 0,
+        "sfa": 0.2,
+        "sug": 0,
+        "na_mg": 360
+      },
+      "serving": {
+        "size": 130,
+        "unit": "g",
+        "kcal": 127,
+        "prot": 29.9,
+        "carb": 0,
+        "fat": 1,
+        "na_mg": 468
+      },
+      "inorg_p_add": false
+    },
+    {
+      "sku": "SKU_37",
+      "ean13": "6223000711149",
+      "brand_en": "Sunshine",
+      "brand_ar": "صن شاين",
+      "en": "Sunshine Fancy Tuna Chunks in Oil 170g (Drained 120g)",
+      "ar": "تونة صن شاين قطع فاخرة 170 جم (مصفاة 120 جم)",
+      "market": "Egypt",
+      "basis": "drained_edible",
+      "per_100": {
+        "kcal": 192,
+        "prot": 24.2,
+        "carb": 0,
+        "fat": 10.5,
+        "fib": 0,
+        "sfa": 1.8,
+        "sug": 0,
+        "na_mg": 420
+      },
+      "serving": {
+        "size": 120,
+        "unit": "g",
+        "kcal": 230,
+        "prot": 29,
+        "carb": 0,
+        "fat": 12.6,
+        "na_mg": 504
+      },
+      "inorg_p_add": false
+    },
+    {
+      "sku": "SKU_38",
+      "ean13": "6223000710050",
+      "brand_en": "Sunshine",
+      "brand_ar": "صن شاين",
+      "en": "Sunshine Tuna Flakes Easy Open 185g (Drained 130g)",
+      "ar": "تونة صن شاين مفتتة بالزيت 185 جم (مصفاة 130 جم)",
+      "market": "Egypt",
+      "basis": "drained_edible",
+      "per_100": {
+        "kcal": 205,
+        "prot": 22.5,
+        "carb": 0,
+        "fat": 12.8,
+        "fib": 0,
+        "sfa": 2.1,
+        "sug": 0,
+        "na_mg": 460
+      },
+      "serving": {
+        "size": 130,
+        "unit": "g",
+        "kcal": 267,
+        "prot": 29.3,
+        "carb": 0,
+        "fat": 16.6,
+        "na_mg": 598
+      },
+      "inorg_p_add": false
+    },
+    {
+      "sku": "SKU_39",
+      "ean13": "6281018146988",
+      "brand_en": "Nada Greek Yogurt",
+      "brand_ar": "ندى زبادي يوناني",
+      "en": "Nada Plain Low Fat (2%) Greek Yogurt 160g",
+      "ar": "زبادي يوناني سادة قليل الدسم ندى 160 جم",
+      "market": "KSA/UAE",
+      "per_100": {
+        "kcal": 66,
+        "prot": 6.9,
+        "carb": 5,
+        "fat": 2,
+        "fib": 0,
+        "sfa": 1.4,
+        "sug": 5,
+        "na_mg": 65
+      },
+      "serving": {
+        "size": 160,
+        "unit": "g",
+        "kcal": 106,
+        "prot": 11,
+        "carb": 8,
+        "fat": 3.2,
+        "na_mg": 104
+      },
+      "inorg_p_add": false
+    },
+    {
+      "sku": "SKU_40",
+      "ean13": "6281018172680",
+      "brand_en": "Nada Greek Yogurt",
+      "brand_ar": "ندى زبادي يوناني",
+      "en": "Nada Plain Full Fat Greek Yogurt 160g",
+      "ar": "زبادي يوناني سادة كامل الدسم ندى 160 جم",
+      "market": "KSA/UAE",
+      "per_100": {
+        "kcal": 111,
+        "prot": 7,
+        "carb": 5,
+        "fat": 7,
+        "fib": 0,
+        "sfa": 4.5,
+        "sug": 5,
+        "na_mg": 65
+      },
+      "serving": {
+        "size": 160,
+        "unit": "g",
+        "kcal": 178,
+        "prot": 11.2,
+        "carb": 8,
+        "fat": 11.2,
+        "na_mg": 104
+      },
+      "inorg_p_add": false
+    },
+    {
+      "sku": "SKU_41",
+      "ean13": "6281018143642",
+      "brand_en": "Nada Greek Yogurt",
+      "brand_ar": "ندى زبادي يوناني",
+      "en": "Nada Low Fat Drinking Greek Yogurt 330ml",
+      "ar": "شراب الزبادي اليوناني قليل الدسم ندى 330 مل",
+      "market": "KSA/UAE",
+      "per_100": {
+        "kcal": 68,
+        "prot": 7.5,
+        "carb": 5.5,
+        "fat": 1.8,
+        "fib": 0,
+        "sfa": 1.2,
+        "sug": 5.5,
+        "na_mg": 60
+      },
+      "serving": {
+        "size": 330,
+        "unit": "ml",
+        "kcal": 224,
+        "prot": 24.8,
+        "carb": 18.2,
+        "fat": 5.9,
+        "na_mg": 198
+      },
+      "inorg_p_add": false
+    },
+    {
+      "sku": "SKU_42",
+      "ean13": "6281022120363",
+      "brand_en": "Al-Safi",
+      "brand_ar": "الصافي",
+      "en": "Al-Safi Full Fat Fresh Milk 360ml",
+      "ar": "حليب الصافي طازج كامل الدسم 360 مل",
+      "market": "KSA/UAE",
+      "per_100": {
+        "kcal": 59,
+        "prot": 3.1,
+        "carb": 4.7,
+        "fat": 3,
+        "fib": 0,
+        "sfa": 2,
+        "sug": 4.7,
+        "na_mg": 46
+      },
+      "serving": {
+        "size": 200,
+        "unit": "ml",
+        "kcal": 118,
+        "prot": 6.2,
+        "carb": 9.4,
+        "fat": 6,
+        "na_mg": 92
+      },
+      "inorg_p_add": false
+    },
+    {
+      "sku": "SKU_43",
+      "ean13": "6281022110357",
+      "brand_en": "Al-Safi",
+      "brand_ar": "الصافي",
+      "en": "Al-Safi Full Fat Fresh Laban 1.5L",
+      "ar": "لبن الصافي طازج كامل الدسم 1.5 لتر",
+      "market": "KSA/UAE",
+      "per_100": {
+        "kcal": 57,
+        "prot": 2.9,
+        "carb": 4.7,
+        "fat": 3,
+        "fib": 0,
+        "sfa": 2.1,
+        "sug": 4.7,
+        "na_mg": 65
+      },
+      "serving": {
+        "size": 200,
+        "unit": "ml",
+        "kcal": 114,
+        "prot": 5.8,
+        "carb": 9.4,
+        "fat": 6,
+        "na_mg": 130
+      },
+      "inorg_p_add": false
+    },
+    {
+      "sku": "SKU_44",
+      "ean13": "6281022130225",
+      "brand_en": "Al-Safi",
+      "brand_ar": "الصافي",
+      "en": "Al-Safi Rashaqa Low Fat Fresh Yogurt 170g",
+      "ar": "زبادي الصافي رشاقة قليل الدسم 170 جم",
+      "market": "KSA/UAE",
+      "per_100": {
+        "kcal": 51,
+        "prot": 4.3,
+        "carb": 6,
+        "fat": 1.1,
+        "fib": 0,
+        "sfa": 0.7,
+        "sug": 6,
+        "na_mg": 60
+      },
+      "serving": {
+        "size": 170,
+        "unit": "g",
+        "kcal": 87,
+        "prot": 7.3,
+        "carb": 10.2,
+        "fat": 1.9,
+        "na_mg": 102
+      },
+      "inorg_p_add": false
+    },
+    {
+      "sku": "SKU_45",
+      "ean13": "3228023980186",
+      "brand_en": "President",
+      "brand_ar": "بريزيدن",
+      "en": "President Processed Cheese Triangles 8pcs 120g",
+      "ar": "جبنة مثلثات مطبوخة بريزيدن 8 قطع 120 جم",
+      "market": "All MENA",
+      "per_100": {
+        "kcal": 240,
+        "prot": 9,
+        "carb": 7,
+        "fat": 19.5,
+        "fib": 0,
+        "sfa": 14,
+        "sug": 7,
+        "na_mg": 720
+      },
+      "serving": {
+        "size": 15,
+        "unit": "g",
+        "kcal": 36,
+        "prot": 1.4,
+        "carb": 1.1,
+        "fat": 2.9,
+        "na_mg": 108
+      },
+      "inorg_p_add": true
+    },
+    {
+      "sku": "SKU_46",
+      "ean13": "6281024110034",
+      "brand_en": "President",
+      "brand_ar": "بريزيدن",
+      "en": "President Natural Shredded Mozzarella 450g",
+      "ar": "جبنة موزاريلا طبيعية مبشورة بريزيدن 450 جم",
+      "market": "KSA/UAE",
+      "per_100": {
+        "kcal": 304,
+        "prot": 24,
+        "carb": 2,
+        "fat": 22,
+        "fib": 0,
+        "sfa": 14.5,
+        "sug": 1,
+        "na_mg": 560
+      },
+      "serving": {
+        "size": 30,
+        "unit": "g",
+        "kcal": 91,
+        "prot": 7.2,
+        "carb": 0.6,
+        "fat": 6.6,
+        "na_mg": 168
+      },
+      "inorg_p_add": false
+    },
+    {
+      "sku": "SKU_47",
+      "ean13": "3228021190235",
+      "brand_en": "President",
+      "brand_ar": "بريزيدن",
+      "en": "President Natural Mature Cheddar Slices 200g",
+      "ar": "جبنة شيدر طبيعية شرائح بريزيدن 200 جم",
+      "market": "All MENA",
+      "per_100": {
+        "kcal": 416,
+        "prot": 25,
+        "carb": 0.5,
+        "fat": 35,
+        "fib": 0,
+        "sfa": 22,
+        "sug": 0.5,
+        "na_mg": 720
+      },
+      "serving": {
+        "size": 25,
+        "unit": "g",
+        "kcal": 104,
+        "prot": 6.3,
+        "carb": 0.1,
+        "fat": 8.8,
+        "na_mg": 180
+      },
+      "inorg_p_add": false
+    },
+    {
+      "sku": "SKU_48",
+      "ean13": "5711953153020",
+      "brand_en": "Puck",
+      "brand_ar": "بوك",
+      "en": "Puck Cream Cheese Spread Jar 500g",
+      "ar": "جبنة كريم قابلة للدهن بوك 500 جم",
+      "market": "All MENA",
+      "per_100": {
+        "kcal": 290,
+        "prot": 9.7,
+        "carb": 3.2,
+        "fat": 25.8,
+        "fib": 0,
+        "sfa": 14.5,
+        "sug": 0,
+        "na_mg": 806
+      },
+      "serving": {
+        "size": 30,
+        "unit": "g",
+        "kcal": 87,
+        "prot": 2.9,
+        "carb": 1,
+        "fat": 7.7,
+        "na_mg": 242
+      },
+      "inorg_p_add": true
+    },
+    {
+      "sku": "SKU_49",
+      "ean13": "5760466730549",
+      "brand_en": "Puck",
+      "brand_ar": "بوك",
+      "en": "Puck Creamy Shredded Mozzarella 400g",
+      "ar": "جبنة موزاريلا كريمية مبشورة بوك 400 جم",
+      "market": "KSA/UAE",
+      "per_100": {
+        "kcal": 298,
+        "prot": 25,
+        "carb": 1,
+        "fat": 21,
+        "fib": 1.9,
+        "sfa": 14,
+        "sug": 1,
+        "na_mg": 550
+      },
+      "serving": {
+        "size": 30,
+        "unit": "g",
+        "kcal": 89,
+        "prot": 7.5,
+        "carb": 0.3,
+        "fat": 6.3,
+        "na_mg": 165
+      },
+      "inorg_p_add": false
+    },
+    {
+      "sku": "SKU_50",
+      "ean13": "6281048105580",
+      "brand_en": "Puck",
+      "brand_ar": "بوك",
+      "en": "Puck Processed Cheese Triangles 8pcs 120g",
+      "ar": "جبنة مثلثات مطبوخة بوك 8 قطع 120 جم",
+      "market": "KSA/UAE",
+      "per_100": {
+        "kcal": 250,
+        "prot": 9.5,
+        "carb": 7.7,
+        "fat": 20,
+        "fib": 0,
+        "sfa": 9.5,
+        "sug": 6.8,
+        "na_mg": 800
+      },
+      "serving": {
+        "size": 15,
+        "unit": "g",
+        "kcal": 38,
+        "prot": 1.4,
+        "carb": 1.2,
+        "fat": 3,
+        "na_mg": 120
+      },
+      "inorg_p_add": true
+    }
+  ]
+}

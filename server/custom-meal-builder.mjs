@@ -7,11 +7,14 @@ import {
   validDate,
   number,
   isPregnantStatus,
-  minSafeEnergyFloor
+  minSafeEnergyFloor,
+  resolveEffectiveWeightKg,
+  buildCalibrationMetadata
 } from '../coaching-shared.mjs';
 import { apiError } from '../coaching-error.mjs';
 import { CLINICAL_CONSTANTS } from '../clinical-constants.mjs';
 import { medicalContraindicatedKeys } from '../diet-patterns.mjs';
+import { expandedKeys } from '../planner-exclusions.mjs';
 import {
   ENGINE_VERSION,
   estimateNeeds,
@@ -112,8 +115,8 @@ function resolveBuilderItem(rawItem, s) {
     const perServingG = Math.max(50, Math.round(Number(rec.totalGrams || 250) / Math.max(1, Number(rec.servings || 1))));
     const scale100 = 100 / perServingG;
     const ps = rec.perServing || {};
-    const ingKeys = (rec.ingredients || []).map(i => i.ingredientKey || i.foodId).filter(Boolean);
-    const searchBlob = [rec.name, ...(rec.ingredients || []).map(i => i.name || i.ingredientKey || '')].join(' ');
+    const ingKeys = (rec.ingredients || []).map(i => i.key || i.ingredientKey || i.foodId).filter(Boolean);
+    const searchBlob = [rec.name, ...(rec.ingredients || []).map(i => i.name || i.key || i.ingredientKey || '')].join(' ');
     const baseGrams = preferredGrams || perServingG;
     return {
       sourceType: 'custom_recipe',
@@ -148,7 +151,7 @@ function resolveBuilderItem(rawItem, s) {
     const k = String(rawItem.ingredientKey).trim();
     const ing = library.ingredients[k];
     if (!ing) {
-      throw apiError('FOOD_NOT_FOUND', `Ingredient ${k} was not found in the planning library.`, { status: 400, params: { ingredientKey: k } });
+      throw apiError('FOOD_NOT_FOUND', `Ingredient ${k} was not found in the planning library.`, { status: 404, params: { ingredientKey: k } });
     }
     const baseGrams = preferredGrams || defaultGramsForCatalogItem(null, ing);
     const v = ing.values || {};
@@ -189,7 +192,7 @@ function resolveBuilderItem(rawItem, s) {
     const fid = String(rawItem.foodId).trim();
     const cat = getFoodCatalogItem(fid);
     if (!cat) {
-      throw apiError('FOOD_NOT_FOUND', `Food item ${fid} was not found in the catalog.`, { status: 400, params: { foodId: fid } });
+      throw apiError('FOOD_NOT_FOUND', `Food item ${fid} was not found in the catalog.`, { status: 404, params: { foodId: fid } });
     }
     const planIng = cat.planningKey ? library.ingredients[cat.planningKey] : null;
     const v = planIng?.values || cat.values || {};
@@ -272,7 +275,15 @@ function pickSafeFoodAlternatives(resolvedItem, s, limit = 3) {
 function evaluateItemClinicalSafety(item, s) {
   const profile = s?.profile || {};
   const diseases = new Set(Array.isArray(profile.diseases) ? profile.diseases : []);
-  const excluded = new Set((s?.preferences?.excludedGroups || []).map(x => String(x).toLowerCase()));
+  const rawExcluded = [
+    ...(Array.isArray(s?.preferences?.excludedGroups) ? s.preferences.excludedGroups : []),
+    ...(Array.isArray(profile.allergies) ? profile.allergies : [])
+  ].map(x => String(x || '').trim().toLowerCase()).filter(Boolean);
+  const excluded = new Set(rawExcluded);
+  const excludedItemKeys = new Set([
+    ...expandedKeys(rawExcluded),
+    ...(Array.isArray(s?.preferences?.excludedKeys) ? s.preferences.excludedKeys : [])
+  ]);
   const contraindicated = medicalContraindicatedKeys(profile);
   const keys = new Set(item.subIngredientKeys || []);
   const blob = item.searchBlob || '';
@@ -290,7 +301,7 @@ function evaluateItemClinicalSafety(item, s) {
     });
   };
 
-  // 1. Hard medical & allergy blocks (structured allergen tags prevent false positives on peanuts, soy, almond milk, gluten-free, lactose-free)
+  // 1. Hard medical & allergy blocks (structured allergen tags prevent false positives on peanuts, soy, almond milk, gluten-free)
   const structuredTags = new Set([
     ...(Array.isArray(item.allergens) ? item.allergens : resolveStructuredAllergens({ id: item.id, slug: item.key, planningKey: item.planningKey, name_en: item.nameEn })),
     ...[...keys].flatMap(k => {
@@ -298,7 +309,9 @@ function evaluateItemClinicalSafety(item, s) {
       return sub ? resolveStructuredAllergens({ id: sub.food_id || k, slug: k, planningKey: k, name_en: sub.english || sub.source_name || k }) : [];
     })
   ]);
-  const isPlantMilkOrLactoseFree = /almond.?milk|oat.?milk|soy.?milk|coconut.?milk|lactose.?free|حليب\s*(?:لوز|شوفان|صويا|جوز)|خالي\s*من\s*اللاكتوز/i.test(blob);
+  const isPlantMilk = /almond.?milk|oat.?milk|soy.?milk|coconut.?milk|حليب\s*(?:لوز|شوفان|صويا|جوز)/i.test(blob);
+  const isLactoseFree = /lactose.?free|خالي\s*من\s*اللاكتوز/i.test(blob);
+  const isPlantMilkOrLactoseFree = isPlantMilk || isLactoseFree;
   const isGlutenFreeText = /gluten.?free|خالي\s*من\s*الجلوتين/i.test(blob);
   const isPeanutOrSoyNotFava = /peanut|soy|سوداني|صويا/i.test(blob) && !/\b(fava|foul|taameya|falafel|broad\s*bean)\b/i.test(blob);
 
@@ -308,16 +321,32 @@ function evaluateItemClinicalSafety(item, s) {
   if ((diseases.has('celiac') || excluded.has('gluten')) && !isGlutenFreeText && ([...keys].some(k => ['bread', 'wholebread', 'toast', 'pasta', 'bulgur', 'couscous', 'oats', 'tabbouleh', 'fattoush'].includes(k)) || structuredTags.has('gluten') || ALLERGEN_REGEX.gluten.test(blob))) {
     add('CUSTOM_MEAL_CELIAC_BLOCKED', 'blocked', 'CELIAC_GLUTEN_CONTRAINDICATED', `${item.nameEn} contains wheat, gluten, or unverified oats and is blocked for celiac safety.`);
   }
+  const extraExclusionChecks = [
+    ['peanuts', () => structuredTags.has('peanuts') || [...keys].some(k => k === 'peanuts' || k === 'peanutbutter') || /\b(peanut|peanuts|peanut.?butter|groundnut)\b|فول\s*سوداني|زبدة\s*سوداني/i.test(blob)],
+    ['tree_nuts', () => structuredTags.has('tree_nuts') || [...keys].some(k => ['almonds', 'walnuts', 'cashews'].includes(k)) || /\b(almond|walnut|cashew|pistachio|hazelnut|pecan|macadamia)\b|لوز|عين\s*جمل|كاجو|فستق|بندق/i.test(blob)],
+    ['shellfish', () => structuredTags.has('shellfish') || keys.has('shrimp') || /\b(shrimp|prawn|crab|lobster|calamari|squid|mussel|oyster|shellfish)\b|جمبري|كابوريا|سبيط|كاليماري/i.test(blob)],
+    ['sesame', () => structuredTags.has('sesame') || keys.has('tahini') || keys.has('babaghanouj') || /\b(sesame|tahini|halawa|hummus|dukkah)\b|سمسم|طحينة|حلاوة/i.test(blob)],
+    ['offal', () => keys.has('liver') || /\b(liver|kidney|organ|gizzard|spleen|offal)\b|كبدة|كلاوي|قوانص/i.test(blob)]
+  ];
+  for (const [grp, matcher] of extraExclusionChecks) {
+    if (excluded.has(grp) && matcher()) {
+      add('CUSTOM_MEAL_ALLERGY_BLOCKED', 'blocked', `EXCLUDED_${grp.toUpperCase()}`, `${item.nameEn} conflicts with your declared ${grp} allergy or exclusion.`);
+    }
+  }
   for (const grp of ['dairy', 'eggs', 'fish', 'nuts', 'legumes', 'soy', 'meat', 'chicken']) {
     if (!excluded.has(grp)) continue;
-    if (grp === 'dairy' && isPlantMilkOrLactoseFree) continue;
+    // Cow's milk protein allergy still reacts to lactose-free dairy; only exempt plant milks (BE-P0-10/15)
+    if (grp === 'dairy' && isPlantMilk) continue;
     const tagHit = structuredTags.has(grp) || (grp === 'fish' && structuredTags.has('shellfish')) || (grp === 'nuts' && (structuredTags.has('peanuts') || structuredTags.has('tree_nuts') || structuredTags.has('sesame')));
     const regexHit = (grp === 'meat' || grp === 'chicken')
       ? ALLERGEN_REGEX[grp].test(blob)
-      : (grp === 'dairy' ? (!isPlantMilkOrLactoseFree && ALLERGEN_REGEX.dairy.test(blob)) : (!structuredTags.size && ALLERGEN_REGEX[grp].test(blob)));
+      : (grp === 'dairy' ? (!isPlantMilk && ALLERGEN_REGEX.dairy.test(blob)) : (!structuredTags.size && ALLERGEN_REGEX[grp].test(blob)));
     if (item.proteinGroup === grp || tagHit || regexHit) {
       add('CUSTOM_MEAL_ALLERGY_BLOCKED', 'blocked', `EXCLUDED_${grp.toUpperCase()}`, `${item.nameEn} conflicts with your declared ${grp} allergy or exclusion.`);
     }
+  }
+  if ([...keys].some(k => excludedItemKeys.has(k)) && !warnings.some(w => w.severity === 'blocked')) {
+    add('CUSTOM_MEAL_ALLERGY_BLOCKED', 'blocked', 'EXCLUDED_INGREDIENT', `${item.nameEn} conflicts with your declared ingredient exclusions.`);
   }
   if (isPregnantStatus(profile.maternalStatus) && (keys.has('liver') || MATERNAL_BLOCKED_RE.test(blob))) {
     add('CUSTOM_MEAL_MATERNAL_BLOCKED', 'blocked', 'PREGNANCY_CONTRAINDICATED', `${item.nameEn} is contraindicated during pregnancy (high retinol liver or high-mercury/raw seafood).`);
@@ -631,10 +660,23 @@ export function buildCustomHybridMealPlan(s, body = {}, { previewOnly = false, n
   }
   const safeFloor = minSafeEnergyFloor(s.profile);
   const diseases = new Set(Array.isArray(s.profile.diseases) ? s.profile.diseases : []);
+  const hasGlycemic = ['diabetes', 'diabetes_t1', 'diabetes_t2', 'insulin_resistance', 'pcos'].some(d => diseases.has(d));
+  const isPregnant = isPregnantStatus(s.profile.maternalStatus);
+  const effectiveWeight = resolveEffectiveWeightKg(s);
   const sodiumCeiling = diseases.has('kidney')
     ? CLINICAL_CONSTANTS.CKD_SODIUM_LIMIT_MG
     : (diseases.has('hypertension') || prefs.diet === 'dash' ? CLINICAL_CONSTANTS.HYPERTENSION_SODIUM_LIMIT_MG : null);
-  const minSafeProteinG = Math.round(Math.max(45, Number(s.profile.weight || 70) * 0.8));
+  const minSafeProteinG = Math.round(Math.max(45, effectiveWeight * 0.8));
+  const maxClinicalProteinG = diseases.has('kidney')
+    ? Math.round(effectiveWeight * CLINICAL_CONSTANTS.PROTEIN_CAP_KIDNEY * 1.15)
+    : (diseases.has('gout') ? Math.round(effectiveWeight * CLINICAL_CONSTANTS.PROTEIN_CAP_GOUT * 1.15) : null);
+  const carbCyclingAllowed = Boolean(
+    prefs.carbCycling === true &&
+    baseTargets.energy &&
+    !isPregnant &&
+    !hasGlycemic &&
+    !['keto', 'low_carb'].includes(prefs.diet)
+  );
 
   const contraindicated = medicalContraindicatedKeys(s.profile);
   const templates = autoFillGaps
@@ -656,7 +698,7 @@ export function buildCustomHybridMealPlan(s, body = {}, { previewOnly = false, n
     const dow = new Date(`${date}T12:00:00Z`).getUTCDay();
     const isWorkoutDay = workoutDays.has(dow);
     const dayTargets = structuredClone(baseTargets);
-    if (prefs.carbCycling === true && baseTargets.energy) {
+    if (carbCyclingAllowed) {
       const mult = isWorkoutDay ? CLINICAL_CONSTANTS.CARB_CYCLING_WORKOUT_MULTIPLIER : CLINICAL_CONSTANTS.CARB_CYCLING_REST_MULTIPLIER;
       dayTargets.energy = Math.max(safeFloor, Math.round((Number(baseTargets.energy) * mult) / 10) * 10);
     }
@@ -768,6 +810,50 @@ export function buildCustomHybridMealPlan(s, body = {}, { previewOnly = false, n
       }
     }
 
+    if (maxClinicalProteinG != null && finalProt > maxClinicalProteinG) {
+      gaps.push({
+        date,
+        type: 'PROTEIN_EXCEEDS_CLINICAL_CEILING',
+        severity: 'hard',
+        deficitOrExcess: Math.round(finalProt - maxClinicalProteinG),
+        message: `Day ${date} provides ${Math.round(finalProt)} g protein, exceeding your clinical ceiling (${maxClinicalProteinG} g) for ${diseases.has('kidney') ? 'kidney' : 'gout'} safety.`
+      });
+    }
+    const finalCarbs = summary?.values?.carbs != null ? Number(summary.values.carbs) : null;
+    if (isPregnant && finalCarbs != null && finalCarbs + 0.5 < CLINICAL_CONSTANTS.PREGNANCY_MIN_CARBS_G) {
+      gaps.push({
+        date,
+        type: 'MATERNAL_MIN_CARBS_UNMET',
+        severity: 'hard',
+        deficitOrExcess: Math.round(CLINICAL_CONSTANTS.PREGNANCY_MIN_CARBS_G - finalCarbs),
+        message: `Day ${date} provides ${Math.round(finalCarbs)} g carbs, below the ${CLINICAL_CONSTANTS.PREGNANCY_MIN_CARBS_G} g minimum required during pregnancy.`
+      });
+    }
+    if (isPregnant) {
+      const dailyTunaG = meals.flatMap(m => m.snapshot?.ingredients || []).filter(i => i.key === 'tuna').reduce((acc, i) => acc + Number(i.grams || 0), 0);
+      if (dailyTunaG > CLINICAL_CONSTANTS.PREGNANCY_TUNA_MAX_DAILY_G) {
+        gaps.push({
+          date,
+          type: 'PREGNANCY_TUNA_CAP_EXCEEDED',
+          severity: 'hard',
+          deficitOrExcess: Math.round(dailyTunaG - CLINICAL_CONSTANTS.PREGNANCY_TUNA_MAX_DAILY_G),
+          message: `Day ${date} tuna portion (${Math.round(dailyTunaG)} g) exceeds the pregnancy daily mercury safety cap (${CLINICAL_CONSTANTS.PREGNANCY_TUNA_MAX_DAILY_G} g).`
+        });
+      }
+    }
+    if (['keto', 'low_carb'].includes(prefs.diet) && finalCarbs != null) {
+      const carbMax = prefs.diet === 'keto' ? 50 : 130;
+      if (finalCarbs > carbMax) {
+        gaps.push({
+          date,
+          type: 'CARB_LIMIT_EXCEEDED',
+          severity: 'hard',
+          deficitOrExcess: Math.round(finalCarbs - carbMax),
+          message: `Day ${date} provides ${Math.round(finalCarbs)} g carbs, exceeding your ${prefs.diet} daily limit (${carbMax} g).`
+        });
+      }
+    }
+
     if (diseases.has('cholesterol') && finalSat != null && finalKcal > 0 && (finalSat * 9) / finalKcal > CLINICAL_CONSTANTS.CHOLESTEROL_MAX_SAT_FAT_SHARE) {
       dayWarnings.push({ date, messages: ['Saturated fat exceeds 8% of daily calories; consider lighter dairy or lean protein swaps.'] });
     }
@@ -780,6 +866,23 @@ export function buildCustomHybridMealPlan(s, body = {}, { previewOnly = false, n
       meals: meals.map(m => ({ ...m, userModified: true, snapshot: m.snapshot ? { ...m.snapshot, user_modified: true } : m.snapshot })),
       summary
     });
+  }
+  if (isPregnant) {
+    let weeklyTunaMeals = 0;
+    for (const d of days) {
+      for (const m of d.meals || []) {
+        if ((m.snapshot?.ingredients || []).some(i => i.key === 'tuna')) weeklyTunaMeals++;
+      }
+    }
+    if (weeklyTunaMeals > CLINICAL_CONSTANTS.PREGNANCY_TUNA_MAX_WEEKLY_SERVINGS) {
+      gaps.push({
+        date: startDate,
+        type: 'PREGNANCY_TUNA_CAP_EXCEEDED',
+        severity: 'hard',
+        deficitOrExcess: weeklyTunaMeals - CLINICAL_CONSTANTS.PREGNANCY_TUNA_MAX_WEEKLY_SERVINGS,
+        message: `Weekly tuna servings (${weeklyTunaMeals}) exceed the pregnancy mercury safety cap (${CLINICAL_CONSTANTS.PREGNANCY_TUNA_MAX_WEEKLY_SERVINGS} servings/week).`
+      });
+    }
   }
 
   const hasBlockedClinical = clinicalWarnings.some(w => w.severity === 'blocked');
@@ -870,6 +973,19 @@ export function applyCommitCustomMealPlan(s, p = {}, now = clockNow()) {
   if (prev?.id) migratePlanGroceryChecks(s, prev.id, next.id, next.created_at);
   s.plans.push(next);
   s.active_plan_id = next.id;
+  s.nutritionAdjustment = null;
+  s.lastCalibrationMetadata = buildCalibrationMetadata({
+    calibrationReasons: ['CUSTOM_MEAL_PLAN_COMMITTED'],
+    adjustedCalories: next.targets?.energy,
+    previousCalories: prev?.targets?.energy ?? null,
+    adjustedMacros: next.targets,
+    injuries: s.profile?.injuries || [],
+    seniorMode: Boolean(s.profile?.seniorMode),
+    maternalStatus: s.profile?.maternalStatus || 'none',
+    dietType: s.preferences?.diet || 'balanced',
+    diseases: s.profile?.diseases || [],
+    excludedGroups: s.preferences?.excludedGroups || []
+  });
   s.history ||= [];
   s.history.push({
     at: isoNow(),

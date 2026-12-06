@@ -171,7 +171,7 @@ test('Offline-First Batch Sync (POST /v1/commands/batch), Client UUIDs & Edge Ca
       const data = await okJson(batchRes);
       assert.equal(data.baseRevision, rev);
       assert.equal(data.finalRevision, rev + 4);
-      assert.equal(batchRes.headers.get('ETag'), `W/"rev-${rev + 4}"`);
+      assert.equal(batchRes.headers.get('ETag'), `W/"rev-${rev + 4}-${today}"`);
       assert.deepEqual(data.results.map(r => r.status), ['applied', 'applied', 'applied', 'applied']);
       assert.equal(data.results[0].entityId, foodClientId);
       assert.equal(data.results[1].entityId, cardioClientId);
@@ -397,6 +397,13 @@ test('Offline-First Batch Sync (POST /v1/commands/batch), Client UUIDs & Edge Ca
       assert.equal(consentBatch.results[1].status, 'applied');
       assert.equal(consentBatch.finalRevision, rev + 1);
       rev = consentBatch.finalRevision;
+
+      // Re-grant health_data_processing consent for subsequent tests (dining_out_log is consent-gated per BE-P1-13)
+      await okJson(await call('/v1/account/consents', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ items: [{ consentType: 'health_data_processing', version: '1.0.0', accepted: true }] }),
+      }));
     });
 
     await t.test('8. Batch envelope and size bounds enforced strictly', async () => {

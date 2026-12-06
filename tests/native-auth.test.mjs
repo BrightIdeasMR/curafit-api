@@ -330,21 +330,32 @@ test('Google & Apple OIDC Authentication, D1 Sessions & Postman Collection Verif
       assert.equal((await jsonReq('auth/refresh', { refreshToken: sessA.refreshToken })).status, 401);
     });
 
-    await t.test('anonymous web trial can be claimed by OIDC account and GDPR delete scrubs auth tables', async () => {
-      // 1. Start anonymous web session via cookie
+    await t.test('public edge blocks anonymous minting (BE-P0-01), legacy anonymous accounts can be claimed by OIDC, and GDPR delete scrubs auth tables', async () => {
+      // 1. Public edge fails closed 401 UNAUTHENTICATED without minting anonymous coach_uid cookies (BE-P0-01)
       const anonSessRes = await edge('auth/session');
-      assert.equal(anonSessRes.status, 200);
-      const anonCookie = anonSessRes.headers.get('Set-Cookie').split(';')[0];
-      const anonUserId = (await unwrap(anonSessRes)).userId;
+      assert.equal(anonSessRes.status, 401);
+      assert.equal(anonSessRes.headers.get('Set-Cookie'), null);
+      assert.match(anonSessRes.headers.get('WWW-Authenticate') || '', /^Bearer\b/i);
 
-      const anonGen = await jsonReq('commands?view=receipt', {
-        revision: 0,
-        action: 'generate',
-        payload: { name: 'Trial User', age: 27, weight: 78, height: 175, sex: 'male', goal: 'lose', serviceTrack: 'nutrition_and_workouts', dietType: 'balanced', selectedWorkoutDays: [1, 3, 5] }
-      }, { Cookie: anonCookie, 'Idempotency-Key': 'anon-claim-native-1' });
-      assert.equal(anonGen.status, 200);
+      // Seed a legacy pre-existing anonymous trial account in D1 matching a legacy coach_uid cookie
+      const legacyUuid = '11111111-2222-4333-8444-555555555555';
+      const anonCookie = `coach_uid=${legacyUuid}`;
+      const anonUserId = `anon:${legacyUuid}`;
+      const nowIso = new Date().toISOString();
+      await db.prepare(
+        'INSERT INTO coaching_accounts(user_id,revision,body) VALUES(?,?,?)'
+      ).bind(
+        anonUserId,
+        1,
+        JSON.stringify({
+          revision: 1,
+          profile: { name: 'Trial User', age: 27, weight: 78, height: 175, sex: 'male', goal: 'lose', timezone: 'Africa/Cairo', locale: 'en' },
+          preferences: { region: 'egypt', diet: 'balanced' },
+          onboarding: { serviceTrack: 'nutrition_only', journeyStartedOn: nowIso.slice(0, 10) }
+        })
+      ).run();
 
-      // 2. Sign in via Google OIDC & claim anonymous trial data
+      // 2. Sign in via Google OIDC & claim legacy anonymous trial data
       const reg = await unwrap(await signInWithGoogle({
         sub: 'google-sub-claimer-01',
         email: 'claimer@curafit.app'

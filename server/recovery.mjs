@@ -1,7 +1,7 @@
 import {coachingSafetyHold} from '../coaching-journey.mjs';
 import {usesKg} from '../exercise-load.mjs';
 import {clockNow,isoNow,clockDate,clockTimeZone} from './clock.mjs';
-import {eachSide} from './workouts.mjs';
+import {catalog,eachSide,muscleRegions} from './workouts.mjs';
 import {workingSetsOf} from './training-state.mjs';
 import {localDate,dateOffset,MUSCLE_REGIONS,validDate} from '../coaching-shared.mjs';
 const DAY=86400000;
@@ -12,15 +12,37 @@ export function chronologicalExposures(logs,now=clockNow(),days=28,tz=clockTimeZ
  const start=dateOffset(localDate(now,tz),-(days-1)),end=localDate(now,tz),dated=logs.map(l=>({...l,date:l.date||l.at?.slice(0,10)})).filter(l=>validDate(l.date)&&l.date>=start&&l.date<=end);
  return [...new Map(dated.sort((a,b)=>a.date.localeCompare(b.date)||(Date.parse(a.at)||0)-(Date.parse(b.at)||0)).map(l=>[l.date,l])).values()];
 }
+const EX_BY_ID=new Map(catalog.exercises.map(e=>[e.id,e]));
 export function recovery(checkins, now=clockNow(),workoutLogs=[],tz=clockTimeZone()){
+ const today=localDate(now,tz);
  const fresh=checkins.filter(c=>Date.parse(c.at)<=now&&now-Date.parse(c.at)<=DAY).sort((a,b)=>Date.parse(a.at)-Date.parse(b.at)).at(-1);
- const coverage=validReports(checkins,now,14,tz);const baselineReports=validReports(checkins.filter(c=>(c.date||c.at?.slice(0,10))<(fresh?.date||fresh?.at?.slice(0,10)||localDate(now,tz))),now,28,tz);
+ const freshDate=fresh?(fresh.date||localDate(Date.parse(fresh.at),tz)):today;
+ const coverage=validReports(checkins,now,14,tz);const baselineReports=validReports(checkins.filter(c=>(c.date||localDate(Date.parse(c.at),tz))<freshDate),now,28,tz);
  const baselineReady=baselineReports.length>=7;
  const baseline=baselineReady?{sleepHours:mean(baselineReports.map(c=>c.sleepHours)),fatigue:mean(baselineReports.map(c=>c.fatigue)),reports:baselineReports.length}:null;
  const base={confidence:coverage.length>=14?'high':baselineReady?'medium':'low',baselineReady,baseline,coverage:coverage.length,muscles:{},setFactor:1,progressionAllowed:false,reviewScope:'system_generated_guidance'};
  if(fresh?.redFlags===true)return {...base,status:'stop',reasonCode:'RED_FLAGS_STOP',reasons:['Urgent safety notice: stop exercising immediately and seek medical evaluation for symptoms such as chest pain or severe dizziness.'],setFactor:0};
- const newPain=workoutLogs.some(l=>validDate(l.date)&&l.date>=dateOffset(localDate(now,tz),-1)&&l.date<=localDate(now,tz)&&Date.parse(l.at)<=now&&Date.parse(l.at)>=now-DAY&&(!fresh||Date.parse(l.at)>Date.parse(fresh.at))&&l.sets?.some(set=>set.pain===true));
- if(newPain)return {...base,status:'hold',reasonCode:'WORKOUT_PAIN_HOLD',reasons:['Pain was logged during your recent workout, so load progression is paused. Update your recovery check-in before resuming heavy effort.']};
+ const painLogs=workoutLogs.filter(l=>{
+  if(!validDate(l.date)||l.date>today)return false;
+  if(!(l.sets||[]).some(set=>set.pain===true))return false;
+  const logAt=Date.parse(l.at);
+  if(!Number.isFinite(logAt)||logAt>now||now-logAt>DAY)return false;
+  // Backdated painful logs (< today) never override a fresh pain-free check-in for today (BE-P1-42)
+  if(fresh){
+   if(l.date<today)return false;
+   return logAt>=Date.parse(fresh.at);
+  }
+  return l.date>=dateOffset(today,-1);
+ });
+ if(painLogs.length){
+  for(const l of painLogs){
+   const ex=EX_BY_ID.get(l.exerciseId);
+   for(const reg of (ex?muscleRegions(ex):[])){
+    if(Object.hasOwn(MUSCLE_REGIONS,reg))base.muscles[reg]={soreness:null,status:'hold'};
+   }
+  }
+  return {...base,status:'hold',reasonCode:'WORKOUT_PAIN_HOLD',reasons:['Pain was logged during your recent workout, so load progression is paused. Update your recovery check-in before resuming heavy effort.']};
+ }
  if(!fresh||!reportComplete(fresh))return {...base,status:'unknown',reasonCode:'CHECKIN_MISSING_OR_STALE',reasons:['Submit today\'s recovery check-in (sleep, fatigue, and pain status) so the CuraFit Specialist Team can safely calibrate today\'s workout load.']};
  const domains=[];const reasons=[];
  if(fresh.sleepHours<6||fresh.sleepQuality<=2||(baseline?.sleepHours&&fresh.sleepHours<baseline.sleepHours-1.5)){domains.push('sleep');reasons.push(fresh.sleepHours<6||fresh.sleepQuality<=2?`Logged sleep was ${fresh.sleepHours}h (quality ${fresh.sleepQuality}/5); prioritize rest before increasing load.`:`Logged sleep (${fresh.sleepHours}h) is below your recent baseline (${Math.round(baseline.sleepHours*10)/10}h).`);}
@@ -32,7 +54,6 @@ export function recovery(checkins, now=clockNow(),workoutLogs=[],tz=clockTimeZon
  for(const key of Object.keys(MUSCLE_REGIONS)){
   const score=fresh.sorenessByRegion?.[key];base.muscles[key]={soreness:score??null,status:pains.has(key)?'hold':score==null?'unknown':score>=7?'caution':'ready'};
  }
- if(fresh.redFlags)return {...base,status:'stop',reasonCode:'RED_FLAGS_STOP',reasons:['Urgent safety notice: stop exercising immediately and seek medical evaluation for symptoms such as chest pain or severe dizziness.'],setFactor:0};
  if(fresh.pain||fresh.illness)return {...base,status:'hold',reasonCode:fresh.illness?'ILLNESS_HOLD':'JOINT_PAIN_HOLD',reasons:[fresh.illness?'Health comes first: pause today\'s workout while experiencing illness symptoms and consult a clinician if symptoms persist.':'Joint pain reported; pause painful movements, use safe alternatives or rest, and pause progression until pain resolves.']};
  const recent=validReports(checkins,now,7,tz);const difficult=recent.filter(c=>[c.sleepHours<6||c.sleepQuality<=2,c.fatigue>=4,c.stress>=4,c.soreness>=7||Object.values(c.sorenessByRegion||{}).some(v=>v>=7)].filter(Boolean).length>=2).length;
  const performanceDrop=hasPerformanceDrop(workoutLogs,now,tz);
@@ -61,7 +82,10 @@ export function hasPerformanceDrop(logs,now=clockNow(),tz=clockTimeZone()){
   const [a,b]=byDate,sum=x=>x.sets.reduce((v,s)=>v+s.reps,0);
   const avgKg=x=>x.sets.reduce((v,s)=>v+s.kg,0)/x.sets.length;
   if(a.sets.length===b.sets.length&&a.sets.every((s,i)=>s.kg===b.sets[i].kg)&&sum(b)<sum(a)*.9)return true;
-  if(avgKg(a)>0&&avgKg(b)<avgKg(a)*.9&&b.sets.every(s=>s.rir!=null&&s.rir<=1))return true;
+  // For assisted machines, higher counterweight kg indicates decreased performance (BE-P1-17)
+  if(a.loadMode==='assisted'){
+   if(avgKg(a)>0&&avgKg(b)>avgKg(a)*1.1&&b.sets.every(s=>s.rir!=null&&s.rir<=1))return true;
+  }else if(avgKg(a)>0&&avgKg(b)<avgKg(a)*.9&&b.sets.every(s=>s.rir!=null&&s.rir<=1))return true;
  }
  return false;
 }
@@ -90,11 +114,14 @@ export function workoutProgressionSummary(workoutPlan,logs=[],now=clockNow(),tz=
     const prevKg=Math.round(prevSets.reduce((v,s)=>v+Number(s.kg||0),0)/prevSets.length*10)/10;
     const prevReps=prevSets.reduce((v,s)=>v+Number(s.reps||0),0);
     if(isWeighted&&(latestKg===0||prevKg===0))continue;
-    if(latestKg>prevKg){
-     loadIncreases.push({exerciseId:ex.id,name:ex.name,fromKg:prevKg,toKg:latestKg,deltaKg:Math.round((latestKg-prevKg)*10)/10,date:latest.date});
-    }else if(latestKg<prevKg){
+    const isAssisted=ex.loadMode==='assisted';
+    const improvedLoad=isAssisted?latestKg<prevKg:latestKg>prevKg;
+    const regressedLoad=isAssisted?latestKg>prevKg:latestKg<prevKg;
+    if(improvedLoad){
+     loadIncreases.push({exerciseId:ex.id,name:ex.name,fromKg:prevKg,toKg:latestKg,deltaKg:Math.round(Math.abs(latestKg-prevKg)*10)/10,date:latest.date});
+    }else if(regressedLoad){
      const fatigueDrop=latestSets.some(s=>s.rir!=null&&s.rir<=1)||latestReps<prevReps;
-     loadDecreases.push({exerciseId:ex.id,name:ex.name,fromKg:prevKg,toKg:latestKg,deltaKg:Math.round((prevKg-latestKg)*10)/10,date:latest.date,fatigueDrop});
+     loadDecreases.push({exerciseId:ex.id,name:ex.name,fromKg:prevKg,toKg:latestKg,deltaKg:Math.round(Math.abs(prevKg-latestKg)*10)/10,date:latest.date,fatigueDrop});
     }else if(latestReps>prevReps){
      repIncreases.push({exerciseId:ex.id,name:ex.name,kg:latestKg,fromReps:prevReps,toReps:latestReps,date:latest.date});
     }
@@ -166,21 +193,40 @@ export function calorieReview(weights,foodDays,goal,energy,now=clockNow(),lastCh
  }
  return {action:'propose',reasonCode:step<0?'CALORIE_DEFICIT_STEP':'CALORIE_SURPLUS_STEP',reviewScope:'system_generated_guidance',delta:step,rate,ewmaRate,trendMethod:'ewma_winsorized',coverage,previous7dAvgKg:prev7AvgKg,current7dAvgKg:curr7AvgKg,reason:step<0?`Based on adherent food logs and a ${rate.toFixed(2)}%/week weight trend, we propose a modest ${Math.abs(step)} kcal daily reduction.`:`Based on adherent food logs and a ${rate.toFixed(2)}%/week weight trend, we propose a modest +${step} kcal daily increase.`};
 }
-export function progression(exercise,logs,readiness){
+export function progression(exercise,logs,readiness,opts={}){
+ const now=opts?.now??clockNow();
+ const tz=opts?.tz||clockTimeZone();
+ const unitSystem=opts?.unitSystem==='imperial'?'imperial':'metric';
  const compatible=logs.filter(l=>!l.adHoc&&!(l.entryMode==='simple'&&usesKg(exercise))&&l.exerciseId===exercise.id&&l.loadMode===exercise.loadMode&&(exercise.progressionKey?l.progressionKey===exercise.progressionKey:!exercise.planId||l.planId===exercise.planId));
- const last=chronologicalExposures(compatible).slice(-2);
+ const last=chronologicalExposures(compatible,now,28,tz).slice(-2);
  if(!readiness.progressionAllowed||last.length<2)return {action:'hold',reasonCode:'INSUFFICIENT_EXPOSURES_OR_RECOVERY',reason:'Log at least two comparable sessions with ready recovery before load increases are suggested.'};
+ // Detraining layoff guard: require exposure gap <= 14 days (BE-P1-36)
+ const gapDays=Math.round((Date.parse(`${last[1].date}T12:00:00Z`)-Date.parse(`${last[0].date}T12:00:00Z`))/DAY);
+ if(Number.isFinite(gapDays)&&gapDays>14){
+  return {action:'hold',reasonCode:'DETRAINING_REBUILD_BASELINE',params:{gapDays},reason:`Returning after ${gapDays} days away: rebuild two clean baseline sessions within 14 days before increasing load.`};
+ }
  if(eachSide(exercise)&&!last.every(l=>l.bothSides===true))return {action:'hold',reasonCode:'UNILATERAL_BOTH_SIDES_REQUIRED',reason:'Confirm both left and right sides are completed equally before increasing load on unilateral exercises.'};
  if(!last.every(l=>{const ws=workingSetsOf(l.sets);return ws.length>=exercise.sets&&ws.every(s=>!s.pain&&s.reps>=exercise.repMax&&s.rir!=null&&s.rir>=exercise.rir);}))return {action:'hold',reasonCode:'REP_OR_RIR_THRESHOLD_NOT_MET',reason:'Reach the top of the prescribed rep range at or above target RIR across two sessions before increasing weight.'};
  const kg=workingSetsOf(last[1].sets)[0].kg;
  if(!last.every(l=>workingSetsOf(l.sets).every(s=>s.kg===kg)))return {action:'hold',reasonCode:'UNIFORM_LOAD_REQUIRED',reason:'Complete all working sets at the same load across two sessions before increasing weight.'};
  const allowsLoad=usesKg(exercise)||(exercise.supportsAddedWeight&&kg>0);
  if(!allowsLoad)return {action:'hold',reasonCode:'BODYWEIGHT_PROGRESSION_REPS_ONLY',reason:'Progress bodyweight movements through additional reps and tempo control.'};
- const defaultStep=kg<=10?1:kg<=15?2:kg<=50?2.5:Math.max(2.5,Math.round((kg*0.025)/2.5)*2.5);
+ const isDumbbell=(exercise.equipment||[]).some(q=>q.equipment_id==='dumbbell'||q.equipment_id==='kettlebell');
+ const lbPerKg=2.20462262;
+ let defaultStep;
+ if(unitSystem==='imperial'){
+  const currLb=kg*lbPerKg;
+  const lbStep=(isDumbbell||currLb<=40)?2.5:5;
+  defaultStep=Math.round((lbStep/lbPerKg)*100)/100;
+ }else{
+  defaultStep=kg<=10?1:kg<=15?2:kg<=50?2.5:Math.max(2.5,Math.round((kg*0.025)/2.5)*2.5);
+ }
  const maxStep=kg<=15?2:kg<=50?2.5:Math.max(2.5,Math.round((kg*0.05)/0.5)*0.5);
  const increment=last[1].increment??defaultStep;
  if(!increment||!kg||increment<=0||increment>maxStep)return {action:'hold',reasonCode:'VALID_INCREMENT_REQUIRED',reason:'Current weight increment exceeds conservative progression bounds for this load tier; build reps and control first.'};
  const nextKg=Math.max(0,Math.round((kg+(exercise.loadMode==='assisted'?-increment:increment))*100)/100);
  const nextTargetReps=exercise.repMin??8;
- return {action:'increase',reasonCode:'DOUBLE_PROGRESSION_READY',kg:nextKg,nextTargetReps,reason:`Target reps achieved cleanly across two consecutive sessions; consider progressing to ${nextKg} kg starting at ${nextTargetReps} reps if technique and recovery feel solid.`};
+ const suggestedDisplayLoad=unitSystem==='imperial'?Math.round(nextKg*lbPerKg*2)/2:nextKg;
+ const suggestedUnit=unitSystem==='imperial'?'lb':'kg';
+ return {action:'increase',reasonCode:'DOUBLE_PROGRESSION_READY',kg:nextKg,suggestedDisplayLoad,suggestedUnit,nextTargetReps,reason:`Target reps achieved cleanly across two consecutive sessions; consider progressing to ${nextKg} kg starting at ${nextTargetReps} reps if technique and recovery feel solid.`};
 }

@@ -17,19 +17,28 @@ test('Imported 0.12 public edge security and durable state transitions',async t=
   const req=(path,opts={})=>mf.dispatchFetch('https://edge.test/v1/'+path,opts);
   const post=(path,data,headers={})=>req(path,{method:'POST',headers:{'Content-Type':'application/json',...headers},body:JSON.stringify(data)});
   let cookie,anonId;
-  await t.test('claims require the owning cookie; spoofed internal headers and cross-origin mutations fail',async()=>{
-   const session=await req('auth/session');cookie=session.headers.get('Set-Cookie').split(';')[0];anonId=(await session.json()).data.userId;
-   assert.equal((await post('commands',{revision:0,action:'generate',payload:draft},{Cookie:cookie,'Idempotency-Key':'init'})).status,200);
+  await t.test('edge fails closed without Bearer JWT; legacy claims require the owning cookie; spoofed headers and cross-origin mutations fail',async()=>{
+   // Unauthenticated requests fail closed with 401 UNAUTHENTICATED (no anonymous cookie minting)
+   const unauth=await req('auth/session');assert.equal(unauth.status,401);assert.ok(unauth.headers.get('WWW-Authenticate')?.includes('Bearer'));
+   const spoofed=await req('auth/session',{headers:{'oai-authenticated-user-id':'user:victim'}});assert.equal(spoofed.status,401);
+
+   // Seed a legacy anon account in D1 to test ownership-verified migration claim
+   const uid=crypto.randomUUID();
+   cookie='coach_uid='+uid;
+   anonId='anon:'+uid;
+   const seeded=generate(empty(),draft,'import-012-seed');seeded.revision=1;
+   await saveAccount(db,anonId,seeded,0,{key:'init',digest:'seed',action:'generate'});
+
    const authorization='Bearer '+await token('claim-owner');
-   for(const headers of [{Authorization:authorization},{Authorization:authorization,'x-anonymous-cookie-uid':anonId},{Authorization:authorization,Cookie:'coach_uid='+anonId.slice(5)}]){
+   for(const headers of [{Authorization:authorization},{Authorization:authorization,'x-anonymous-cookie-uid':anonId},{Authorization:authorization,Cookie:'coach_uid='+crypto.randomUUID()}]){
     const r=await post('auth/claim-anonymous',{anonymousUserId:anonId,consent:true},headers);assert.equal(r.status,403,await r.text());
    }
-   const csrf=await post('account/delete',{confirm:true},{Cookie:cookie,Origin:'https://evil.test'});assert.equal(csrf.status,403);
+   const csrf=await post('account/delete',{confirm:true},{Authorization:authorization,Origin:'https://evil.test'});assert.equal(csrf.status,403);
   });
-  await t.test('legacy cookie accounts keep their identity',async()=>{
+  await t.test('legacy cookie accounts without Bearer token are rejected at edge (fail-closed)',async()=>{
    const uid=crypto.randomUUID(),legacy='anon:'+uid;
    await db.prepare('INSERT INTO coaching_accounts(user_id,revision,body) VALUES(?,?,?)').bind(legacy,0,JSON.stringify(empty())).run();
-   const response=await req('auth/session',{headers:{Cookie:'coach_uid='+uid}});assert.equal(response.status,200);assert.equal((await response.json()).data.userId,legacy);
+   const response=await req('auth/session',{headers:{Cookie:'coach_uid='+uid}});assert.equal(response.status,401);
   });
   await t.test('two claims are atomic: one owner wins, historical plans survive, anonymous access closes',async()=>{
    const before=await loadAccount(db,anonId);const oldPlan=structuredClone(before.plans[0]);oldPlan.id='archived-owned-plan';

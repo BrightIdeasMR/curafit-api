@@ -19,6 +19,7 @@ const slimRuntimeJsonPlugin={
     }
     delete ing.notes;
     delete ing.regional_basis;
+    delete ing.clinical_enrichment;
    }
    return {contents:JSON.stringify(raw),loader:'json'};
   });
@@ -61,6 +62,7 @@ const slimRuntimeJsonPlugin={
     assumptions:e.assumptions,
     quantity_basis:e.quantity_basis,
     calculation:e.calculation?.nutrients?{
+     quantity_basis:e.calculation?.quantity_basis?.input_mass_g?{input_mass_g:e.calculation.quantity_basis.input_mass_g}:undefined,
      nutrients:{
       'fdc:1079':e.calculation.nutrients['fdc:1079']??null,
       'fdc:1258':e.calculation.nutrients['fdc:1258']??null,

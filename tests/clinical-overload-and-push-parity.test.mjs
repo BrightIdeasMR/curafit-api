@@ -215,10 +215,11 @@ test('KAN-114 N8: allergen aliases, menu fixes, 45+ regional dishes per region, 
     if (oilItem) assert.ok(Number(oilItem.grams) <= 10, `Keto ${tpl.id} has excessive raw sunfloweroil: ${oilItem.grams}g`);
   }
 
-  // 100% Arabic food catalog display names ready
+  // 100% Arabic food catalog display names ready (Halal-purged catalog v5)
   const meta = JSON.parse(await readFile('data/meta.json', 'utf8'));
   assert.equal(meta.name_pending_count, 0);
-  assert.equal(meta.name_ready_count, 3291);
+  assert.equal(meta.name_ready_count, meta.total_usable_count);
+  assert.equal(meta.total_usable_count, 3176);
 });
 
 test('KAN-114 N9: opt-in carb cycling (+10% training / -5% rest, fixed protein) and 8-week diet break suggestion', () => {

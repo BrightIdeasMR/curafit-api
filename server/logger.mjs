@@ -60,6 +60,8 @@ export function logEvent(level, event, meta = {}) {
     console.error(JSON.stringify(entry));
   } else if (level === 'warn') {
     console.warn(JSON.stringify(entry));
+  } else if (level === 'info') {
+    console.log(JSON.stringify(entry));
   }
   return entry;
 }

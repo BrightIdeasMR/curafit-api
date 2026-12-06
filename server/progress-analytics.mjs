@@ -44,9 +44,10 @@ export function computeStreakAndEngagement(s, now = clockNow()) {
     const endBound = s.seasonalFlex.endDate && s.seasonalFlex.endDate < today ? s.seasonalFlex.endDate : today;
     for (let d = s.seasonalFlex.startDate; d <= endBound && flexSet.size < 365; d = dateOffset(d, 1)) flexSet.add(d);
   }
+  const pauseDates = new Set();
   if (s.coachingPause?.active && validDate(s.coachingPause.startedOn)) {
     const pauseBound = s.coachingPause.pauseUntil && s.coachingPause.pauseUntil < today ? s.coachingPause.pauseUntil : today;
-    for (let d = s.coachingPause.startedOn; d <= pauseBound && flexSet.size < 365; d = dateOffset(d, 1)) flexSet.add(d);
+    for (let d = s.coachingPause.startedOn; d <= pauseBound && pauseDates.size < 365; d = dateOffset(d, 1)) pauseDates.add(d);
   }
   const freezeDates = (s.streakFreezes || []).map(entry => (typeof entry === 'string' ? entry : entry?.date)).filter(Boolean);
   const freezes = new Set(freezeDates);
@@ -60,11 +61,17 @@ export function computeStreakAndEngagement(s, now = clockNow()) {
   };
 
   const todayQualified = qualified.has(today);
+  const todayPaused = pauseDates.has(today);
   let currentDays = 0;
-  let cursor = todayQualified ? today : dateOffset(today, -1);
-  while (currentDays < 3650) {
+  let cursor = (todayQualified || todayPaused) ? today : dateOffset(today, -1);
+  let steps = 0;
+  while (steps < 3650 && currentDays < 3650) {
+    steps++;
     if (qualified.has(cursor)) {
       currentDays++;
+      cursor = dateOffset(cursor, -1);
+    } else if (pauseDates.has(cursor)) {
+      // Coaching pause freezes streak continuity without falsely inflating streak days (BE-P1-20)
       cursor = dateOffset(cursor, -1);
     } else if (cursor < today && activeDates.size > 0 && qualified.has(dateOffset(cursor, -1)) && !hasFreezeNearby(cursor)) {
       autoAppliedFreezes.push(cursor);
@@ -174,14 +181,14 @@ export function computeProgressAnalytics(s, { range = '30d', exerciseId = null }
       complete: Boolean(f.complete)
     }));
 
-  // Weekly training volume
+  // Weekly training volume (excludes assisted counterweight logs per BE-P1-17)
   const weekBuckets = new Map();
   for (const l of s.workoutLogs || []) {
     if (!validDate(l.date) || l.date < fromDate || l.date > today) continue;
     const d = new Date(`${l.date}T12:00:00Z`);
     const weekStart = dateOffset(l.date, -d.getUTCDay());
     const ws = workingSetsOf(l.sets).filter(set => !set.pain);
-    const vol = ws.reduce((sum, set) => sum + Number(set.kg || 0) * Number(set.reps || 0), 0);
+    const vol = l.loadMode === 'assisted' ? 0 : ws.reduce((sum, set) => sum + Number(set.kg || 0) * Number(set.reps || 0) * (l.laterality === 'each_side' && l.bothSides ? 2 : 1), 0);
     const cur = weekBuckets.get(weekStart) || { weekStart, totalVolumeKg: 0, totalSets: 0 };
     cur.totalVolumeKg = Math.round((cur.totalVolumeKg + vol) * 10) / 10;
     cur.totalSets += ws.length;

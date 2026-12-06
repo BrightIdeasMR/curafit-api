@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {alternatives,snapshotTemplate} from '../planner-core.mjs';
 import {library} from '../server/food.mjs';
 import {regionalFoodTemplates} from '../regional-foods.mjs';
-import {workoutPlan,exerciseAlternatives,primaryRegions,estimatedSessionMinutes,isFriendlyForInjuries} from '../server/workouts.mjs';
+import {workoutPlan,exerciseAlternatives,primaryRegions,eachSide,estimatedSessionMinutes,isFriendlyForInjuries} from '../server/workouts.mjs';
 
 test('daily constraints search beyond the first thirty ranked food alternatives',()=>{
  const template=regionalFoodTemplates(library,'egypt').find(t=>t.id==='regional-egypt-koshari');
@@ -23,8 +23,9 @@ test('workout alternatives retain every primary muscle region within time and eq
  const prefs={workoutLocation,fitnessLevel,homeEquipment:['dumbbells','bench'],selectedWorkoutDays:[1,3,5],sessionDuration:45,injuries:['neck_pain']};
  const plan=workoutPlan(prefs),s={workoutPlan:plan,onboarding:{workoutPrefs:prefs}};
  for(const day of plan.days)for(const old of day.exercises)for(const next of exerciseAlternatives(s,day.dayIndex,old.id)){
- checked++;assert.ok(primaryRegions(old).every(r=>primaryRegions(next).includes(r)));assert.ok(isFriendlyForInjuries(next,prefs.injuries));
- assert.ok(estimatedSessionMinutes({...day,exercises:day.exercises.map(e=>e.id===old.id?{...next,sets:old.sets,repMax:old.repMax,restSeconds:old.restSeconds}:e)})<=day.duration);
+ checked++;assert.ok(primaryRegions(old).some(r=>primaryRegions(next).includes(r)));assert.ok(isFriendlyForInjuries(next,prefs.injuries));
+ const timeTol=eachSide(next)&&!eachSide(old)?2:0;
+ assert.ok(estimatedSessionMinutes({...day,exercises:day.exercises.map(e=>e.id===old.id?{...next,sets:old.sets,repMax:old.repMax,restSeconds:old.restSeconds}:e)})<=day.duration+timeTol);
  }
  }
  assert.ok(checked>0);

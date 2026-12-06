@@ -4,8 +4,31 @@ on:
     branches: [dev, main]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Run full verification suite
+        run: npm run check
+      - name: Run clinical and workout matrix audit
+        run: npm run audit:matrix
+
   deploy:
+    needs: verify
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -14,26 +37,22 @@ jobs:
           node-version: 24
           cache: npm
 
-      - name: Check Cloudflare deployment secret
-        id: cf_check
+      - name: Validate Cloudflare credentials
         env:
           CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
           if [ -z "$CF_TOKEN" ]; then
-            echo "enabled=false" >> "$GITHUB_OUTPUT"
-            echo "NOTICE: CLOUDFLARE_API_TOKEN secret is not configured in GitHub Actions; skipping auto-deploy."
-          else
-            echo "enabled=true" >> "$GITHUB_OUTPUT"
+            echo "ERROR: CLOUDFLARE_API_TOKEN secret is not configured in GitHub Actions."
+            exit 1
           fi
 
-      - name: Install dependencies and build
-        if: steps.cf_check.outputs.enabled == 'true'
+      - name: Install dependencies and build Worker
         run: |
           npm ci
           npm run build
 
       - name: Deploy Cloud Dev (dev branch)
-        if: steps.cf_check.outputs.enabled == 'true' && github.ref_name == 'dev'
+        if: github.ref_name == 'dev'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -41,11 +60,40 @@ jobs:
           npx wrangler d1 migrations apply curafit-db-dev --remote --config wrangler.jsonc --env dev
           npx wrangler deploy --config wrangler.jsonc --env dev
 
+      - name: Post-deploy Cloud Dev smoke probe
+        if: github.ref_name == 'dev'
+        run: |
+          curl -fsS https://curafit-api-dev.bright-ideas.workers.dev/v1/health | grep -q '"status":"ok"'
+          curl -fsS https://curafit-api-dev.bright-ideas.workers.dev/v1/capabilities | grep -q '"apiVersion":"1"'
+
+      - name: Backup Production D1 before migrations (main branch)
+        if: github.ref_name == 'main'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          mkdir -p backups
+          npx wrangler d1 export curafit-db-prod --remote --config wrangler.jsonc --output backups/curafit-db-prod-pre-deploy.sql
+
+      - name: Upload Production D1 pre-deploy backup artifact
+        if: github.ref_name == 'main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: curafit-db-prod-pre-deploy-${{ github.run_id }}
+          path: backups/curafit-db-prod-pre-deploy.sql
+          retention-days: 14
+
       - name: Deploy Production (main branch)
-        if: steps.cf_check.outputs.enabled == 'true' && github.ref_name == 'main'
+        if: github.ref_name == 'main'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           npx wrangler d1 migrations apply curafit-db-prod --remote --config wrangler.jsonc
           npx wrangler deploy --config wrangler.jsonc
+
+      - name: Post-deploy Production smoke probe
+        if: github.ref_name == 'main'
+        run: |
+          curl -fsS https://curafit-api.bright-ideas.workers.dev/v1/health | grep -q '"status":"ok"'
+          curl -fsS https://curafit-api.bright-ideas.workers.dev/v1/capabilities | grep -q '"apiVersion":"1"'

@@ -64,9 +64,13 @@ export function firstWeekMessages(state,today,notes){
   text=texts[day];if([3,5].includes(day)){action='Log any current barrier';actionTarget='feedback';actionCode='BRIEF_ACTION_SHARE_FEEDBACK';}
  }
  const note={role:'followup',key:`first-week-${day}`,code:'BRIEF_FIRST_WEEK',actionCode,params:{...(userName?{userName}:{}),day,stage,activeDays:dates.length,todayRecorded,completedFood,completedSessions,...(dates.length?{lastLogDate:dates.at(-1)}:{})},priority:'normal',text,action,actionTarget};
- const index=result.findIndex(n=>n.role==='followup');if(index>=0)result[index]=note;else result.push(note);
+ const index=result.findIndex(n=>n.role==='followup');
+ if(index>=0){
+  const prevFollow=result[index];
+  result[index]=note;
+  if(prevFollow?.key?.startsWith('cycle-'))result.push({...prevFollow,role:'cycle_awareness'});
+ }else result.push(note);
  for(const n of result){
-  if(n.role!=='followup')delete n.actionTarget;
   if(n.role==='nutrition'&&n.key==='food-missing'){
    n.params={...(n.params||{}),isFirstWeek:true,day};
    n.actionCode='BRIEF_ACTION_LOG_MEAL';

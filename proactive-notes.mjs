@@ -20,6 +20,8 @@ function pickSafeRegionalProteinSwaps(state, limit = 2) {
       diseases: profile.diseases || []
     })
   ]);
+  const blockedFoodIds = new Set(Array.isArray(prefs.excludedFoodIds) ? prefs.excludedFoodIds : []);
+  const allowedProteins = Array.isArray(prefs.proteins) && prefs.proteins.length ? new Set(prefs.proteins) : null;
   const diseases = new Set(profile.diseases || []);
   if (diseases.has('celiac') || (prefs.excludedGroups || []).includes('gluten')) {
     blockedKeys.add('oats');
@@ -27,7 +29,8 @@ function pickSafeRegionalProteinSwaps(state, limit = 2) {
 
   const candidates = [];
   for (const ing of Object.values(library.ingredients || {})) {
-    if (!ing || blockedKeys.has(ing.key)) continue;
+    if (!ing || blockedKeys.has(ing.key) || (ing.food_id && blockedFoodIds.has(ing.food_id))) continue;
+    if (allowedProteins && ing.protein_group && !allowedProteins.has(ing.protein_group)) continue;
     if (!dietIngredientAllowed(ing, diet)) continue;
     if (region !== 'any' && Array.isArray(ing.regions) && !ing.regions.includes(region)) continue;
     const ingBudget = BUDGET_RANK[ing.budget_tier || 'medium'] || 2;
@@ -35,8 +38,10 @@ function pickSafeRegionalProteinSwaps(state, limit = 2) {
     const proteinPer100 = Number(ing.values?.protein || 0);
     const energyPer100 = Number(ing.values?.energy || 0);
     const sodiumPer100 = Number(ing.values?.sodium || 0);
+    const satPer100 = Number(ing.values?.saturated || 0);
     if (proteinPer100 < 8 || energyPer100 <= 0) continue;
     if ((diseases.has('hypertension') || diseases.has('kidney')) && sodiumPer100 > 350) continue;
+    if (diseases.has('fatty_liver') && (satPer100 > 4.5 || Number(ing.values?.sugars || 0) > 10)) continue;
     const isPrimaryProtein = ['protein'].includes(ing.role) || ['chicken', 'fish', 'meat', 'eggs', 'dairy', 'legumes'].includes(ing.protein_group);
     if (!isPrimaryProtein) continue;
     const score = proteinPer100 + (ingBudget <= 1 ? 4 : 0);
@@ -131,12 +136,13 @@ export function evaluateProactiveSpecialistNote(state, today, nowMs = Date.now()
     state.cycleSettings?.enabled &&
     (state.cycleSettings.lastPeriodStartDate === today || (state.cycleLogs || []).some(l => l.date === today && l.periodStart === true))
   );
+  const ms = state.profile.maternalStatus || 'none';
   const maternityChangedToday = Boolean(
-    isPregnantStatus(state.profile.maternalStatus) &&
+    ms !== 'none' &&
     (state.history || []).some(h => {
-      if (h.kind !== 'profile' || !h.at) return false;
+      if (!['profile', 'profile_clinical_update'].includes(h.kind) || !h.at) return false;
       const hDate = localDate(Date.parse(h.at), tz);
-      return hDate === today && h.profile?.maternalStatus !== state.profile.maternalStatus;
+      return hDate === today && h.profile?.maternalStatus !== ms;
     })
   );
 
@@ -234,20 +240,20 @@ export function evaluateProactiveSpecialistNote(state, today, nowMs = Date.now()
     const planRef = (state.planRefs || []).find(p => p.id === state.active_plan_id);
     const targetProt = Number(plan?.targets?.protein || planRef?.protein || state.lastCalibrationMetadata?.adjustedMacros?.protein || 0);
     if (targetProt > 0) {
-      const foodByDate = new Map((state.foodLogs || []).filter(f => f.date && Number(f.energy || 0) > 0 && f.protein != null).map(f => [f.date, f]));
+      const foodByDate = new Map((state.foodLogs || []).filter(f => f.date && Number(f.energy || 0) > 0 && (f.protein != null || f.knownProtein != null)).map(f => [f.date, { ...f, _effProtein: f.protein != null ? Number(f.protein) : Number(f.knownProtein) }]));
       const f0 = foodByDate.get(today);
       const f1 = foodByDate.get(dateOffset(today, -1));
       const f2 = foodByDate.get(dateOffset(today, -2));
-      const pair = (f0 && f0.complete && f1 && Number(f0.protein) < targetProt * 0.8 && Number(f1.protein) < targetProt * 0.8)
+      const pair = (f0 && f0.complete && f1 && f0._effProtein < targetProt * 0.8 && f1._effProtein < targetProt * 0.8)
         ? [f1, f0]
-        : (f1 && f2 && Number(f1.protein) < targetProt * 0.8 && Number(f2.protein) < targetProt * 0.8)
+        : (f1 && f2 && f1._effProtein < targetProt * 0.8 && f2._effProtein < targetProt * 0.8)
           ? [f2, f1]
           : null;
       if (pair) {
         const swaps = pickSafeRegionalProteinSwaps(state, 2);
         if (swaps.length >= 1) {
           const swapNamesEn = swaps.map(sw => sw.nameEn).join(' or ');
-          const avgProtein = Math.round((Number(pair[0].protein) + Number(pair[1].protein)) / 2);
+          const avgProtein = Math.round((pair[0]._effProtein + pair[1]._effProtein) / 2);
           return {
             trigger: 'proactive_protein_swaps',
             role: 'nutrition',

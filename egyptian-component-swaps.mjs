@@ -177,6 +177,9 @@ const BREAKFAST_PROTEINS = new Set([
   'fava', 'egg', 'friedegg', 'eggwhite', 'cottage', 'feta', 'mozzarella',
   'falafel', 'tuna', 'turkey', 'greekyogurt', 'chickpeas'
 ]);
+const SNACK_PROTEINS = new Set([
+  'yogurt', 'greekyogurt', 'cottage', 'egg', 'eggwhite', 'milk', 'feta', 'mozzarella', 'chickpeas', 'soybeans'
+]);
 const LUNCH_DINNER_PROTEINS = new Set([
   'chicken', 'chickenthigh', 'chickenboiled', 'beef', 'lamb', 'turkey', 'liver',
   'fish', 'seabass', 'salmon', 'shrimp', 'tuna',
@@ -510,6 +513,7 @@ export function isCulturallyCompatibleSwap(slot, role, candidateKey, siblingKeys
 
   if (role === 'protein') {
     if (slot === 'breakfast' && !BREAKFAST_PROTEINS.has(candidateKey)) return false;
+    if (slot === 'snack' && !SNACK_PROTEINS.has(candidateKey)) return false;
     if ((slot === 'lunch' || slot === 'dinner') && !LUNCH_DINNER_PROTEINS.has(candidateKey)) return false;
     if (SEAFOOD_KEYS.has(candidateKey) && (hasColdDairy || hasRedStew)) return false;
     if (candidateKey === 'fava' && (siblings.has('rice') || siblings.has('pasta') || siblings.has('basmati'))) return false;
@@ -547,7 +551,9 @@ export function isCulturallyCompatibleSwap(slot, role, candidateKey, siblingKeys
 }
 
 function snapToPracticalGrams(candidate, rawGrams) {
-  const minG = Math.max(15, Number(candidate.min_g || 20));
+  const minG = candidate.role === 'fat'
+    ? Math.max(5, Number(candidate.min_g || 5))
+    : Math.max(15, Number(candidate.min_g || 20));
   const maxG = Math.min(500, Number(candidate.max_g || 300));
   const clamped = Math.max(minG, Math.min(maxG, rawGrams));
   const measure = resolveEgyptianHouseholdMeasure(candidate.key, clamped);
@@ -614,6 +620,7 @@ export function computeMealComponentAlternatives({
       if (targetRole === 'fat' && !SWAPPABLE_HEALTHY_FATS.has(cand.key)) return null;
       if (targetRole === 'veg' && ['taro', 'cauliflower', 'pumpkin'].includes(cand.key)) return null;
       if (targetRole === 'protein' && meal.slot === 'breakfast' && ['liver', 'lamb', 'beef', 'shrimp', 'seabass', 'salmon', 'fish'].includes(cand.key)) return null;
+      if (targetRole === 'protein' && meal.slot === 'snack' && !SNACK_PROTEINS.has(cand.key)) return null;
       if (siblingsSet.has(cand.key)) return null;
     }
 

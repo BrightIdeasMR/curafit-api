@@ -46,15 +46,16 @@ export const METRICS = [
   "sugars",
 ];
 
-// Fallback micronutrient estimates per 100g ONLY for estimated_values display & DASH/fiber checks
+// Fallback micronutrient estimates per 100g ONLY for estimated_values display & DASH/CKD/fiber checks
 // when a regional reference (like Egyptian Baladi bread or AUB Lebanon dishes) lacks a measured value.
 const FALLBACK_MICROS = {
-  bread: { fiber: "4.2", saturated: "0.3", sodium: "380", sugars: "1.5" },
-  shawarma_chicken: { fiber: "0.5", saturated: "2.1", sodium: "420", sugars: "0.5" },
-  shawarma_beef: { fiber: "0.5", saturated: "4.2", sodium: "440", sugars: "0.5" },
-  tabbouleh: { fiber: "2.4", saturated: "0.3", sodium: "180", sugars: "1.2" },
-  fattoush: { fiber: "2.1", saturated: "0.3", sodium: "210", sugars: "1.4" },
-  babaghanouj: { fiber: "2.5", saturated: "0.4", sodium: "190", sugars: "1.5" },
+  bread: { fiber: "4.2", saturated: "0.3", sodium: "380", sugars: "1.5", potassium: "145", phosphorus: "110", iron: "2.4" },
+  shawarma_chicken: { fiber: "0.5", saturated: "2.1", sodium: "420", sugars: "0.5", potassium: "270", phosphorus: "195", iron: "1.2" },
+  shawarma_beef: { fiber: "0.5", saturated: "4.2", sodium: "440", sugars: "0.5", potassium: "290", phosphorus: "205", iron: "2.5" },
+  falafel: { fiber: "4.9", saturated: "2.4", sodium: "460", sugars: "1.6", potassium: "310", phosphorus: "165", iron: "2.6" },
+  tabbouleh: { fiber: "2.4", saturated: "0.3", sodium: "180", sugars: "1.2", potassium: "240", phosphorus: "45", iron: "1.4" },
+  fattoush: { fiber: "2.1", saturated: "0.3", sodium: "210", sugars: "1.4", potassium: "220", phosphorus: "42", iron: "1.1" },
+  babaghanouj: { fiber: "2.5", saturated: "0.4", sodium: "190", sugars: "1.5", potassium: "235", phosphorus: "65", iron: "0.9" },
 };
 const UNIT_FACTORS = Object.freeze(Object.fromEntries(METRICS.map((k) => [k, "1"])));
 const FALLBACK_METRIC_KEYS = ["fiber", "saturated", "sodium", "sugars"];
@@ -670,9 +671,21 @@ export function planningTemplates(lib, prefs, includeRegional = true, profile = 
 }
 export function applyDietMacroTargets(baseTargets, dietType = 'balanced', profile = {}) {
   const targets = { ...baseTargets };
+  const isPregnant = isPregnantStatus(profile?.maternalStatus || targets?.maternal_status);
+  const hasKidney = Array.isArray(profile?.diseases) && profile.diseases.includes('kidney');
+  const hasGout = Array.isArray(profile?.diseases) && profile.diseases.includes('gout');
+  const maternalStatus = profile?.maternalStatus || targets?.maternal_status || 'none';
+  const maternalProteinAddon = hasKidney ? 0
+    : maternalStatus === 'pregnant_t2' ? CLINICAL_CONSTANTS.PREGNANCY_T2_EXTRA_PROTEIN_G
+    : maternalStatus === 'pregnant_t3' ? CLINICAL_CONSTANTS.PREGNANCY_T3_EXTRA_PROTEIN_G
+    : maternalStatus === 'breastfeeding' ? CLINICAL_CONSTANTS.BREASTFEEDING_EXTRA_PROTEIN_G
+    : 0;
   if (dietType === 'high_protein') {
     const weightBasis = targets.effective_weight ?? Number(profile?.weight || 75);
-    const maxFactor = targets.max_protein_factor ?? CLINICAL_CONSTANTS.PROTEIN_MAX_STANDARD;
+    const clinicalCap = hasKidney ? CLINICAL_CONSTANTS.PROTEIN_CAP_KIDNEY
+      : hasGout ? CLINICAL_CONSTANTS.PROTEIN_CAP_GOUT
+      : CLINICAL_CONSTANTS.PROTEIN_MAX_STANDARD;
+    const maxFactor = Math.min(clinicalCap, targets.max_protein_factor ?? CLINICAL_CONSTANTS.PROTEIN_MAX_STANDARD);
     const isActiveOrCutting = (targets.training_days || 0) > 0 || ['lose', 'muscle_gain'].includes(profile?.goal);
     const desiredHighFactor = isActiveOrCutting
       ? CLINICAL_CONSTANTS.PROTEIN_FACTOR_HIGH_PROTEIN_MAX
@@ -681,7 +694,9 @@ export function applyDietMacroTargets(baseTargets, dietType = 'balanced', profil
       ? Math.max(1.4, Math.floor(((targets.energy * 0.42) / 4 / Math.max(1, weightBasis)) * 10) / 10)
       : desiredHighFactor;
     const resolvedFactor = Math.min(maxFactor, Math.max(targets.protein_factor || CLINICAL_CONSTANTS.PROTEIN_FACTOR_HIGH_PROTEIN_MIN, Math.min(desiredHighFactor, energyCappedFactor)));
-    targets.protein = round(weightBasis * resolvedFactor);
+    const rawProt = round(weightBasis * resolvedFactor + maternalProteinAddon);
+    const maxSafeProtByEnergy = targets.energy > 0 ? round((targets.energy * (isPregnant ? 0.35 : 0.42)) / 4) : rawProt;
+    targets.protein = Math.min(rawProt, maxSafeProtByEnergy);
     targets.protein_factor = resolvedFactor;
     targets.carbs = round(Math.max(0, targets.energy - targets.protein * 4 - targets.fat * 9) / 4);
   } else if (dietType === 'low_carb') {
@@ -692,6 +707,11 @@ export function applyDietMacroTargets(baseTargets, dietType = 'balanced', profil
     targets.carbs = 30;
     targets.fat = round(Math.max(0, targets.energy - targets.protein * 4 - 120) / 9);
     targets.carb_target_scope = 'Target 30 g total carbohydrates (strict ceiling <= 50 g/day; total carbs, not net carbs).';
+  }
+  if (isPregnant && !['keto', 'low_carb'].includes(dietType) && targets.carbs < CLINICAL_CONSTANTS.PREGNANCY_MIN_CARBS_G) {
+    targets.carbs = CLINICAL_CONSTANTS.PREGNANCY_MIN_CARBS_G;
+    const remFatKcal = Math.max(targets.energy * 0.20, targets.energy - targets.protein * 4 - targets.carbs * 4);
+    targets.fat = round(Math.max(0, remFatKcal) / 9);
   }
   return targets;
 }
@@ -736,17 +756,16 @@ function fastEvalParts(template, parts, lib) {
     if (firstCarbId === null) firstCarbId = i.carb_id;
     else if (i.carb_id !== firstCarbId) multiCarb = true;
     if (p.key === "tuna") tunaGrams += g;
-    const ev = i.nutrient_evidence;
-    if (ev) {
-      const kVal = ev["fdc:1092"]?.value != null ? Number(ev["fdc:1092"].value) : null;
-      const pVal = ev["fdc:1091"]?.value != null ? Number(ev["fdc:1091"].value) : null;
-      if (kVal != null && Number.isFinite(kVal)) { hasPot = true; potMg += kVal * f; }
-      if (pVal != null && Number.isFinite(pVal)) {
-        hasPhos = true;
-        const itemPhos = pVal * f;
-        phosMg += itemPhos;
-        bioPhosMg += itemPhos * (ANIMAL_GROUPS.has(i.protein_group) ? 0.65 : 0.40);
-      }
+    const ev = i.nutrient_evidence || {};
+    const fb = FALLBACK_MICROS[p.key];
+    const kVal = ev["fdc:1092"]?.value != null ? Number(ev["fdc:1092"].value) : (fb?.potassium != null ? Number(fb.potassium) : null);
+    const pVal = ev["fdc:1091"]?.value != null ? Number(ev["fdc:1091"].value) : (fb?.phosphorus != null ? Number(fb.phosphorus) : null);
+    if (kVal != null && Number.isFinite(kVal)) { hasPot = true; potMg += kVal * f; }
+    if (pVal != null && Number.isFinite(pVal)) {
+      hasPhos = true;
+      const itemPhos = pVal * f;
+      phosMg += itemPhos;
+      bioPhosMg += itemPhos * (ANIMAL_GROUPS.has(i.protein_group) ? 0.65 : 0.40);
     }
   }
   return {
@@ -853,7 +872,7 @@ export function checkPlanFeasibility(profile, prefs, lib, seed = 'preview') {
       }).filter((a) => {
         if (sodiumLimitMg != null) {
           const sod = a.fast.values.sodium;
-          return sod != null && (usedSod + Number(sod) <= sodiumLimitMg) && Number(sod) <= sodiumLimitMg * slot.share * 1.35;
+          if (sod == null || (usedSod + Number(sod) > sodiumLimitMg) || Number(sod) > sodiumLimitMg * slot.share * 1.35) return false;
         }
         if (hasCholesterol) {
           if (usedSat + snapSatKcal(a.fast) > satLimitFor(targets.energy) + 0.5) return false;
@@ -1039,9 +1058,10 @@ function totalsForParts(parts, lib) {
     const ing = lib.ingredients[p.key];
     const g = Number(p.grams) || 0;
     const ev = ing?.nutrient_evidence || {};
-    const kVal = ev["fdc:1092"]?.value != null ? Number(ev["fdc:1092"].value) : null;
-    const pVal = ev["fdc:1091"]?.value != null ? Number(ev["fdc:1091"].value) : null;
-    const feVal = ev["fdc:1089"]?.value != null ? Number(ev["fdc:1089"].value) : null;
+    const fb = FALLBACK_MICROS[p.key];
+    const kVal = ev["fdc:1092"]?.value != null ? Number(ev["fdc:1092"].value) : (fb?.potassium != null ? Number(fb.potassium) : null);
+    const pVal = ev["fdc:1091"]?.value != null ? Number(ev["fdc:1091"].value) : (fb?.phosphorus != null ? Number(fb.phosphorus) : null);
+    const feVal = ev["fdc:1089"]?.value != null ? Number(ev["fdc:1089"].value) : (fb?.iron != null ? Number(fb.iron) : null);
     if (kVal != null && Number.isFinite(kVal)) { hasPot = true; potMg += (kVal * g) / 100; }
     if (pVal != null && Number.isFinite(pVal)) {
       hasPhos = true;
@@ -1162,6 +1182,11 @@ export function fitMealParts(t, desiredEnergy, desiredProtein, lib, options = {}
   const protIndices = [];
   const protIndicesOrig = [];
   const energyIndices = [];
+  const oilItemsCount = !isKeto
+    ? items.filter(it => it.key === "olive" || it.key === "sunfloweroil").length
+    : 0;
+  const maxTotalOilPerMeal = desiredEnergy > 850 ? 27 : 18;
+  const perOilCap = oilItemsCount > 1 ? Math.max(8, Math.floor(maxTotalOilPerMeal / oilItemsCount)) : (desiredEnergy > 850 ? 22 : 12);
   for (let idx = 0; idx < len; idx++) {
     const p = items[idx];
     const i = lib.ingredients[p.key];
@@ -1169,8 +1194,9 @@ export function fitMealParts(t, desiredEnergy, desiredProtein, lib, options = {}
     const lo = (!capProtein && isMainMeal && i.role === "protein" && (i.protein_group === "chicken" || i.protein_group === "meat" || i.protein_group === "fish") && desiredProtein >= 22)
       ? Math.max(baseMin, Math.min(Number(p.grams) || 120, desiredEnergy >= 750 ? 140 : 110))
       : baseMin;
-    const hi = (p.key === "olive" && !isKeto && p.max_g == null)
-      ? (desiredEnergy > 850 ? 22 : 12)
+    const isCookingOil = p.key === "olive" || p.key === "sunfloweroil";
+    const hi = (isCookingOil && !isKeto)
+      ? Math.min(p.max_g ?? i.max_g, perOilCap)
       : (p.max_g ?? i.max_g);
     const g = Math.round(clamp(Number(p.grams) * scale, lo, hi));
     const ePer100 = Number(i.values.energy);
@@ -1376,6 +1402,11 @@ export function addDays(date, offset) {
 function planCoverageError(stage,message){
  return apiError('PLAN_CONSTRAINTS_UNMET',message,{status:400,params:{stage},retryable:false,fieldErrors:[{field:'preferences',code:stage,message}]});
 }
+const RETRYABLE_MAKE_WEEK_CODES = new Set([
+  'PLAN_CONSTRAINTS_UNMET', 'HIGH_PROTEIN_TARGET_UNMET', 'DASH_SODIUM_LIMIT_EXCEEDED',
+  'KIDNEY_SODIUM_LIMIT_EXCEEDED', 'CHOLESTEROL_SATURATED_FAT_EXCEEDED',
+  'CARB_LIMIT_EXCEEDED', 'LIBRARY_INSUFFICIENT_FOR_DIET_GOALS', 'MATERNAL_MIN_CARBS_UNMET'
+]);
 export function makeWeek(profile, prefs, lib, startDate, seed = "1", acceptedEnergy = null) {
   let lastError, bestPlan = null, bestScore = Infinity;
   for(let attempt=0;attempt<4;attempt++){
@@ -1389,7 +1420,8 @@ export function makeWeek(profile, prefs, lib, startDate, seed = "1", acceptedEne
       if(plan.days.every(day=>!needsNutritionImprovement(day.summary,day.targets)))return plan;
     }catch(error){
       const stage=error.fieldErrors?.[0]?.code;
-      if(error.code!=='PLAN_CONSTRAINTS_UNMET'||!['NUTRIENT_TARGETS_UNMET','NO_CANDIDATE_WITHIN_DIET_LIMITS'].includes(stage))throw error;
+      const isRetryablePlanErr=error.code==='PLAN_CONSTRAINTS_UNMET'&&['NUTRIENT_TARGETS_UNMET','NO_CANDIDATE_WITHIN_DIET_LIMITS'].includes(stage);
+      if(!isRetryablePlanErr&&!(RETRYABLE_MAKE_WEEK_CODES.has(error.code)&&error.code!=='PLAN_CONSTRAINTS_UNMET'))throw error;
       lastError=error;
     }
   }
@@ -1404,7 +1436,7 @@ export function makeWeek(profile, prefs, lib, startDate, seed = "1", acceptedEne
       const score=plan.days.reduce((sum,day)=>sum+repairObjective(day.summary,day.targets),0);
       if(score<bestScore){bestPlan=plan;bestScore=score;}
     }catch(error){
-      if(error.code!=='PLAN_CONSTRAINTS_UNMET')throw error;
+      if(!RETRYABLE_MAKE_WEEK_CODES.has(error.code))throw error;
       lastError=error;
     }
   }
@@ -1480,12 +1512,14 @@ function buildWeek(profile, prefs, lib, startDate, seed, acceptedEnergy, include
     (targets.training_days || 0) > 0 &&
     (targets.training_days || 0) < 7 &&
     !['keto', 'low_carb'].includes(p.diet) &&
-    !isPregnant
+    !isPregnant &&
+    !hasGlycemic
   );
   let ccWorkoutMult = CLINICAL_CONSTANTS.CARB_CYCLING_WORKOUT_MULTIPLIER;
   let ccRestMult = CLINICAL_CONSTANTS.CARB_CYCLING_REST_MULTIPLIER;
   if (carbCyclingEnabled) {
-    // Balance weekly workout vs rest multipliers so 7-day average calories remain steady around targets.energy.
+    // Balance weekly workout vs rest multipliers so 7-day average calories remain steady around targets.energy
+    // even when rest days clamp at minSafeEnergyFloor (BE-P1-32).
     let actualWorkoutDays = 0;
     for (let dIdx = 0; dIdx < 7; dIdx++) {
       if (workoutDayIndices.has(new Date(addDays(startDate, dIdx) + "T12:00:00Z").getUTCDay())) actualWorkoutDays++;
@@ -1493,8 +1527,12 @@ function buildWeek(profile, prefs, lib, startDate, seed, acceptedEnergy, include
     const nTrain = Math.max(1, Math.min(6, actualWorkoutDays || targets.training_days || 3));
     const nRest = 7 - nTrain;
     const desiredRestDrop = Math.min(0.15, (0.10 * nTrain) / nRest);
-    ccRestMult = Math.round((1 - desiredRestDrop) * 1000) / 1000;
-    ccWorkoutMult = Math.round((1 + (desiredRestDrop * nRest) / nTrain) * 1000) / 1000;
+    const minFloor = minSafeEnergyFloor(profile);
+    const unclampedRestEnergy = Math.round((targets.energy * (1 - desiredRestDrop)) / 10) * 10;
+    const clampedRestEnergy = Math.max(minFloor, unclampedRestEnergy);
+    const effectiveRestDrop = targets.energy > 0 ? Math.max(0, (targets.energy - clampedRestEnergy) / targets.energy) : 0;
+    ccRestMult = Math.round((1 - effectiveRestDrop) * 1000) / 1000;
+    ccWorkoutMult = Math.round((1 + (effectiveRestDrop * nRest) / nTrain) * 1000) / 1000;
     const upPct = Math.round((ccWorkoutMult - 1) * 100);
     const downPct = Math.round((1 - ccRestMult) * 100);
     targets.carb_cycling = true;
@@ -1772,6 +1810,19 @@ function buildWeek(profile, prefs, lib, startDate, seed, acceptedEnergy, include
       }
       return entry;
     };
+    const countCommittedTunaMeals = (excludeMeal = null) => {
+      let count = 0;
+      for (const prevDay of days) {
+        for (const pm of prevDay.meals || []) {
+          if ((pm.snapshot?.ingredients || []).some(i => i.key === 'tuna')) count++;
+        }
+      }
+      for (const cm of meals) {
+        if (cm === excludeMeal) continue;
+        if ((cm.snapshot?.ingredients || []).some(i => i.key === 'tuna')) count++;
+      }
+      return count;
+    };
     for(let repair=0;repair<repairBudget&&needsNutritionImprovement(sumSnapshots(meals.map(m=>m.snapshot)),dayTargets);repair++){
       const currentSummary=sumSnapshots(meals.map(m=>m.snapshot));
       const curHasIssues=nutritionQualityIssues(currentSummary,dayTargets).length>0;
@@ -1779,7 +1830,7 @@ function buildWeek(profile, prefs, lib, startDate, seed, acceptedEnergy, include
       const gap=Math.max(0,dayTargets.protein-Number(currentSummary.values.protein));
       for(const meal of meals){
         let baseE=0,baseP=0,baseC=0,baseCNull=false,baseCarbId=null,baseMultiCarb=false;
-        let baseSod=0,baseSodNull=false,baseSatKcal=0,baseTunaG=0;
+        let baseSod=0,baseSodNull=false,baseSatKcal=0,baseTunaG=0,basePot=0,basePhos=0,baseBioPhos=0;
         for(const m of meals){
           if(m===meal)continue;
           const sv=m.snapshot.values;
@@ -1793,12 +1844,18 @@ function buildWeek(profile, prefs, lib, startDate, seed, acceptedEnergy, include
           if(sv.sodium==null)baseSodNull=true; else baseSod+=Number(sv.sodium);
           if(hasCholesterol)baseSatKcal+=snapSatKcal(m.snapshot);
           if(isPregnant)baseTunaG+=(m.snapshot.ingredients||[]).filter(i=>i.key==='tuna').reduce((s,i)=>s+Number(i.grams||0),0);
+          if(hasKidney){
+            basePot+=Number(m.snapshot.clinical_micros?.potassium_mg||0);
+            basePhos+=Number(m.snapshot.clinical_micros?.phosphorus_mg||0);
+            baseBioPhos+=Number(m.snapshot.clinical_micros?.bioavailable_phosphorus_mg||0);
+          }
         }
+        const tunaOtherMeals=isPregnant?countCommittedTunaMeals(meal):0;
         const desiredEnergies=[...new Set([meal.target_energy,Math.max(1,dayTargets.energy-Number(currentSummary.values.energy)+Number(meal.snapshot.values.energy))])];
         const desiredProtein=meal.target_protein+gap/Math.max(1,meals.length-1);
         for(const template of pool){
           if(!template.meal_slots.includes(meal.slot))continue;
-          if(isPregnant&&tunaMealsUsed>=CLINICAL_CONSTANTS.PREGNANCY_TUNA_MAX_WEEKLY_SERVINGS&&template.items.some(i=>i.key==='tuna'))continue;
+          if(isPregnant&&tunaOtherMeals>=CLINICAL_CONSTANTS.PREGNANCY_TUNA_MAX_WEEKLY_SERVINGS&&template.items.some(i=>i.key==='tuna'))continue;
           for(const desiredEnergy of desiredEnergies){
             const key=template.id+'|repair|'+desiredEnergy+'|'+desiredProtein+(fitOpts.capProtein?'|cap':'')+(fitOpts.reduceCarbs?'|rc':'');
             const entry=getOrFitRepair(template,desiredEnergy,desiredProtein,key);
@@ -1809,7 +1866,10 @@ function buildWeek(profile, prefs, lib, startDate, seed, acceptedEnergy, include
             const candMultiCarb=baseMultiCarb||entry.evalFast.carb_ids.length>1||(baseCarbId!=null&&entry.evalFast.carb_ids.length===1&&entry.evalFast.carb_ids[0]!==baseCarbId);
             const candCarbs=(baseCNull||fv.carbs==null||candMultiCarb)?null:baseC+fv.carbs;
             if((p.diet==='keto'||p.diet==='low_carb')&&(candCarbs==null||candCarbs>(p.diet==='keto'?50.5:130.5)))continue;
-            const candFastSummary={values:{energy:baseE+(fv.energy||0),protein:baseP+(fv.protein||0),carbs:candCarbs}};
+            const candFastSummary={
+              values:{energy:baseE+(fv.energy||0),protein:baseP+(fv.protein||0),carbs:candCarbs},
+              ...(hasKidney?{clinical_micros:{potassium_mg:basePot+Number(entry.evalFast.clinical_micros?.potassium_mg||0),phosphorus_mg:basePhos+Number(entry.evalFast.clinical_micros?.phosphorus_mg||0),bioavailable_phosphorus_mg:baseBioPhos+Number(entry.evalFast.clinical_micros?.bioavailable_phosphorus_mg||0)}}:{})
+            };
             if(!curHasIssues&&nutritionQualityIssues(candFastSummary,dayTargets).length)continue;
             const fastScore=repairObjective(candFastSummary,dayTargets);
             if(fastScore>=current+1e-4)continue;
@@ -1820,12 +1880,19 @@ function buildWeek(profile, prefs, lib, startDate, seed, acceptedEnergy, include
             // Never trade an already valid day for a lower-scoring invalid one.
             if(!curHasIssues&&nutritionQualityIssues(candSummary,dayTargets).length)continue;
             const score=repairObjective(candSummary,dayTargets);
-            if(score<current){best={meal,snapshot};current=score;}
+            if(score<current){best={meal,snapshot,template};current=score;}
           }
         }
       }
-      if(!best)break;best.meal.snapshot=copy(best.snapshot);
+      if(!best)break;
+      best.meal.snapshot=copy(best.snapshot);
+      if(batchPrepMode&&isBatchBlockStart&&['lunch','dinner'].includes(best.meal.slot)){
+        batchSlotTemplates.set(best.meal.slot_id,best.template);
+        const blk=batchPrepBlocks.find(b=>b.blockIndex===batchBlockIndex&&b.slot===best.meal.slot);
+        if(blk){blk.templateId=best.template.id;blk.dishName=best.snapshot.name;}
+      }
     }
+    if(isPregnant)tunaMealsUsed=countCommittedTunaMeals(null);
     assertDietDay(meals.map(m=>m.snapshot),p.diet,dayTargets,profile);
     const summary = sumSnapshots(meals.map((m) => m.snapshot));
     const quality=nutritionQualityIssues(summary,dayTargets);
@@ -1881,20 +1948,35 @@ function repairObjective(summary,targets){
  const e=Math.abs(Number(summary.values.energy)-targets.energy)/targets.energy,p=Number(summary.values.protein)/Math.max(1,targets.protein);
  const conds=Array.isArray(targets.medical_conditions)?targets.medical_conditions:[];
  const kidneyHard=conds.includes('kidney')?Math.max(0,p-1.15)*200:0;
- const glycemicHard=(conds.some(d=>['diabetes','diabetes_t1','diabetes_t2','insulin_resistance','pcos'].includes(d))&&summary.values.carbs!=null&&targets.carbs<=targets.energy*0.45/4)
-  ?Math.max(0,(Number(summary.values.carbs)*4)/targets.energy-0.46)*120:0;
- return 10000*(Math.max(0,e-.15)+Math.max(0,.8-p))+100*(Math.max(0,e-.12)+Math.max(0,.85-p))+kidneyHard+glycemicHard+nutritionObjective(summary,targets);
+ const micros=summary.clinical_micros||{};
+ const ckdPotHard=conds.includes('kidney')&&micros.potassium_mg!=null&&micros.potassium_mg>CLINICAL_CONSTANTS.CKD_POTASSIUM_LIMIT_MG
+  ?((micros.potassium_mg-CLINICAL_CONSTANTS.CKD_POTASSIUM_LIMIT_MG)/200)*60:0;
+ const ckdPhosHard=conds.includes('kidney')&&micros.phosphorus_mg!=null&&micros.phosphorus_mg>CLINICAL_CONSTANTS.CKD_PHOSPHORUS_LIMIT_MG
+  ?((micros.phosphorus_mg-CLINICAL_CONSTANTS.CKD_PHOSPHORUS_LIMIT_MG)/120)*60:0;
+ const hasGlyc=conds.some(d=>['diabetes','diabetes_t1','diabetes_t2','insulin_resistance','pcos'].includes(d));
+ const glycShare=(hasGlyc&&summary.values.carbs!=null)?(Number(summary.values.carbs)*4)/Math.max(1,targets.energy):0;
+ const glycemicHard=hasGlyc?(Math.max(0,glycShare-0.455)*300+Math.max(0,glycShare-0.48)*1500):0;
+ const maternalCarbHard=(isPregnantStatus(targets.maternal_status)&&summary.values.carbs!=null&&Number(summary.values.carbs)<CLINICAL_CONSTANTS.PREGNANCY_MIN_CARBS_G)
+  ?((CLINICAL_CONSTANTS.PREGNANCY_MIN_CARBS_G-Number(summary.values.carbs))/20)*250:0;
+ return 10000*(Math.max(0,e-.15)+Math.max(0,.8-p))+100*(Math.max(0,e-.12)+Math.max(0,.85-p))+kidneyHard+ckdPotHard+ckdPhosHard+glycemicHard+maternalCarbHard+nutritionObjective(summary,targets);
 }
 function needsNutritionImprovement(summary,targets){
  const conds=Array.isArray(targets.medical_conditions)?targets.medical_conditions:[];
  const kidneyOver=conds.includes('kidney')&&Number(summary.values.protein)>targets.protein*1.15;
- const glycemicOver=conds.some(d=>['diabetes','diabetes_t1','diabetes_t2','insulin_resistance','pcos'].includes(d))&&summary.values.carbs!=null&&targets.carbs<=targets.energy*0.45/4&&Number(summary.values.carbs)>Math.max(targets.carbs*1.15,(targets.energy*0.47)/4);
- return nutritionQualityIssues(summary,targets).length>0||Number(summary.values.protein)<targets.protein*.85||Math.abs(Number(summary.values.energy)-targets.energy)>targets.energy*.12||kidneyOver||glycemicOver;
+ const micros=summary.clinical_micros||{};
+ const ckdMicroOver=conds.includes('kidney')&&(
+  (micros.potassium_mg!=null&&micros.potassium_mg>CLINICAL_CONSTANTS.CKD_POTASSIUM_LIMIT_MG)||
+  (micros.phosphorus_mg!=null&&micros.phosphorus_mg>CLINICAL_CONSTANTS.CKD_PHOSPHORUS_LIMIT_MG)
+ );
+ const hasGlyc=conds.some(d=>['diabetes','diabetes_t1','diabetes_t2','insulin_resistance','pcos'].includes(d));
+ const glycemicOver=hasGlyc&&summary.values.carbs!=null&&((Number(summary.values.carbs)*4)/Math.max(1,targets.energy)>0.475);
+ const maternalCarbUnder=isPregnantStatus(targets.maternal_status)&&summary.values.carbs!=null&&Number(summary.values.carbs)<CLINICAL_CONSTANTS.PREGNANCY_MIN_CARBS_G;
+ return nutritionQualityIssues(summary,targets).length>0||Number(summary.values.protein)<targets.protein*.85||Math.abs(Number(summary.values.energy)-targets.energy)>targets.energy*.12||kidneyOver||ckdMicroOver||glycemicOver||maternalCarbUnder;
 }
 export function nutritionQualityIssues(summary,targets){
  const messages=[],energy=Number(summary.values.energy),protein=Number(summary.values.protein);
- if(summary.values.energy==null||!Number.isFinite(energy)||Math.abs(energy-targets.energy)>targets.energy*.15)messages.push('السعرات أبعد من 15% عن الهدف.');
- if(summary.values.protein==null||!Number.isFinite(protein)||protein<targets.protein*.8)messages.push('البروتين أقل من 80% من الهدف.');
+ if(summary.values.energy==null||!Number.isFinite(energy)||Math.abs(energy-targets.energy)>targets.energy*.15)messages.push('Daily calories are more than 15% away from target.');
+ if(summary.values.protein==null||!Number.isFinite(protein)||protein<targets.protein*.8)messages.push('Daily protein is below 80% of target.');
  return messages;
 }
 function resolveDayAssessmentPolicy(targets, opts = {}) {
@@ -2090,9 +2172,27 @@ export function scaleSnapshot(snapshot, multiplier) {
         : product(snapshot.values[k], String(q)),
     ]),
   );
+  const scaledEstimated = snapshot.estimated_values
+    ? Object.fromEntries(
+        Object.entries(snapshot.estimated_values).map(([k, v]) => [
+          k,
+          v == null ? null : product(v, String(q)),
+        ]),
+      )
+    : undefined;
+  const scaledMicros = snapshot.clinical_micros
+    ? {
+        potassium_mg: snapshot.clinical_micros.potassium_mg == null ? null : Math.round(Number(snapshot.clinical_micros.potassium_mg) * q),
+        phosphorus_mg: snapshot.clinical_micros.phosphorus_mg == null ? null : Math.round(Number(snapshot.clinical_micros.phosphorus_mg) * q),
+        bioavailable_phosphorus_mg: snapshot.clinical_micros.bioavailable_phosphorus_mg == null ? null : Math.round(Number(snapshot.clinical_micros.bioavailable_phosphorus_mg) * q),
+        iron_mg: snapshot.clinical_micros.iron_mg == null ? null : round(Number(snapshot.clinical_micros.iron_mg) * q, 1),
+      }
+    : undefined;
   const result = {
     ...copy(snapshot),
     values,
+    ...(scaledEstimated ? { estimated_values: scaledEstimated } : {}),
+    ...(scaledMicros ? { clinical_micros: scaledMicros } : {}),
     fruit_veg_g: round((snapshot.fruit_veg_g || 0) * q),
     ingredients: (snapshot.ingredients || []).map((i) => ({
       ...copy(i),

@@ -56,6 +56,9 @@ export async function issueTokenPair({ db, env, user, sessionId, deviceId, exist
   const audience = env?.AUTH_AUDIENCE || 'egypt-nutrition-coach-kmm';
   const entitlement = (user.entitlement === 'pro' || user.entitlement === 'premium') ? 'pro' : 'free';
 
+  const signingKid = typeof env?.AUTH_JWT_SIGNING_KID === 'string' && env.AUTH_JWT_SIGNING_KID.trim()
+    ? env.AUTH_JWT_SIGNING_KID.trim()
+    : null;
   const accessToken = await signHs256Jwt({
     iss: issuer,
     aud: audience,
@@ -66,7 +69,7 @@ export async function issueTokenPair({ db, env, user, sessionId, deviceId, exist
     entitlement,
     iat: nowSec,
     exp: nowSec + accessTtl
-  }, secret);
+  }, secret, signingKid ? { kid: signingKid } : {});
 
   const refreshToken = generateRefreshToken();
   const refreshHash = await sha256Hex(refreshToken);
@@ -198,7 +201,10 @@ export async function refreshUserSession(db, env, body, request) {
         issued.payload.refreshExpiresAt,
         tokenHash,
         nowIso
-      )
+      ),
+      db.prepare(
+        'UPDATE coaching_auth_sessions SET expires_at=? WHERE user_id=? AND session_id=? AND revoked_at IS NULL'
+      ).bind(issued.payload.refreshExpiresAt, userRow.user_id, row.session_id)
     ]);
 
     if (!refreshRes[0].meta?.changes) {
@@ -249,15 +255,31 @@ export async function logoutUserSession(db, auth, body = {}) {
     throw createApiError('Invalid sessionId parameter.', 400, { code: 'INVALID_SESSION_ID' });
   }
   const nowIso = new Date().toISOString();
-  await db.prepare(
-    'INSERT OR REPLACE INTO coaching_auth_sessions(user_id,session_id,device_id,created_at,expires_at,revoked_at) VALUES(?,?,?,?,?,?)'
-  ).bind(auth.userId, String(targetSession), auth.deviceId || 'logout', nowIso, null, nowIso).run();
+  let targetDeviceId = null;
+  if (allDevices) {
+    await db.prepare(
+      'INSERT OR REPLACE INTO coaching_auth_sessions(user_id,session_id,device_id,created_at,expires_at,revoked_at) VALUES(?,?,?,?,?,?)'
+    ).bind(auth.userId, '__all__', auth.deviceId || 'logout', nowIso, null, nowIso).run();
+  } else {
+    const existingRow = await db.prepare(
+      'SELECT device_id FROM coaching_auth_sessions WHERE user_id=? AND session_id=?'
+    ).bind(auth.userId, String(targetSession)).first().catch(() => null);
+    targetDeviceId = existingRow?.device_id || (targetSession === auth.sessionId ? auth.deviceId : null);
+    const upd = await db.prepare(
+      'UPDATE coaching_auth_sessions SET revoked_at=? WHERE user_id=? AND session_id=?'
+    ).bind(nowIso, auth.userId, String(targetSession)).run();
+    if (!upd?.meta?.changes) {
+      await db.prepare(
+        'INSERT OR IGNORE INTO coaching_auth_sessions(user_id,session_id,device_id,created_at,expires_at,revoked_at) VALUES(?,?,?,?,?,?)'
+      ).bind(auth.userId, String(targetSession), targetDeviceId || 'logout', nowIso, null, nowIso).run();
+    }
+  }
   await revokeRefreshTokensForSession(db, auth.userId, targetSession, nowIso);
   try {
     if (allDevices) {
       await db.prepare('DELETE FROM coaching_push_tokens WHERE user_id=?').bind(auth.userId).run();
-    } else if (auth.deviceId) {
-      await db.prepare('DELETE FROM coaching_push_tokens WHERE user_id=? AND device_id=?').bind(auth.userId, auth.deviceId).run();
+    } else if (targetDeviceId) {
+      await db.prepare('DELETE FROM coaching_push_tokens WHERE user_id=? AND device_id=?').bind(auth.userId, targetDeviceId).run();
     }
   } catch (e) {
     if (!/no such table/i.test(e?.message || '')) throw e;

@@ -230,3 +230,27 @@ Generated automatically from [`contracts/coaching-codes.json`](../contracts/coac
 | `CKD_POTASSIUM_ELEVATED` | `clinical` | `attention` | `potassiumMg`, `limitMg` | Estimated daily potassium exceeds the renal reference guideline; adjust high-potassium items per clinician guidance. |
 | `CKD_PHOSPHORUS_ELEVATED` | `clinical` | `attention` | `phosphorusMg`, `limitMg` | Estimated daily phosphorus exceeds the renal reference guideline; favor plant-based proteins and review with your clinician. |
 | `LOW_IRON_FOR_ANEMIA` | `clinical` | `attention` | `ironMg` | Estimated daily iron is modest for anemia support; pair iron-rich foods with vitamin C and separate tea/coffee by 2 hours. |
+| `POSTPARTUM_EARLY_WORKOUT_CLEARANCE` | `eligibility` | `requires_review` | — | Physician clearance is required before starting resistance training during early postpartum recovery. |
+| `UNDERWEIGHT_DEFICIT_BLOCKED` | `nutrition` | `hold` | — | Calorie reductions are disabled when current BMI is below 18.5 for safety. |
+| `UNDERWEIGHT_BMI_SAFETY_MAINTENANCE` | `adaptation` | `attention` | `bmi` | Your current BMI ({bmi}) is below 18.5; your CuraFit Specialist Team recommends transitioning to maintenance immediately. |
+| `BRIEF_GOAL_WEIGHT_REACHED` | `brief` | `attention` | `averageWeight`, `targetWeight` | Milestone reached! Your recent weight average ({averageWeight} kg) reached your goal ({targetWeight} kg); review the maintenance transition. |
+| `GOAL_TRANSITION_WORKOUT_REFRESH_AVAILABLE` | `training` | `info` | — | Your nutrition goal moved to maintenance; refresh your workout plan when ready to align training intensity with maintenance. |
+| `CLINICAL_RENAL_MICRO_REVIEW` | `clinical` | `attention` | — | Renal micronutrient safety review recommended: verify daily potassium and phosphorus portions with your treating clinician. |
+| `HIGH_ENERGY_LOW_MEAL_COUNT_WARNING` | `nutrition` | `attention` | `energy`, `mealsCount` | Your daily calorie target ({energy} kcal) across {mealsCount} meals creates very large plates; consider 4 to 5 meals for digestive comfort. |
+| `SEASONAL_DEFICIT_HOLD` | `nutrition` | `info` | — | Calorie reductions are paused while Seasonal Flex mode is active. |
+| `RAMADAN_DEFICIT_HOLD` | `nutrition` | `info` | — | Calorie reductions are paused while Ramadan mode is active. |
+| `SENIOR_MODE_PLAN_REFRESH_REQUIRED` | `clinical` | `attention` | — | Senior safety mode (70+) now applies; refresh your plan to activate senior calorie, protein, and low-impact exercise safeguards. |
+| `MATERNAL_GOAL_AUTO_MAINTAIN` | `clinical` | `info` | `maternalStatus` | Your nutrition goal shifted to maintenance to protect maternal safety during pregnancy. |
+| `DIET_AUTO_REVERTED_BALANCED` | `nutrition` | `attention` | — | Diet switched to balanced because the previous diet conflicts with your updated clinical profile. |
+| `FASTING_DISABLED_CLINICAL` | `nutrition` | `attention` | — | Intermittent fasting paused for clinical safety. |
+| `RAMADAN_DISABLED_CLINICAL` | `nutrition` | `attention` | — | Ramadan fasting mode paused pending medical clearance. |
+| `CARB_CYCLING_DISABLED_CLINICAL` | `nutrition` | `attention` | — | Carb cycling disabled for pregnancy or glycemic stability. |
+| `CUSTOM_MEAL_PLAN_COMMITTED` | `nutrition` | `info` | — | Your custom routine meal plan has been saved and calibrated against your daily targets. |
+| `RAMADAN_PRE_IFTAR_LIGHT_INTENSITY` | `training` | `info` | — | Pre-Iftar Ramadan session active: conditioning finishers are disabled and working intensity is guided conservatively (RIR >= 3). |
+| `POSTPARTUM_REBUILDING_SAFETY_ACTIVE` | `training` | `info` | — | Postpartum rebuilding safeguards active: working sets are capped conservatively and diastasis-safe movements are prioritized. |
+| `DETRAINING_REBUILD_BASELINE` | `progression` | `info` | `gapDays` | Returning after {gapDays} days away: rebuild two clean baseline sessions before increasing load. |
+| `RESCHEDULE_ADJACENT_MUSCLE_CLASH` | `training` | `attention` | `sharedRegions` | Rescheduling places overlapping muscle groups on consecutive days; monitor joint and muscular recovery closely. |
+| `SPLIT_REVIEW_KEEP_FULL_BODY_SAFETY` | `training` | `info` | `reasons` | Continuing with Full Body is recommended to keep exercise variety, joint protection, and recovery well balanced for your profile. |
+| `RAMADAN_VOLUME_MAINTENANCE_HOLD` | `training` | `info` | — | Weekly set increases are held steady during Ramadan mode to support fasting recovery. |
+| `DINING_OUT_REST_OF_DAY_REBALANCED` | `nutrition` | `info` | `remainingKcal` | Remaining unlogged meals for today were gently rescaled toward {remainingKcal} kcal while keeping protein steady. |
+| `WORKOUT_PAIN_ALTERNATIVES_QUEUED` | `training` | `attention` | `affectedRegions` | Load progression is paused for the painful joint region and joint-friendly alternatives are ready for your next set. |

@@ -3,6 +3,10 @@
 import { resolveEgyptianHouseholdMeasure } from './planner-household.mjs';
 import { sanitizeFoodDisplayName, sanitizeFoodDisplayNameEn } from './egyptian-component-swaps.mjs';
 import { dateOffset } from './coaching-shared.mjs';
+import foodPortionsRegistry from './data/food-portions-registry.json' with { type: 'json' };
+
+export const PORTION_REGISTRY = Object.freeze(foodPortionsRegistry.portionRegistry || []);
+export const COOKING_YIELD_REGISTRY = Object.freeze(foodPortionsRegistry.cookingYields || []);
 
 /**
  * Canonical supermarket staple key mapping collapsing cooking-method variants into the single
@@ -168,6 +172,7 @@ const READY_TO_EAT_SHOPPING_KEYS = new Set([
  * macro-audited `totalGrams`.
  */
 const COOKING_YIELD_FACTORS = Object.freeze({
+  ...(foodPortionsRegistry.yieldByPlanningKey || {}),
   // Lean meat, poultry, fish, liver, and shrimp lose ~25% moisture when grilled/boiled/baked (yield ~0.75)
   chicken: 0.75,
   chickenthigh: 0.75,

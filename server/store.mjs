@@ -301,7 +301,7 @@ export function deriveSyncDeltas(state,action,payload={},nowIso=isoNow(),previou
   for(const [id,item]of after)if(canonicalJson(before.get(id))!==canonicalJson(item))deltas.push({entityType:type,entityId:id,op:'upsert',payload:item});
   for(const [id]of before)if(!after.has(id))deltas.push({entityType:type,entityId:id,op:'delete',payload:{id,deletedAt:nowIso}});
  }
- const roots=[['profile',{profile:state.profile,preferences:state.preferences,onboarding:state.onboarding},{profile:previousState.profile,preferences:previousState.preferences,onboarding:previousState.onboarding}],['coaching_review',{lastReview:state.lastReview,adaptations:state.adaptations},{lastReview:previousState.lastReview,adaptations:previousState.adaptations}],['settings',{notificationPreferences:state.notificationPreferences,voiceCoachingPreferences:state.voiceCoachingPreferences,entitlements:state.entitlements,fastingState:state.fastingState,ramadanMode:state.ramadanMode,seasonalFlex:state.seasonalFlex,groceryChecks:state.groceryChecks,streakFreezes:state.streakFreezes,cycleSettings:state.cycleSettings,coachingPause:state.coachingPause||null,todayWorkoutOverrides:state.todayWorkoutOverrides||{}},{notificationPreferences:previousState.notificationPreferences,voiceCoachingPreferences:previousState.voiceCoachingPreferences,entitlements:previousState.entitlements,fastingState:previousState.fastingState,ramadanMode:previousState.ramadanMode,seasonalFlex:previousState.seasonalFlex,groceryChecks:previousState.groceryChecks,streakFreezes:previousState.streakFreezes,cycleSettings:previousState.cycleSettings,coachingPause:previousState.coachingPause||null,todayWorkoutOverrides:previousState.todayWorkoutOverrides||{}}]];
+ const roots=[['profile',{profile:state.profile,preferences:state.preferences,onboarding:state.onboarding},{profile:previousState.profile,preferences:previousState.preferences,onboarding:previousState.onboarding}],['coaching_review',{lastReview:state.lastReview,adaptations:state.adaptations},{lastReview:previousState.lastReview,adaptations:previousState.adaptations}],['settings',{notificationPreferences:state.notificationPreferences,voiceCoachingPreferences:state.voiceCoachingPreferences,entitlements:state.entitlements,fastingState:state.fastingState,ramadanMode:state.ramadanMode,seasonalFlex:state.seasonalFlex,groceryChecks:state.groceryChecks,streakFreezes:state.streakFreezes,cycleSettings:state.cycleSettings,coachingPause:state.coachingPause||null,todayWorkoutOverrides:state.todayWorkoutOverrides||{},flexDates:state.flexDates||[],sessionAdjustment:state.sessionAdjustment||null,scheduleOverrides:state.scheduleOverrides||[]},{notificationPreferences:previousState.notificationPreferences,voiceCoachingPreferences:previousState.voiceCoachingPreferences,entitlements:previousState.entitlements,fastingState:previousState.fastingState,ramadanMode:previousState.ramadanMode,seasonalFlex:previousState.seasonalFlex,groceryChecks:previousState.groceryChecks,streakFreezes:previousState.streakFreezes,cycleSettings:previousState.cycleSettings,coachingPause:previousState.coachingPause||null,todayWorkoutOverrides:previousState.todayWorkoutOverrides||{},flexDates:previousState.flexDates||[],sessionAdjustment:previousState.sessionAdjustment||null,scheduleOverrides:previousState.scheduleOverrides||[]}]];
  for(const [type,value,before]of roots)if(canonicalJson(value)!==canonicalJson(before))deltas.push({entityType:type,entityId:type,op:'upsert',payload:value});
  const oldNutrition=previousState.plans?.find(p=>p.id===previousState.active_plan_id),nutrition=state.plans?.find(p=>p.id===state.active_plan_id);
  if(canonicalJson(nutrition)!==canonicalJson(oldNutrition))deltas.push({entityType:'nutrition_plan',entityId:nutrition?.id||'active',op:nutrition?'upsert':'delete',payload:nutrition?{planId:nutrition.id,requiresFetch:true}:null});
@@ -328,9 +328,39 @@ export async function saveAccount(db,user,state,previousRevision,{key,digest,act
  previousState ||= normalizedReady?await loadAccount(db,user):empty();
  const nowIso=isoNow();
  const tz=state.profile?.timezone||'Africa/Cairo';
- const cutoffDate=dateOffset(localDate(clockNow(),tz),-95);
+ const todayStr=localDate(clockNow(),tz);
+ const cutoffDate=dateOffset(todayStr,-95);
+ const commitToken=crypto.randomUUID();
+ const commitNeedle=`"_commitToken":"${commitToken}"`;
+ const commitGuard='EXISTS(SELECT 1 FROM coaching_accounts WHERE user_id=? AND revision=? AND instr(body,?)>0)';
 
- const stateForAggregate={...state,_commitToken:crypto.randomUUID(),plans:[],workoutArchives:[]};
+ // Bound header arrays in the slim aggregate JSON so multi-year accounts stay compact (ARCH-05)
+ const boundedHistory=Array.isArray(state.history)?state.history.slice(-30):[];
+ const allAdaptations=Array.isArray(state.adaptations)?state.adaptations:[];
+ const pendingAdaptations=allAdaptations.filter(a=>a?.status==='pending');
+ const resolvedAdaptations=allAdaptations.filter(a=>a?.status!=='pending').slice(-40);
+ const boundedAdaptations=[...resolvedAdaptations,...pendingAdaptations];
+ const overrideCutoff=dateOffset(todayStr,-14);
+ const boundedTodayOverrides={};
+ for(const [k,v] of Object.entries(state.todayWorkoutOverrides||{})){
+  if(k>=overrideCutoff)boundedTodayOverrides[k]=v;
+ }
+ const schedCutoff=dateOffset(todayStr,-60);
+ const activeWpId=state.workoutPlan?.id||null;
+ const boundedScheduleOverrides=(state.scheduleOverrides||[]).filter(o=>(activeWpId&&o.planId===activeWpId)||(o.toDate&&o.toDate>=schedCutoff)||(o.fromDate&&o.fromDate>=schedCutoff)).slice(-60);
+ const boundedFlexDates=Array.isArray(state.flexDates)?state.flexDates.slice(-60):[];
+
+ const stateForAggregate={
+  ...state,
+  history:boundedHistory,
+  adaptations:boundedAdaptations,
+  todayWorkoutOverrides:boundedTodayOverrides,
+  scheduleOverrides:boundedScheduleOverrides,
+  flexDates:boundedFlexDates,
+  _commitToken:commitToken,
+  plans:[],
+  workoutArchives:[]
+ };
  delete stateForAggregate._syncDeltas;
  delete stateForAggregate._lastReceiptResource;
  delete stateForAggregate._lastReceipt;
@@ -387,18 +417,18 @@ export async function saveAccount(db,user,state,previousRevision,{key,digest,act
  const accountSql='INSERT INTO coaching_accounts(user_id,revision,body) SELECT ?,?,?'+sourceGuard+closedGuard+' ON CONFLICT(user_id) DO UPDATE SET revision=excluded.revision,body=excluded.body WHERE coaching_accounts.revision=?';
  const accountArgs=[user,state.revision,body,...(claimSource?[claimSource.userId,claimSource.revision,claimSource.userId]:[]),...(normalizedReady?[user]:[]),previousRevision];
  const statements=[db.prepare(accountSql).bind(...accountArgs)];
- for(const plan of state.plans)statements.push(db.prepare('INSERT OR IGNORE INTO coaching_plans(user_id,plan_id,created_at,body) SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM coaching_accounts WHERE user_id=? AND revision=? AND body=?)').bind(user,plan.id,plan.created_at,JSON.stringify(plan),user,state.revision,body));
- for(const plan of workouts)statements.push(db.prepare('INSERT OR IGNORE INTO coaching_workout_plans(user_id,plan_id,body) SELECT ?,?,? WHERE EXISTS(SELECT 1 FROM coaching_accounts WHERE user_id=? AND revision=? AND body=?)').bind(user,plan.id,JSON.stringify(plan),user,state.revision,body));
+ for(const plan of state.plans)statements.push(db.prepare(`INSERT OR IGNORE INTO coaching_plans(user_id,plan_id,created_at,body) SELECT ?,?,?,? WHERE ${commitGuard}`).bind(user,plan.id,plan.created_at,JSON.stringify(plan),user,state.revision,commitNeedle));
+ for(const plan of workouts)statements.push(db.prepare(`INSERT OR IGNORE INTO coaching_workout_plans(user_id,plan_id,body) SELECT ?,?,? WHERE ${commitGuard}`).bind(user,plan.id,JSON.stringify(plan),user,state.revision,commitNeedle));
  if(isBatchMode){
   for(const entry of batchEntries){
    const entryAt=entry.at||nowIso;
    const entryReceipt=JSON.stringify({revision:entry.revision,at:entryAt,action:entry.action,affected:entry.deltas||[]});
-   statements.push(db.prepare('INSERT OR IGNORE INTO coaching_requests(user_id,request_key,digest,response) SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM coaching_accounts WHERE user_id=? AND revision=? AND body=?)').bind(user,entry.key,entry.digest,entryReceipt,user,state.revision,body));
-   statements.push(db.prepare('INSERT OR IGNORE INTO coaching_changes(user_id,revision,action,at) SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM coaching_accounts WHERE user_id=? AND revision=? AND body=?)').bind(user,entry.revision,entry.action,entryAt,user,state.revision,body));
+   statements.push(db.prepare(`INSERT OR IGNORE INTO coaching_requests(user_id,request_key,digest,response) SELECT ?,?,?,? WHERE ${commitGuard}`).bind(user,entry.key,entry.digest,entryReceipt,user,state.revision,commitNeedle));
+   statements.push(db.prepare(`INSERT OR IGNORE INTO coaching_changes(user_id,revision,action,at) SELECT ?,?,?,? WHERE ${commitGuard}`).bind(user,entry.revision,entry.action,entryAt,user,state.revision,commitNeedle));
   }
  }else{
-  statements.push(db.prepare('INSERT OR IGNORE INTO coaching_requests(user_id,request_key,digest,response) SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM coaching_accounts WHERE user_id=? AND revision=? AND body=?)').bind(user,key,digest,receipt,user,state.revision,body));
-  statements.push(db.prepare('INSERT OR IGNORE INTO coaching_changes(user_id,revision,action,at) SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM coaching_accounts WHERE user_id=? AND revision=? AND body=?)').bind(user,state.revision,action,nowIso,user,state.revision,body));
+  statements.push(db.prepare(`INSERT OR IGNORE INTO coaching_requests(user_id,request_key,digest,response) SELECT ?,?,?,? WHERE ${commitGuard}`).bind(user,key,digest,receipt,user,state.revision,commitNeedle));
+  statements.push(db.prepare(`INSERT OR IGNORE INTO coaching_changes(user_id,revision,action,at) SELECT ?,?,?,? WHERE ${commitGuard}`).bind(user,state.revision,action,nowIso,user,state.revision,commitNeedle));
  }
 
  if(normalizedReady){
@@ -408,18 +438,20 @@ export async function saveAccount(db,user,state,previousRevision,{key,digest,act
     const entryAt=entry.at||nowIso;
     for(const d of entry.deltas||[]){
      const seq=++seqOffset;
-     statements.push(db.prepare('INSERT OR REPLACE INTO coaching_sync_outbox(user_id,seq,revision,entity_type,entity_id,op,at,payload) SELECT ?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM coaching_accounts WHERE user_id=? AND revision=? AND body=?)').bind(user,seq,entry.revision,d.entityType,String(d.entityId),d.op,entryAt,JSON.stringify(d.payload??{}),user,state.revision,body));
+     statements.push(db.prepare(`INSERT OR REPLACE INTO coaching_sync_outbox(user_id,seq,revision,entity_type,entity_id,op,at,payload) SELECT ?,?,?,?,?,?,?,? WHERE ${commitGuard}`).bind(user,seq,entry.revision,d.entityType,String(d.entityId),d.op,entryAt,JSON.stringify(d.payload??{}),user,state.revision,commitNeedle));
     }
    }
   }else{
    for(const d of deltas){
     const seq=++seqOffset;
-    statements.push(db.prepare('INSERT OR REPLACE INTO coaching_sync_outbox(user_id,seq,revision,entity_type,entity_id,op,at,payload) SELECT ?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM coaching_accounts WHERE user_id=? AND revision=? AND body=?)').bind(user,seq,state.revision,d.entityType,String(d.entityId),d.op,nowIso,JSON.stringify(d.payload??{}),user,state.revision,body));
+    statements.push(db.prepare(`INSERT OR REPLACE INTO coaching_sync_outbox(user_id,seq,revision,entity_type,entity_id,op,at,payload) SELECT ?,?,?,?,?,?,?,? WHERE ${commitGuard}`).bind(user,seq,state.revision,d.entityType,String(d.entityId),d.op,nowIso,JSON.stringify(d.payload??{}),user,state.revision,commitNeedle));
    }
   }
   const expectedPrevVer=useSlimV2?2:1;
   const canIncremental=previousState._normalizedStorageVersion===expectedPrevVer&&!claimSource;
-  const persistenceDeltas=canIncremental?deltas:deriveSyncDeltas(state,action,payload,nowIso,{});
+  const persistenceDeltas=canIncremental
+   ?deltas
+   :[...deriveSyncDeltas(state,action,payload,nowIso,{}),...deltas.filter(d=>d.op==='delete')];
   for(const d of persistenceDeltas){
    const storage={
     water_log:['coaching_water_logs','date'],
@@ -429,73 +461,73 @@ export async function saveAccount(db,user,state,previousRevision,{key,digest,act
     ...(extendedReady?{activity_log:['coaching_activity_logs','log_id'],body_measurement:['coaching_body_measurements','date']}:{}),
     ...(v2Ready?{food_day:['coaching_food_days','date'],flex_event:['coaching_flex_events','date'],open_workout_session:['coaching_open_workout_sessions','session_id']}:{})
    };
-   if(d.op==='delete'&&storage[d.entityType]){const [table,column]=storage[d.entityType];statements.push(db.prepare(`DELETE FROM ${table} WHERE user_id=? AND ${column}=? AND EXISTS(SELECT 1 FROM coaching_accounts WHERE user_id=? AND revision=? AND body=?)`).bind(user,String(d.entityId),user,state.revision,body));continue;}
+   if(d.op==='delete'&&storage[d.entityType]){const [table,column]=storage[d.entityType];statements.push(db.prepare(`DELETE FROM ${table} WHERE user_id=? AND ${column}=? AND ${commitGuard}`).bind(user,String(d.entityId),user,state.revision,commitNeedle));continue;}
    if(d.entityType==='food_entry'){
     if(d.op==='delete'){
-     statements.push(db.prepare('UPDATE coaching_food_entries SET deleted=1,updated_at=? WHERE user_id=? AND entry_id=? AND EXISTS(SELECT 1 FROM coaching_accounts WHERE user_id=? AND revision=? AND body=?)').bind(nowIso,user,String(d.entityId),user,state.revision,body));
+     statements.push(db.prepare(`UPDATE coaching_food_entries SET deleted=1,updated_at=? WHERE user_id=? AND entry_id=? AND ${commitGuard}`).bind(nowIso,user,String(d.entityId),user,state.revision,commitNeedle));
     }else if(d.payload){
      const e=d.payload;
-     statements.push(db.prepare('INSERT OR REPLACE INTO coaching_food_entries(user_id,entry_id,date,slot,source,updated_at,deleted,body) SELECT ?,?,?,?,?,?,0,? WHERE EXISTS(SELECT 1 FROM coaching_accounts WHERE user_id=? AND revision=? AND body=?)').bind(user,e.id,e.date,e.slot||'snack',e.source||'manual',nowIso,JSON.stringify(e),user,state.revision,body));
+     statements.push(db.prepare(`INSERT OR REPLACE INTO coaching_food_entries(user_id,entry_id,date,slot,source,updated_at,deleted,body) SELECT ?,?,?,?,?,?,0,? WHERE ${commitGuard}`).bind(user,e.id,e.date,e.slot||'snack',e.source||'manual',nowIso,JSON.stringify(e),user,state.revision,commitNeedle));
     }
    }else if(v2Ready&&d.entityType==='food_day'&&d.payload){
     const fd=d.payload;
-    statements.push(db.prepare('INSERT OR REPLACE INTO coaching_food_days(user_id,date,complete,energy,protein,planned_energy,adherence,source,plan_id,updated_at,body) SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM coaching_accounts WHERE user_id=? AND revision=? AND body=?)').bind(user,fd.date,fd.complete?1:0,Number(fd.energy||0),fd.protein??null,fd.plannedEnergy??null,fd.adherence??null,fd.source||'entries',fd.planId||null,nowIso,JSON.stringify(fd),user,state.revision,body));
+    statements.push(db.prepare(`INSERT OR REPLACE INTO coaching_food_days(user_id,date,complete,energy,protein,planned_energy,adherence,source,plan_id,updated_at,body) SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE ${commitGuard}`).bind(user,fd.date,fd.complete?1:0,Number(fd.energy||0),fd.protein??null,fd.plannedEnergy??null,fd.adherence??null,fd.source||'entries',fd.planId||null,nowIso,JSON.stringify(fd),user,state.revision,commitNeedle));
    }else if(v2Ready&&d.entityType==='flex_event'&&d.payload){
     const fl=d.payload;
-    statements.push(db.prepare('INSERT OR REPLACE INTO coaching_flex_events(user_id,date,updated_at,body) SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM coaching_accounts WHERE user_id=? AND revision=? AND body=?)').bind(user,fl.date,nowIso,JSON.stringify(fl),user,state.revision,body));
+    statements.push(db.prepare(`INSERT OR REPLACE INTO coaching_flex_events(user_id,date,updated_at,body) SELECT ?,?,?,? WHERE ${commitGuard}`).bind(user,fl.date,nowIso,JSON.stringify(fl),user,state.revision,commitNeedle));
    }else if(v2Ready&&d.entityType==='open_workout_session'&&d.payload){
     const os=d.payload;
-    statements.push(db.prepare('INSERT OR REPLACE INTO coaching_open_workout_sessions(user_id,session_id,date,updated_at,body) SELECT ?,?,?,?,? WHERE EXISTS(SELECT 1 FROM coaching_accounts WHERE user_id=? AND revision=? AND body=?)').bind(user,os.id,os.date||localDate(clockNow(),tz),nowIso,JSON.stringify(os),user,state.revision,body));
+    statements.push(db.prepare(`INSERT OR REPLACE INTO coaching_open_workout_sessions(user_id,session_id,date,updated_at,body) SELECT ?,?,?,?,? WHERE ${commitGuard}`).bind(user,os.id,os.date||localDate(clockNow(),tz),nowIso,JSON.stringify(os),user,state.revision,commitNeedle));
    }else if(d.entityType==='water_log'&&d.payload){
     const w=d.payload;
-    statements.push(db.prepare('INSERT OR REPLACE INTO coaching_water_logs(user_id,date,cups,liters,updated_at,body) SELECT ?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM coaching_accounts WHERE user_id=? AND revision=? AND body=?)').bind(user,w.date,w.cups||0,String(w.liters||0),nowIso,JSON.stringify(w),user,state.revision,body));
+    statements.push(db.prepare(`INSERT OR REPLACE INTO coaching_water_logs(user_id,date,cups,liters,updated_at,body) SELECT ?,?,?,?,?,? WHERE ${commitGuard}`).bind(user,w.date,w.cups||0,String(w.liters||0),nowIso,JSON.stringify(w),user,state.revision,commitNeedle));
    }else if(d.entityType==='weight_log'&&d.payload){
     const w=d.payload;
-    statements.push(db.prepare('INSERT OR REPLACE INTO coaching_weight_logs(user_id,date,kg,source,updated_at,body) SELECT ?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM coaching_accounts WHERE user_id=? AND revision=? AND body=?)').bind(user,w.date,String(w.kg),w.source||'manual',nowIso,JSON.stringify(w),user,state.revision,body));
+    statements.push(db.prepare(`INSERT OR REPLACE INTO coaching_weight_logs(user_id,date,kg,source,updated_at,body) SELECT ?,?,?,?,?,? WHERE ${commitGuard}`).bind(user,w.date,String(w.kg),w.source||'manual',nowIso,JSON.stringify(w),user,state.revision,commitNeedle));
    }else if(d.entityType==='workout_log'&&d.op==='delete'){
-    statements.push(db.prepare('UPDATE coaching_workout_logs SET deleted=1,updated_at=? WHERE user_id=? AND log_id=? AND EXISTS(SELECT 1 FROM coaching_accounts WHERE user_id=? AND revision=? AND body=?)').bind(nowIso,user,String(d.entityId),user,state.revision,body));
+    statements.push(db.prepare(`UPDATE coaching_workout_logs SET deleted=1,updated_at=? WHERE user_id=? AND log_id=? AND ${commitGuard}`).bind(nowIso,user,String(d.entityId),user,state.revision,commitNeedle));
    }else if(d.entityType==='workout_log'&&d.payload){
     const l=d.payload;
-    statements.push(db.prepare('INSERT OR REPLACE INTO coaching_workout_logs(user_id,log_id,date,exercise_id,plan_id,updated_at,deleted,body) SELECT ?,?,?,?,?,?,0,? WHERE EXISTS(SELECT 1 FROM coaching_accounts WHERE user_id=? AND revision=? AND body=?)').bind(user,l.id,l.date,l.exerciseId,l.planId||'unknown',nowIso,JSON.stringify(l),user,state.revision,body));
+    statements.push(db.prepare(`INSERT OR REPLACE INTO coaching_workout_logs(user_id,log_id,date,exercise_id,plan_id,updated_at,deleted,body) SELECT ?,?,?,?,?,?,0,? WHERE ${commitGuard}`).bind(user,l.id,l.date,l.exerciseId,l.planId||'unknown',nowIso,JSON.stringify(l),user,state.revision,commitNeedle));
    }else if(d.entityType==='workout_session'&&d.payload){
     const sess=d.payload;
-    statements.push(db.prepare('INSERT OR REPLACE INTO coaching_sessions(user_id,session_id,date,day_index,status,updated_at,body) SELECT ?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM coaching_accounts WHERE user_id=? AND revision=? AND body=?)').bind(user,sess.id,sess.date,sess.dayIndex||0,sess.status||'completed',nowIso,JSON.stringify(sess),user,state.revision,body));
+    statements.push(db.prepare(`INSERT OR REPLACE INTO coaching_sessions(user_id,session_id,date,day_index,status,updated_at,body) SELECT ?,?,?,?,?,?,? WHERE ${commitGuard}`).bind(user,sess.id,sess.date,sess.dayIndex||0,sess.status||'completed',nowIso,JSON.stringify(sess),user,state.revision,commitNeedle));
    }else if(d.entityType==='recovery_checkin'&&d.payload){
     const c=d.payload;
-    statements.push(db.prepare('INSERT OR REPLACE INTO coaching_checkins(user_id,date,at,body) SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM coaching_accounts WHERE user_id=? AND revision=? AND body=?)').bind(user,c.date,c.at||nowIso,JSON.stringify(c),user,state.revision,body));
+    statements.push(db.prepare(`INSERT OR REPLACE INTO coaching_checkins(user_id,date,at,body) SELECT ?,?,?,? WHERE ${commitGuard}`).bind(user,c.date,c.at||nowIso,JSON.stringify(c),user,state.revision,commitNeedle));
    }else if(extendedReady&&d.entityType==='activity_log'&&d.payload){
     const a=d.payload;
-    statements.push(db.prepare('INSERT OR REPLACE INTO coaching_activity_logs(user_id,log_id,date,source,external_record_id,updated_at,body) SELECT ?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM coaching_accounts WHERE user_id=? AND revision=? AND body=?)').bind(user,a.id,a.date,a.source||'manual',a.externalRecordId||null,nowIso,JSON.stringify(a),user,state.revision,body));
+    statements.push(db.prepare(`INSERT OR REPLACE INTO coaching_activity_logs(user_id,log_id,date,source,external_record_id,updated_at,body) SELECT ?,?,?,?,?,?,? WHERE ${commitGuard}`).bind(user,a.id,a.date,a.source||'manual',a.externalRecordId||null,nowIso,JSON.stringify(a),user,state.revision,commitNeedle));
    }else if(extendedReady&&d.entityType==='body_measurement'&&d.payload){
     const m=d.payload;
-    statements.push(db.prepare('INSERT OR REPLACE INTO coaching_body_measurements(user_id,date,body,updated_at) SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM coaching_accounts WHERE user_id=? AND revision=? AND body=?)').bind(user,m.date,JSON.stringify(m),nowIso,user,state.revision,body));
+    statements.push(db.prepare(`INSERT OR REPLACE INTO coaching_body_measurements(user_id,date,body,updated_at) SELECT ?,?,?,? WHERE ${commitGuard}`).bind(user,m.date,JSON.stringify(m),nowIso,user,state.revision,commitNeedle));
    }else if(extendedReady&&d.entityType==='food_favorite'){
     if(d.op==='delete'){
-     statements.push(db.prepare('DELETE FROM coaching_food_favorites WHERE user_id=? AND favorite_id=? AND EXISTS(SELECT 1 FROM coaching_accounts WHERE user_id=? AND revision=? AND body=?)').bind(user,String(d.entityId),user,state.revision,body));
+     statements.push(db.prepare(`DELETE FROM coaching_food_favorites WHERE user_id=? AND favorite_id=? AND ${commitGuard}`).bind(user,String(d.entityId),user,state.revision,commitNeedle));
     }else if(d.payload){
      const f=d.payload;
-     statements.push(db.prepare('INSERT OR REPLACE INTO coaching_food_favorites(user_id,favorite_id,name,source,body,created_at) SELECT ?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM coaching_accounts WHERE user_id=? AND revision=? AND body=?)').bind(user,f.id,f.name,f.source||'manual',JSON.stringify(f),f.createdAt||nowIso,user,state.revision,body));
+     statements.push(db.prepare(`INSERT OR REPLACE INTO coaching_food_favorites(user_id,favorite_id,name,source,body,created_at) SELECT ?,?,?,?,?,? WHERE ${commitGuard}`).bind(user,f.id,f.name,f.source||'manual',JSON.stringify(f),f.createdAt||nowIso,user,state.revision,commitNeedle));
     }
    }else if(wellnessReady&&d.entityType==='custom_recipe'){
     if(d.op==='delete'){
-     statements.push(db.prepare('DELETE FROM coaching_custom_recipes WHERE user_id=? AND id=? AND EXISTS(SELECT 1 FROM coaching_accounts WHERE user_id=? AND revision=? AND body=?)').bind(user,String(d.entityId),user,state.revision,body));
+     statements.push(db.prepare(`DELETE FROM coaching_custom_recipes WHERE user_id=? AND id=? AND ${commitGuard}`).bind(user,String(d.entityId),user,state.revision,commitNeedle));
     }else if(d.payload){
      const r=d.payload;
-     statements.push(db.prepare('INSERT OR REPLACE INTO coaching_custom_recipes(user_id,id,name,servings,total_grams,payload_json,created_at,updated_at) SELECT ?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM coaching_accounts WHERE user_id=? AND revision=? AND body=?)').bind(user,r.id,r.name,Number(r.servings)||1,Number(r.totalGrams)||0,JSON.stringify(r),r.createdAt||nowIso,r.updatedAt||nowIso,user,state.revision,body));
+     statements.push(db.prepare(`INSERT OR REPLACE INTO coaching_custom_recipes(user_id,id,name,servings,total_grams,payload_json,created_at,updated_at) SELECT ?,?,?,?,?,?,?,? WHERE ${commitGuard}`).bind(user,r.id,r.name,Number(r.servings)||1,Number(r.totalGrams)||0,JSON.stringify(r),r.createdAt||nowIso,r.updatedAt||nowIso,user,state.revision,commitNeedle));
     }
    }else if(wellnessReady&&d.entityType==='cardio_log'){
     if(d.op==='delete'){
-     statements.push(db.prepare('DELETE FROM coaching_cardio_logs WHERE user_id=? AND id=? AND EXISTS(SELECT 1 FROM coaching_accounts WHERE user_id=? AND revision=? AND body=?)').bind(user,String(d.entityId),user,state.revision,body));
+     statements.push(db.prepare(`DELETE FROM coaching_cardio_logs WHERE user_id=? AND id=? AND ${commitGuard}`).bind(user,String(d.entityId),user,state.revision,commitNeedle));
     }else if(d.payload){
      const c=d.payload;
-     statements.push(db.prepare('INSERT OR REPLACE INTO coaching_cardio_logs(user_id,id,date,modality,duration_minutes,intensity,distance_km,estimated_kcal,source,external_record_id,body,updated_at) SELECT ?,?,?,?,?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM coaching_accounts WHERE user_id=? AND revision=? AND body=?)').bind(user,c.id,c.date,c.modality,Number(c.durationMinutes)||0,c.intensity||'moderate',c.distanceKm??null,Number(c.estimatedKcal)||0,c.source||'manual',c.externalRecordId||null,JSON.stringify(c),c.updatedAt||nowIso,user,state.revision,body));
+     statements.push(db.prepare(`INSERT OR REPLACE INTO coaching_cardio_logs(user_id,id,date,modality,duration_minutes,intensity,distance_km,estimated_kcal,source,external_record_id,body,updated_at) SELECT ?,?,?,?,?,?,?,?,?,?,?,? WHERE ${commitGuard}`).bind(user,c.id,c.date,c.modality,Number(c.durationMinutes)||0,c.intensity||'moderate',c.distanceKm??null,Number(c.estimatedKcal)||0,c.source||'manual',c.externalRecordId||null,JSON.stringify(c),c.updatedAt||nowIso,user,state.revision,commitNeedle));
     }
    }else if(wellnessReady&&d.entityType==='cycle_log'){
     if(d.op==='delete'){
-     statements.push(db.prepare('DELETE FROM coaching_cycle_logs WHERE user_id=? AND date=? AND EXISTS(SELECT 1 FROM coaching_accounts WHERE user_id=? AND revision=? AND body=?)').bind(user,String(d.entityId),user,state.revision,body));
+     statements.push(db.prepare(`DELETE FROM coaching_cycle_logs WHERE user_id=? AND date=? AND ${commitGuard}`).bind(user,String(d.entityId),user,state.revision,commitNeedle));
     }else if(d.payload){
      const cy=d.payload;
-     statements.push(db.prepare('INSERT OR REPLACE INTO coaching_cycle_logs(user_id,date,period_start,flow_level,cramp_severity,body,updated_at) SELECT ?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM coaching_accounts WHERE user_id=? AND revision=? AND body=?)').bind(user,cy.date,cy.periodStart?1:0,cy.flowLevel||'none',Number(cy.crampSeverity)||0,JSON.stringify(cy),cy.updatedAt||nowIso,user,state.revision,body));
+     statements.push(db.prepare(`INSERT OR REPLACE INTO coaching_cycle_logs(user_id,date,period_start,flow_level,cramp_severity,body,updated_at) SELECT ?,?,?,?,?,?,? WHERE ${commitGuard}`).bind(user,cy.date,cy.periodStart?1:0,cy.flowLevel||'none',Number(cy.crampSeverity)||0,JSON.stringify(cy),cy.updatedAt||nowIso,user,state.revision,commitNeedle));
     }
    }
   }
@@ -503,43 +535,43 @@ export async function saveAccount(db,user,state,previousRevision,{key,digest,act
    const prevFreezes=new Set((canIncremental?(previousState.streakFreezes||[]):[]).map(x=>typeof x==='string'?x:x?.date).filter(Boolean));
    const nextFreezes=new Set((state.streakFreezes||[]).map(x=>typeof x==='string'?x:x?.date).filter(Boolean));
    for(const dStr of nextFreezes){
-    if(!prevFreezes.has(dStr))statements.push(db.prepare('INSERT OR IGNORE INTO coaching_streak_freezes(user_id,date,auto_applied,created_at) SELECT ?,?,0,? WHERE EXISTS(SELECT 1 FROM coaching_accounts WHERE user_id=? AND revision=? AND body=?)').bind(user,dStr,nowIso,user,state.revision,body));
+    if(!prevFreezes.has(dStr))statements.push(db.prepare(`INSERT OR IGNORE INTO coaching_streak_freezes(user_id,date,auto_applied,created_at) SELECT ?,?,0,? WHERE ${commitGuard}`).bind(user,dStr,nowIso,user,state.revision,commitNeedle));
    }
    for(const dStr of prevFreezes){
-    if(!nextFreezes.has(dStr))statements.push(db.prepare('DELETE FROM coaching_streak_freezes WHERE user_id=? AND date=? AND EXISTS(SELECT 1 FROM coaching_accounts WHERE user_id=? AND revision=? AND body=?)').bind(user,dStr,user,state.revision,body));
+    if(!nextFreezes.has(dStr))statements.push(db.prepare(`DELETE FROM coaching_streak_freezes WHERE user_id=? AND date=? AND ${commitGuard}`).bind(user,dStr,user,state.revision,commitNeedle));
    }
    const prevChecks=canIncremental?(previousState.groceryChecks||{}):{};
    const nextChecks=state.groceryChecks||{};
    for(const [k,v] of Object.entries(nextChecks)){
     if(!v||typeof v.planId!=='string'||typeof v.ingredientKey!=='string')continue;
     if(canonicalJson(prevChecks[k])!==canonicalJson(v)){
-     statements.push(db.prepare('INSERT OR REPLACE INTO coaching_grocery_checks(user_id,plan_id,ingredient_key,checked,updated_at) SELECT ?,?,?,?,? WHERE EXISTS(SELECT 1 FROM coaching_accounts WHERE user_id=? AND revision=? AND body=?)').bind(user,v.planId,v.ingredientKey,v.checked?1:0,v.updatedAt||nowIso,user,state.revision,body));
+     statements.push(db.prepare(`INSERT OR REPLACE INTO coaching_grocery_checks(user_id,plan_id,ingredient_key,checked,updated_at) SELECT ?,?,?,?,? WHERE ${commitGuard}`).bind(user,v.planId,v.ingredientKey,v.checked?1:0,v.updatedAt||nowIso,user,state.revision,commitNeedle));
     }
    }
    for(const [k,v] of Object.entries(prevChecks)){
     if(!Object.hasOwn(nextChecks,k)&&v&&typeof v.planId==='string'&&typeof v.ingredientKey==='string'){
-     statements.push(db.prepare('DELETE FROM coaching_grocery_checks WHERE user_id=? AND plan_id=? AND ingredient_key=? AND EXISTS(SELECT 1 FROM coaching_accounts WHERE user_id=? AND revision=? AND body=?)').bind(user,v.planId,v.ingredientKey,user,state.revision,body));
+     statements.push(db.prepare(`DELETE FROM coaching_grocery_checks WHERE user_id=? AND plan_id=? AND ingredient_key=? AND ${commitGuard}`).bind(user,v.planId,v.ingredientKey,user,state.revision,commitNeedle));
     }
    }
   }
  }
 
  if(coachingReady){
-  const entities=previousState._coachingStorage&&!claimSource?deltas:deriveSyncDeltas(state,action,payload,nowIso,{});
+  const entities=previousState._coachingStorage&&!claimSource?deltas:[...deriveSyncDeltas(state,action,payload,nowIso,{}),...deltas.filter(d=>d.op==='delete')];
   for(const d of entities){
    const location={coaching_case:['coaching_cases','case_id'],coaching_feedback:['coaching_feedback','feedback_id']}[d.entityType];
    if(!location)continue;
    const [table,column]=location;
-   if(d.op==='delete')statements.push(db.prepare(`DELETE FROM ${table} WHERE user_id=? AND ${column}=? AND EXISTS(SELECT 1 FROM coaching_accounts WHERE user_id=? AND revision=? AND body=?)`).bind(user,d.entityId,user,state.revision,body));
-   else statements.push(db.prepare(`INSERT OR REPLACE INTO ${table}(user_id,${column},date,body) SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM coaching_accounts WHERE user_id=? AND revision=? AND body=?)`).bind(user,d.entityId,d.payload.date,JSON.stringify(d.payload),user,state.revision,body));
+   if(d.op==='delete')statements.push(db.prepare(`DELETE FROM ${table} WHERE user_id=? AND ${column}=? AND ${commitGuard}`).bind(user,d.entityId,user,state.revision,commitNeedle));
+   else statements.push(db.prepare(`INSERT OR REPLACE INTO ${table}(user_id,${column},date,body) SELECT ?,?,?,? WHERE ${commitGuard}`).bind(user,d.entityId,d.payload.date,JSON.stringify(d.payload),user,state.revision,commitNeedle));
   }
  }
 
  if(claimSource){
   const from=claimSource.userId;
-  for(const [table,columns]of [['coaching_plans','plan_id,created_at,body'],['coaching_workout_plans','plan_id,body'],['coaching_account_consents','consent_type,version,accepted,at'],...(extendedReady?[['coaching_grocery_checks','plan_id,ingredient_key,checked,updated_at']]:[])])statements.push(db.prepare(`INSERT OR IGNORE INTO ${table}(user_id,${columns}) SELECT ?,${columns} FROM ${table} WHERE user_id=? AND EXISTS(SELECT 1 FROM coaching_accounts WHERE user_id=? AND revision=? AND body=?)`).bind(user,from,user,state.revision,body));
-  for(const table of ['coaching_food_entries','coaching_water_logs','coaching_weight_logs','coaching_workout_logs','coaching_sessions','coaching_checkins','coaching_sync_outbox','coaching_account_consents','coaching_requests','coaching_plans','coaching_workout_plans','coaching_changes','coaching_accounts',...(coachingReady?['coaching_cases','coaching_feedback']:[]),...(extendedReady?['coaching_activity_logs','coaching_body_measurements','coaching_food_favorites','coaching_grocery_checks','coaching_streak_freezes']:[]),...(wellnessReady?['coaching_custom_recipes','coaching_cardio_logs','coaching_cycle_logs']:[]),...(v2Ready?['coaching_food_days','coaching_flex_events','coaching_open_workout_sessions']:[])])statements.push(db.prepare(`DELETE FROM ${table} WHERE user_id=? AND EXISTS(SELECT 1 FROM coaching_accounts WHERE user_id=? AND revision=? AND body=?)`).bind(from,user,state.revision,body));
-  statements.push(db.prepare("INSERT INTO coaching_auth_sessions(user_id,session_id,device_id,created_at,expires_at,revoked_at) SELECT ?,'__claimed__',?,?,NULL,? WHERE EXISTS(SELECT 1 FROM coaching_accounts WHERE user_id=? AND revision=? AND body=?)").bind(from,user,nowIso,nowIso,user,state.revision,body));
+  for(const [table,columns]of [['coaching_plans','plan_id,created_at,body'],['coaching_workout_plans','plan_id,body'],['coaching_account_consents','consent_type,version,accepted,at'],...(extendedReady?[['coaching_grocery_checks','plan_id,ingredient_key,checked,updated_at']]:[])])statements.push(db.prepare(`INSERT OR IGNORE INTO ${table}(user_id,${columns}) SELECT ?,${columns} FROM ${table} WHERE user_id=? AND ${commitGuard}`).bind(user,from,user,state.revision,commitNeedle));
+  for(const table of ['coaching_food_entries','coaching_water_logs','coaching_weight_logs','coaching_workout_logs','coaching_sessions','coaching_checkins','coaching_sync_outbox','coaching_account_consents','coaching_requests','coaching_plans','coaching_workout_plans','coaching_changes','coaching_accounts',...(coachingReady?['coaching_cases','coaching_feedback']:[]),...(extendedReady?['coaching_activity_logs','coaching_body_measurements','coaching_food_favorites','coaching_grocery_checks','coaching_streak_freezes']:[]),...(wellnessReady?['coaching_custom_recipes','coaching_cardio_logs','coaching_cycle_logs']:[]),...(v2Ready?['coaching_food_days','coaching_flex_events','coaching_open_workout_sessions']:[])])statements.push(db.prepare(`DELETE FROM ${table} WHERE user_id=? AND ${commitGuard}`).bind(from,user,state.revision,commitNeedle));
+  statements.push(db.prepare(`INSERT INTO coaching_auth_sessions(user_id,session_id,device_id,created_at,expires_at,revoked_at) SELECT ?,'__claimed__',?,?,NULL,? WHERE ${commitGuard}`).bind(from,user,nowIso,nowIso,user,state.revision,commitNeedle));
  }
  const result=await db.batch(statements);
  if(!result[0].meta.changes)throw apiError('CONFLICT','Request conflicted with current resource state.',{status:409});
@@ -697,7 +729,7 @@ export async function deleteFullAccountData(db,user){
   'user_badges','challenge_participations','friend_challenges','friend_challenge_members',
   'friend_challenge_cheers','friend_challenge_blocks','private_circles','private_circle_members',
   'private_circle_cheers','private_circle_blocks','coaching_referrals','coaching_referral_redemptions',
-  'coaching_photo_analyses','coaching_retention_intents'
+  'coaching_photo_analyses','coaching_retention_intents','barcode_submissions'
  ]);
  const tables=['coaching_accounts','coaching_requests','coaching_plans','coaching_changes','coaching_workout_plans'];
  if(normalized){
@@ -710,7 +742,7 @@ export async function deleteFullAccountData(db,user){
  if(extendedReady)tables.push('coaching_oauth_identities','coaching_push_tokens','coaching_food_favorites','coaching_grocery_checks','coaching_body_measurements','coaching_progress_photos','coaching_ai_messages','coaching_subscriptions','coaching_support_tickets','coaching_usage_quotas','coaching_activity_logs','coaching_streak_freezes');
  if(wellnessReady)tables.push('coaching_custom_recipes','coaching_cardio_logs','coaching_cycle_logs');
  if(v2Ready)tables.push('coaching_food_days','coaching_flex_events','coaching_open_workout_sessions');
- for(const t of ['user_badges','challenge_participations','friend_challenge_members','private_circle_members','coaching_photo_analyses','coaching_retention_intents']){
+ for(const t of ['user_badges','challenge_participations','friend_challenge_members','private_circle_members','coaching_photo_analyses','coaching_retention_intents','barcode_submissions']){
   if(wave2Tables.has(t))tables.push(t);
  }
  const stmts=identities.flatMap(identity=>tables.map(t=>db.prepare(`DELETE FROM ${t} WHERE user_id=?`).bind(identity)));

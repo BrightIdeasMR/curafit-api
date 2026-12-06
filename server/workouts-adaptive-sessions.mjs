@@ -11,15 +11,20 @@ import {
   boolean,
   resolveClientId,
   canonicalInjuries,
+  hasActiveParqRedFlag,
+  needsHealthConfirmation,
+  effectiveProfileWithLiveAge,
   MUSCLE_REGIONS
 } from '../coaching-shared.mjs';
 import { apiError } from '../coaching-error.mjs';
-import { usesKg } from '../exercise-load.mjs';
+import { usesKg, computeSetVolumeKg } from '../exercise-load.mjs';
 import {
   catalog,
   workoutPlan,
+  exerciseSafetyConflictDetails,
   isFriendlyForInjuries,
   regionForMuscle,
+  muscleRegions,
   scheduledSessions
 } from './workouts.mjs';
 import { enrichExercise } from './workouts-insights.mjs';
@@ -61,14 +66,26 @@ export function createTodaySessionOverride(s, body = {}, now = clockNow()) {
     throw apiError('VALIDATION_ERROR', 'durationMin must be 20, 30, 45, or 60.', { status: 400 });
   }
 
-  // Clinical red-flag guard
+  // Clinical red-flag, PAR-Q, health confirmation, multi-injury & early postpartum guards (BE-P0-08, X-29)
   const ready = accountRecovery(s, now, tz);
-  if (ready.status === 'stop' || s.onboarding?.workoutPrefs?.parqRedFlag === true) {
+  const liveProfile = effectiveProfileWithLiveAge(s.profile, today);
+  const prefs = s.onboarding?.workoutPrefs || {};
+  const injuries = canonicalInjuries(prefs.injuries || []);
+  if (ready.status === 'stop' || hasActiveParqRedFlag(s)) {
     throw apiError(
       'RED_FLAG_STOP_ACTIVE',
       'Workout overrides are paused while a medical red-flag stop or PAR-Q clearance hold is active.',
       { status: 403 }
     );
+  }
+  if (needsHealthConfirmation(s)) {
+    throw apiError('HEALTH_CONFIRMATION_REQUIRED', 'Confirm health readiness clearance before creating a workout override.', { status: 400 });
+  }
+  if (injuries.length >= 4) {
+    throw apiError('MULTI_INJURY_REQUIRES_REVIEW', 'Four or more concurrent injuries require specialist review before workout planning.', { status: 422, params: { injuryCount: injuries.length, injuries: injuries.join(',') } });
+  }
+  if (liveProfile.maternalStatus === 'postpartum_early' && liveProfile.postpartumCleared !== true) {
+    throw apiError('POSTPARTUM_EARLY_WORKOUT_CLEARANCE', 'Physician clearance is required before starting resistance training during early postpartum recovery.', { status: 422 });
   }
 
   // Reject if today's session is already completed
@@ -83,8 +100,6 @@ export function createTodaySessionOverride(s, body = {}, now = clockNow()) {
 
   const weekday = new Date(`${date}T12:00:00Z`).getUTCDay();
   const todaySched = scheduledSessions(s, date, 1).find(x => x.date === date) || null;
-  const prefs = s.onboarding?.workoutPrefs || {};
-  const injuries = canonicalInjuries(prefs.injuries || []);
   const homeEquipment = mode === 'dumbbell_only' ? ['dumbbells'] : ['none'];
 
   // Build ephemeral 1-day safe replacement without mutating permanent s.workoutPlan!
@@ -97,13 +112,13 @@ export function createTodaySessionOverride(s, body = {}, now = clockNow()) {
     homeEquipment,
     workoutSplitPreference: 'full_body',
     injuries,
-    diseases: s.profile.diseases || [],
-    age: s.profile.age,
-    seniorMode: Boolean(s.profile.seniorMode),
-    maternalStatus: s.profile.maternalStatus || 'none',
-    goal: s.profile.goal || 'maintain',
-    goalPace: s.profile.goalPace || 'moderate',
-    recomposition: Boolean(s.profile.recomposition)
+    diseases: liveProfile.diseases || [],
+    age: liveProfile.age,
+    seniorMode: Boolean(liveProfile.seniorMode),
+    maternalStatus: liveProfile.maternalStatus || 'none',
+    goal: liveProfile.goal || 'maintain',
+    goalPace: liveProfile.goalPace || 'moderate',
+    recomposition: Boolean(liveProfile.recomposition)
   });
 
   const day = tempPlan.days[0];
@@ -151,6 +166,17 @@ export function applyOpenWorkoutSession(s, p = {}, now = clockNow()) {
   const notes = p?.notes != null ? String(p.notes).trim().slice(0, 300) || null : null;
 
   const injuries = canonicalInjuries(s.onboarding?.workoutPrefs?.injuries || []);
+  const liveProfile = s?.profile ? effectiveProfileWithLiveAge(s.profile, date) : {};
+  const ready = accountRecovery(s, now, tz);
+  if (ready.status === 'stop' || hasActiveParqRedFlag(s)) {
+    throw apiError('RED_FLAG_STOP_ACTIVE', 'Workout logging is paused while a medical red-flag stop or PAR-Q clearance hold is active.', { status: 403 });
+  }
+  if (needsHealthConfirmation(s)) {
+    throw apiError('HEALTH_CONFIRMATION_REQUIRED', 'Confirm health readiness clearance before logging workout sessions.', { status: 400 });
+  }
+  if (injuries.length >= 4) {
+    throw apiError('MULTI_INJURY_REQUIRES_REVIEW', 'Four or more concurrent injuries require specialist review before workout logging.', { status: 422, params: { injuryCount: injuries.length, injuries: injuries.join(',') } });
+  }
   const dayIndex = new Date(`${date}T12:00:00Z`).getUTCDay();
   const requestedSessionId = resolveClientId(p?.clientId ?? p?.id, p?.clientId !== undefined ? 'clientId' : 'id');
   if (requestedSessionId && (s.openWorkoutSessions || []).some(x => x.id === requestedSessionId)) {
@@ -166,22 +192,28 @@ export function applyOpenWorkoutSession(s, p = {}, now = clockNow()) {
     if (!ex || !Array.isArray(item?.sets) || item.sets.length < 1 || item.sets.length > 15) {
       throw apiError('AD_HOC_EXERCISE_INVALID', 'Each exercise in open_workout_session requires a valid exerciseId and 1 to 15 sets.', { status: 400 });
     }
-    if (!isFriendlyForInjuries(ex, injuries, s.profile) && item.overrideInjuryWarning !== true) {
-      const safetyReasons = [
-        ...injuries,
-        ...(s.profile?.seniorMode ? ['senior_mode'] : []),
-        ...(s.profile?.maternalStatus && s.profile.maternalStatus !== 'none' ? [s.profile.maternalStatus] : [])
-      ];
-      const reasonText = safetyReasons.join(', ') || 'profile_safety_filter';
-      throw apiError(
-        'AD_HOC_INJURY_WARNING',
-        `Exercise ${ex.name} conflicts with your declared safety constraints (${reasonText}); pass overrideInjuryWarning: true to log it anyway.`,
-        { status: 409, params: { injuries: reasonText, exerciseId: ex.id } }
-      );
+    const safety = exerciseSafetyConflictDetails(ex, injuries, liveProfile);
+    if (!safety.safe) {
+      // Maternal pregnancy blocks are strictly non-overridable (BE-P0-09)
+      if (safety.blocked) {
+        throw apiError(
+          'WORKOUT_CUSTOM_MATERNAL_BLOCKED',
+          `Exercise ${ex.name} is contraindicated during pregnancy and cannot be logged.`,
+          { status: 422, params: { count: 1, exerciseIds: ex.id } }
+        );
+      }
+      if (item.overrideInjuryWarning !== true) {
+        const reasonText = safety.reasons.join(', ') || 'profile_safety_filter';
+        throw apiError(
+          'AD_HOC_INJURY_WARNING',
+          `Exercise ${ex.name} conflicts with your declared safety constraints (${reasonText}); pass overrideInjuryWarning: true to log it anyway.`,
+          { status: 409, params: { injuries: reasonText, exerciseId: ex.id } }
+        );
+      }
     }
     const acceptsKg = usesKg(ex) || ex.supportsAddedWeight === true;
     const sets = item.sets.map(x => ({
-      kg: acceptsKg ? (x.kg == null ? 0 : number(x.kg, 0, 500, 'kg')) : 0,
+      kg: acceptsKg ? (x.kg == null ? (x.addedKg == null ? 0 : number(x.addedKg, 0, 500, 'kg')) : number(x.kg, 0, 500, 'kg')) : 0,
       reps: integer(x.reps, 1, 100, 'reps'),
       rir: x.rir == null ? null : number(x.rir, 0, 10, 'rir'),
       pain: boolean(x.pain, 'pain', false),
@@ -214,11 +246,44 @@ export function applyOpenWorkoutSession(s, p = {}, now = clockNow()) {
   s.workoutLogs ||= [];
   s.workoutLogs.push(...stagedLogs);
 
+  // Propagate acute workout pain across planned exercises and pending volume proposals (BE-P0-19, BE-P1-42)
+  const painfulRegions = new Set();
+  for (const log of stagedLogs) {
+    if (!(log.sets || []).some(set => set.pain === true)) continue;
+    const ex = EXERCISE_BY_ID.get(log.exerciseId);
+    if (ex) for (const r of muscleRegions(ex)) painfulRegions.add(r);
+  }
+  if (painfulRegions.size > 0) {
+    for (const day of s.workoutPlan?.days || []) {
+      for (const plannedEx of day.exercises || []) {
+        if (muscleRegions(plannedEx).some(r => painfulRegions.has(r))) {
+          delete plannedEx.suggestedKg;
+          delete plannedEx.suggestedRepMin;
+          delete plannedEx.progressionReason;
+          delete plannedEx.suggestionAt;
+        }
+      }
+    }
+    for (const a of s.adaptations || []) {
+      if (a.status === 'pending' && a.kind === 'weekly_volume') {
+        a.status = 'superseded';
+        a.supersededAt = nowIso;
+      }
+    }
+    s._lastPainResponse = {
+      painHoldTriggered: true,
+      affectedRegions: [...painfulRegions],
+      safeAlternatives: [],
+      remainingAffectedExerciseIds: []
+    };
+  }
+
   const totalWorkingSets = stagedLogs.reduce((sum, l) => sum + workingSetsOf(l.sets).length, 0);
   const totalVolumeKg = Math.round(
-    stagedLogs.reduce((sum, l) =>
-      sum + workingSetsOf(l.sets).filter(set => !set.pain).reduce((v, set) => v + Number(set.kg || 0) * Number(set.reps || 0), 0),
-    0) * 10
+    stagedLogs.reduce((sum, l) => {
+      const ex = EXERCISE_BY_ID.get(l.exerciseId);
+      return sum + workingSetsOf(l.sets).reduce((v, set) => v + computeSetVolumeKg(ex, l, set), 0);
+    }, 0) * 10
   ) / 10;
 
   const openSessionRecord = {
@@ -254,7 +319,8 @@ export function computeMuscleRecoveryHeatmap(s, dateParam = null, now = clockNow
   const band = MEV_MAV_BY_LEVEL[experienceLevel] || MEV_MAV_BY_LEVEL.beginner;
   const weekStart = dateOffset(targetDate, -6);
   const window14Start = dateOffset(targetDate, -13);
-  const refMs = targetDate === localDate(now, tz) ? now : Date.parse(`${targetDate}T18:00:00Z`);
+  const todayStr = localDate(now, tz);
+  const refMs = targetDate === todayStr ? now : Date.parse(`${targetDate}T23:59:59Z`);
 
   const weeklySetsByRegion = Object.fromEntries(Object.keys(MUSCLE_REGIONS).map(r => [r, 0]));
   const lastTrainedMsByRegion = Object.fromEntries(Object.keys(MUSCLE_REGIONS).map(r => [r, null]));
@@ -264,11 +330,12 @@ export function computeMuscleRecoveryHeatmap(s, dateParam = null, now = clockNow
     if (!validDate(l.date) || l.date < window14Start || l.date > targetDate) continue;
     const ex = EXERCISE_BY_ID.get(l.exerciseId);
     if (!ex) continue;
-    const ws = workingSetsOf(l.sets);
-    if (!ws.length) continue;
-
     const logMs = Number.isFinite(Date.parse(l.at || '')) ? Date.parse(l.at) : Date.parse(`${l.date}T12:00:00Z`);
-    const hasPainSet = l.sets.some(set => set.pain === true) && (refMs - logMs) <= 48 * 3600000;
+    const within48h = (refMs - logMs) >= 0 && (refMs - logMs) <= 48 * 3600000;
+    const hasPainSet = Array.isArray(l.sets) && l.sets.some(set => set.pain === true) && within48h;
+    const ws = workingSetsOf(l.sets);
+    if (!ws.length && !hasPainSet) continue;
+
     const inWeek = l.date >= weekStart && l.date <= targetDate;
 
     const primarySet = new Set();
@@ -281,16 +348,31 @@ export function computeMuscleRecoveryHeatmap(s, dateParam = null, now = clockNow
     }
 
     for (const reg of primarySet) {
-      if (inWeek) weeklySetsByRegion[reg] += ws.length;
-      if (lastTrainedMsByRegion[reg] == null || logMs > lastTrainedMsByRegion[reg]) {
+      if (inWeek && ws.length) weeklySetsByRegion[reg] += ws.length;
+      if (ws.length && (lastTrainedMsByRegion[reg] == null || logMs > lastTrainedMsByRegion[reg])) {
         lastTrainedMsByRegion[reg] = logMs;
       }
       if (hasPainSet) recentPainSetByRegion.add(reg);
     }
     for (const reg of secondarySet) {
       if (primarySet.has(reg)) continue;
-      if (inWeek) weeklySetsByRegion[reg] += ws.length * 0.5;
+      if (inWeek && ws.length) weeklySetsByRegion[reg] += ws.length * 0.5;
       if (hasPainSet) recentPainSetByRegion.add(reg);
+    }
+  }
+
+  // Propagate recent 48h heavy/vigorous lower-body cardio fatigue into heatmap (BE-P1-28)
+  const lowerCardioMods = new Set(['running', 'hiit', 'jump_rope', 'cycling', 'stair_climber', 'football', 'basketball', 'padel']);
+  for (const c of s.cardioLogs || []) {
+    if (!validDate(c.date) || c.date < dateOffset(targetDate, -2) || c.date > targetDate) continue;
+    const isHeavy = c.intensity === 'vigorous' || (c.intensity === 'moderate' && Number(c.durationMinutes || 0) >= 45);
+    if (!isHeavy || !lowerCardioMods.has(String(c.modality || '').toLowerCase())) continue;
+    const cMs = Number.isFinite(Date.parse(c.at || '')) ? Date.parse(c.at) : Date.parse(`${c.date}T12:00:00Z`);
+    if ((refMs - cMs) < 0 || (refMs - cMs) > 48 * 3600000) continue;
+    for (const reg of ['quadriceps', 'hamstrings', 'glutes', 'calves']) {
+      if (lastTrainedMsByRegion[reg] == null || cMs > lastTrainedMsByRegion[reg]) {
+        lastTrainedMsByRegion[reg] = cMs;
+      }
     }
   }
 

@@ -43,7 +43,8 @@ const BASE_DRAFT = {
 
 test('MoveKit v2 catalog exposes full metadata, coachingCues, and zero forbidden AI copy', () => {
   const FORBIDDEN_RE = /\b(AI|AI Coach|Smart Coach|automated|automatic|automatically|algorithm|algorithmic|engine|bot|LLM)\b|\u0622\u0644\u064A|\u0627\u0644\u0630\u0643\u064A|\u0645\u062D\u0631\u0643/i;
-  assert.equal(catalog.exercises.length, 588);
+  assert.equal(catalog.exercises.length, catalog.manifest.activeCount);
+  assert.ok(catalog.exercises.length >= 588);
   let singleImpl = 0;
   let pairImpl = 0;
   for (const ex of catalog.exercises) {

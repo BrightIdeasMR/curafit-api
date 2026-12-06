@@ -12,6 +12,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isForbiddenNonHalalItem } from '../ingest-nutrition-enrichment.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const AR_RE = /[\u0600-\u06FF]/;
@@ -55,6 +56,11 @@ export function runRuntimeHygieneAudit() {
     if (FORBIDDEN_DATASET_NOISE_RE.test(ing.label || '')) {
       issues.push(`[NOISY_LIBRARY_LABEL] data/planning-library.json key=${ing.key} label="${ing.label}"`);
     }
+    for (const microKey of ['fiber', 'sodium', 'saturated', 'sugars']) {
+      if (ing.values?.[microKey] == null) {
+        issues.push(`[NULL_PLANNING_MICRO] data/planning-library.json key=${ing.key} missing ${microKey}`);
+      }
+    }
   }
 
   const rawIndex = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/index.json'), 'utf8'));
@@ -62,6 +68,9 @@ export function runRuntimeHygieneAudit() {
     const display = item.name_presentation?.display_name || item.name || '';
     if (FORBIDDEN_DATASET_NOISE_RE.test(display) || FORBIDDEN_DATASET_NOISE_RE.test(item.name || '')) {
       issues.push(`[NOISY_INDEX_NAME] data/index.json id=${item.id} name="${display}"`);
+    }
+    if (isForbiddenNonHalalItem(item)) {
+      issues.push(`[NON_HALAL_CATALOG_ITEM] data/index.json id=${item.id} name="${item.english || display}"`);
     }
   }
 
@@ -71,12 +80,25 @@ export function runRuntimeHygieneAudit() {
     if (FORBIDDEN_DATASET_NOISE_RE.test(entry.name_ar || '')) {
       issues.push(`[NOISY_CURATED_NAME] data/egyptian-curated-catalog.json id=${entry.id} name="${entry.name_ar}"`);
     }
+    if (isForbiddenNonHalalItem(entry)) {
+      issues.push(`[NON_HALAL_CATALOG_ITEM] data/egyptian-curated-catalog.json id=${entry.id} name="${entry.name_en || entry.name_ar}"`);
+    }
     if (!entry.default_portion?.unit_key) {
       issues.push(`[MISSING_UNIT_KEY] data/egyptian-curated-catalog.json id=${entry.id} default_portion missing unit_key`);
     }
     for (const [pIdx, portion] of (entry.portions || []).entries()) {
       if (!portion.unit_key) {
         issues.push(`[MISSING_UNIT_KEY] data/egyptian-curated-catalog.json id=${entry.id} portions[${pIdx}] missing unit_key`);
+      }
+    }
+  }
+
+  const menaV5Path = path.join(ROOT, 'data/mena-clinical-dishes-v5.json');
+  if (fs.existsSync(menaV5Path)) {
+    const menaV5 = JSON.parse(fs.readFileSync(menaV5Path, 'utf8'));
+    for (const dish of (menaV5.dishes || [])) {
+      if (isForbiddenNonHalalItem(dish)) {
+        issues.push(`[NON_HALAL_CATALOG_ITEM] data/mena-clinical-dishes-v5.json id=${dish.id} name="${dish.name_en || dish.name_ar}"`);
       }
     }
   }

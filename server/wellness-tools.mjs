@@ -11,7 +11,8 @@ import {
   integer,
   resolveClientId,
   canonicalInjuries,
-  isPregnantStatus
+  isPregnantStatus,
+  resolveEffectiveWeightKg
 } from '../coaching-shared.mjs';
 import { apiError } from '../coaching-error.mjs';
 
@@ -31,13 +32,17 @@ export const CARDIO_MODALITIES = Object.freeze([
   'elliptical',
   'rowing',
   'jump_rope',
-  'hiit'
+  'hiit',
+  'football',
+  'basketball',
+  'padel',
+  'stair_climber'
 ]);
 const CARDIO_MODALITY_SET = new Set(CARDIO_MODALITIES);
 const CARDIO_INTENSITIES = new Set(['low', 'moderate', 'vigorous']);
 const CARDIO_SOURCES = new Set(['manual', 'health_connect', 'apple_health']);
-const HIGH_IMPACT_MODALITIES = new Set(['running', 'jump_rope', 'hiit']);
-const HIGH_IMPACT_INJURIES = new Set(['knee_pain', 'ankle_pain', 'lower_back_pain', 'hip_pain']);
+const HIGH_IMPACT_MODALITIES = new Set(['running', 'jump_rope', 'hiit', 'football', 'basketball', 'padel']);
+const HIGH_IMPACT_INJURIES = new Set(['knee_pain', 'ankle_pain', 'lower_back_pain', 'hip_pain', 'diastasis_recti']);
 
 const CARDIO_METS = Object.freeze({
   walking: { low: 2.8, moderate: 3.5, vigorous: 4.3 },
@@ -49,7 +54,11 @@ const CARDIO_METS = Object.freeze({
   elliptical: { low: 4.5, moderate: 5.8, vigorous: 7.5 },
   rowing: { low: 4.8, moderate: 7.0, vigorous: 8.5 },
   jump_rope: { low: 8.0, moderate: 10.0, vigorous: 12.3 },
-  hiit: { low: 6.0, moderate: 8.0, vigorous: 10.5 }
+  hiit: { low: 6.0, moderate: 8.0, vigorous: 10.5 },
+  football: { low: 5.5, moderate: 7.0, vigorous: 10.0 },
+  basketball: { low: 4.5, moderate: 6.5, vigorous: 8.0 },
+  padel: { low: 4.5, moderate: 6.0, vigorous: 8.0 },
+  stair_climber: { low: 4.0, moderate: 6.0, vigorous: 8.8 }
 });
 
 const CYCLE_FLOW_LEVELS = new Set(['none', 'spotting', 'light', 'medium', 'heavy']);
@@ -131,14 +140,22 @@ export function saveCustomRecipe(s, p = {}) {
     }
     let grams = round1(amountNum);
     if (hasMl) {
-      if (catItem.volume_evidence) {
-        const refG = Number(catItem.volume_evidence.reference_grams || catItem.volume_evidence.grams || 0);
-        const refMl = Number(catItem.volume_evidence.reference_ml || catItem.volume_evidence.ml || 0);
-        grams = refG > 0 && refMl > 0 ? round1(amountNum * (refG / refMl)) : round1(amountNum);
-      } else if (raw.densityGPerMl != null && Number(raw.densityGPerMl) > 0) {
-        grams = round1(amountNum * Number(raw.densityGPerMl));
+      const explicitDensity = raw.densityGPerMl != null && raw.densityGPerMl !== '' ? Number(raw.densityGPerMl) : null;
+      if (explicitDensity != null && (!Number.isFinite(explicitDensity) || explicitDensity <= 0 || explicitDensity > 5)) {
+        throw apiError('INVALID_RECIPE_PAYLOAD', 'densityGPerMl must be a positive number between 0 and 5.', { status: 400 });
       }
-      calcIngredients.push({ id: catItem.id, ml: amountNum, ...(raw.densityGPerMl != null ? { densityGPerMl: Number(raw.densityGPerMl) } : {}) });
+      if (catItem.volume_evidence) {
+        const refG = Number(catItem.volume_evidence.source_grams || catItem.volume_evidence.reference_grams || catItem.volume_evidence.grams || 0);
+        const refMl = Number(catItem.volume_evidence.source_ml || catItem.volume_evidence.reference_ml || catItem.volume_evidence.ml || 0);
+        if (refG > 0 && refMl > 0) {
+          grams = round1(amountNum * (refG / refMl));
+        } else if (explicitDensity != null) {
+          grams = round1(amountNum * explicitDensity);
+        }
+      } else if (explicitDensity != null) {
+        grams = round1(amountNum * explicitDensity);
+      }
+      calcIngredients.push({ id: catItem.id, ml: amountNum, ...(explicitDensity != null ? { densityGPerMl: explicitDensity } : {}) });
     } else {
       calcIngredients.push({ id: catItem.id, grams });
     }
@@ -334,26 +351,46 @@ export function evaluateCardioSafetyCaution(s, modality) {
   };
 }
 
-export function evaluateCardioInterference(s, date, intensity, modality) {
-  if (intensity !== 'vigorous') return null;
-  const days = s?.workoutPlan?.days;
-  if (!Array.isArray(days) || !days.length || !validDate(date)) return null;
-  const weekday = new Date(`${date}T12:00:00Z`).getUTCDay();
+export function evaluateCardioInterference(s, date, intensity, modality, durationMinutes = 0) {
+  const highDemand = intensity === 'vigorous' || (intensity === 'moderate' && Number(durationMinutes) >= 45);
+  if (!highDemand || !validDate(date)) return null;
+  const days = Array.isArray(s?.workoutPlan?.days) ? s.workoutPlan.days : [];
   const isLowerDay = (d) =>
-    ['lower', 'legs', 'full_body'].includes(d.focus) ||
-    (d.exercises || []).some((e) => ['squat', 'hinge', 'lunge'].includes(e.pattern));
-  const sameDay = days.find((d) => d.dayIndex === weekday && isLowerDay(d));
-  const adjacentDay = !sameDay
-    ? days.find((d) => (d.dayIndex === (weekday + 1) % 7 || d.dayIndex === (weekday + 6) % 7) && isLowerDay(d))
-    : null;
+    ['lower', 'legs', 'full_body'].includes(d?.focus) ||
+    (d?.exercises || []).some((e) => ['squat', 'hinge', 'lunge'].includes(e?.pattern));
+  const overrides = Array.isArray(s?.scheduleOverrides)
+    ? s.scheduleOverrides.filter(o => !s?.workoutPlan?.id || o.planId === s.workoutPlan.id)
+    : [];
+  const dayForDate = (targetDate) => {
+    const movedIn = overrides.find(o => o.toDate === targetDate);
+    if (movedIn) return days.find(d => d.dayIndex === movedIn.dayIndex) || null;
+    const movedOut = overrides.find(o => o.fromDate === targetDate);
+    if (movedOut) return null;
+    const dow = new Date(`${targetDate}T12:00:00Z`).getUTCDay();
+    return days.find(d => d.dayIndex === dow) || null;
+  };
+  const sameDayPlan = dayForDate(date);
+  const sameDayOverride = s?.todayWorkoutOverrides?.[date] || null;
+  const sameDayOpen = (s?.openWorkoutSessions || []).find(o => o.date === date && (o.exercises || []).some(e => ['squat', 'hinge', 'lunge'].includes(e?.pattern))) || null;
+  const sameDay = Boolean(
+    (sameDayPlan && isLowerDay(sameDayPlan)) ||
+    (sameDayOverride && isLowerDay(sameDayOverride)) ||
+    sameDayOpen
+  );
+  const prevDayPlan = dayForDate(dateOffset(date, -1));
+  const nextDayPlan = dayForDate(dateOffset(date, 1));
+  const adjacentDay = !sameDay && Boolean(
+    (prevDayPlan && isLowerDay(prevDayPlan)) ||
+    (nextDayPlan && isLowerDay(nextDayPlan))
+  );
   if (!sameDay && !adjacentDay) return null;
   const overlapType = sameDay ? 'same_day_leg_session' : 'adjacent_day_leg_session';
   return {
     code: 'CARDIO_LEG_DAY_INTERFERENCE_NOTE',
     params: { date, modality, intensity, overlapType },
     message: sameDay
-      ? 'Vigorous cardio logged on the same day as a lower-body strength session; consider spacing sessions by at least 6 hours or lowering impact to protect strength and recovery.'
-      : 'Vigorous cardio logged adjacent to a lower-body strength session; monitor leg freshness and consider low-impact aerobic work if soreness rises.'
+      ? 'Demanding cardio logged on the same day as a lower-body strength session; consider spacing sessions by at least 6 hours or lowering impact to protect strength and recovery.'
+      : 'Demanding cardio logged adjacent to a lower-body strength session; monitor leg freshness and consider low-impact aerobic work if soreness rises.'
   };
 }
 
@@ -416,9 +453,9 @@ export function logCardioSession(s, p = {}) {
 
   const estimatedKcal = caloriesKcal != null
     ? caloriesKcal
-    : estimateCardioKcal(modality, intensity, durNum, Number(s?.profile?.weight) || 75);
+    : estimateCardioKcal(modality, intensity, durNum, resolveEffectiveWeightKg(s));
   const safetyCaution = evaluateCardioSafetyCaution(s, modality);
-  const interferenceNote = evaluateCardioInterference(s, date, intensity, modality);
+  const interferenceNote = evaluateCardioInterference(s, date, intensity, modality, durNum);
   const now = isoNow();
   const record = {
     id: existing?.id || requestedId || crypto.randomUUID(),
@@ -461,10 +498,14 @@ export function dailyCardioMinutes(s, date) {
 
 export function todayCardioSummary(s, date) {
   const day = (s?.cardioLogs || []).filter(c => c.date === date);
+  const latestCaution = [...day].reverse().find(c => c.safetyCaution)?.safetyCaution || null;
+  const latestInterference = [...day].reverse().find(c => c.interferenceNote)?.interferenceNote || null;
   return {
     sessionsCount: day.length,
     totalMinutes: day.reduce((sum, c) => sum + Number(c.durationMinutes || 0), 0),
-    totalKcal: day.reduce((sum, c) => sum + Number(c.estimatedKcal || 0), 0)
+    totalKcal: day.reduce((sum, c) => sum + Number(c.estimatedKcal || 0), 0),
+    ...(latestCaution ? { safetyCaution: latestCaution } : {}),
+    ...(latestInterference ? { interferenceNote: latestInterference } : {})
   };
 }
 
@@ -602,6 +643,17 @@ export function logCycleEntry(s, p = {}) {
       lastPeriodStartDate: nextAnchor,
       updatedAt: now
     };
+  } else if (s.cycleSettings?.lastPeriodStartDate === date) {
+    const remainingAnchor = (s.cycleLogs || [])
+      .filter(l => l.periodStart === true && validDate(l.date))
+      .map(l => l.date)
+      .sort()
+      .at(-1) || null;
+    s.cycleSettings = {
+      ...s.cycleSettings,
+      lastPeriodStartDate: remainingAnchor,
+      updatedAt: now
+    };
   }
   return entry;
 }
@@ -731,7 +783,7 @@ export function computeCycleState(s, now = clockNow()) {
   const elapsedDays = Math.max(0, Math.floor((Date.parse(`${today}T12:00:00Z`) - Date.parse(`${anchorDate}T12:00:00Z`)) / 86400000));
   const cycleLen = settings.averageCycleLengthDays;
   const periodLen = settings.averagePeriodLengthDays;
-  const isOverdue = elapsedDays >= cycleLen;
+  const isOverdue = elapsedDays > cycleLen;
   const overdueDays = isOverdue ? elapsedDays - cycleLen : 0;
   const currentCycleDay = elapsedDays + 1;
   const nextPeriodEstimateDate = isOverdue ? null : dateOffset(today, cycleLen - elapsedDays);
@@ -753,14 +805,14 @@ export function computeCycleState(s, now = clockNow()) {
     coachingHintCode = null;
   } else {
     phase = 'luteal';
-    if (isOverdue || currentCycleDay >= cycleLen - 5) {
+    if ((isOverdue && overdueDays <= 10) || (!isOverdue && currentCycleDay >= cycleLen - 5)) {
       waterRetentionLikely = true;
       coachingHintCode = 'CYCLE_LUTEAL_WATER_RETENTION';
     }
   }
 
   const yesterday = dateOffset(today, -1);
-  const recentSymLog = (s.cycleLogs || []).find(l => l.date === today || l.date === yesterday);
+  const recentSymLog = (s.cycleLogs || []).find(l => l.date === today) || (s.cycleLogs || []).find(l => l.date === yesterday);
   const suggestedGentleSession = phase === 'menstrual' && (
     currentCycleDay <= 3 ||
     Number(recentSymLog?.crampSeverity || 0) >= 3 ||
@@ -792,6 +844,10 @@ export function computeCycleState(s, now = clockNow()) {
 export function bootstrapCycleSummary(s, now = clockNow()) {
   if (s?.profile?.sex !== 'female' || !s?.cycleSettings?.enabled) return null;
   const state = computeCycleState(s, now);
+  const gentleSessionActive = Boolean(
+    s?.sessionAdjustment?.source === 'cycle_gentle_session' &&
+    Date.parse(s.sessionAdjustment.expiresAt) > now
+  );
   return {
     enabled: state.enabled,
     phase: state.phase,
@@ -804,6 +860,7 @@ export function bootstrapCycleSummary(s, now = clockNow()) {
     adaptiveThemeEnabled: state.adaptiveThemeEnabled,
     phaseAccentToken: state.phaseAccentToken,
     suggestedGentleSession: state.suggestedGentleSession,
+    gentleSessionActive,
     isOverdue: state.isOverdue,
     overdueDays: state.overdueDays
   };

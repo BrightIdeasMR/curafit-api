@@ -29,7 +29,7 @@ import {analyzeProgressPhotoDiff,listPhotoAnalyses,deletePhotoAnalysis} from './
 import {loadAccount,saveAccount,deriveSyncDeltas,canonicalCommandDigest,exportFullAccountData,deleteFullAccountData,backfillAccountToNormalizedTables,sha256Hex} from './store.mjs';
 import {mealAlternatives,mealComponentAlternatives,dayTotals,enrichNutritionPlan,enrichDiaryEntryForRead} from './food.mjs';
 import {searchFoodCatalog,getFoodCatalogItem,getFoodCatalogManifest,calculatePreparedBeverageOrRecipe} from './food-catalog.mjs';
-import {authenticateRequest,checkRateLimit} from './auth.mjs';
+import {authenticateRequest,checkEdgeRateLimit} from './auth.mjs';
 import {refreshUserSession,logoutUserSession,revokeRefreshTokensForSession} from './native-auth.mjs';
 import {formatSuccessBody,formatErrorBody,createApiError,logEvent} from './logger.mjs';
 import {personalBrief} from '../personal-brief.mjs';
@@ -40,10 +40,31 @@ const hasPushConfigured=env=>Boolean(env?.FCM_SERVICE_ACCOUNT_JSON||(env?.APNS_K
 
 const SECURITY_HEADERS={
  'Cache-Control':'no-store',
+ 'Strict-Transport-Security':'max-age=63072000; includeSubDomains; preload',
  'X-Content-Type-Options':'nosniff',
  'X-Frame-Options':'DENY',
  'Referrer-Policy':'no-referrer'
 };
+
+function decodePathParam(raw){
+ try{return decodeURIComponent(raw);}
+ catch{throw createApiError('Malformed URL path parameter.',400,{code:'VALIDATION_ERROR'});}
+}
+
+function requireVerifiedAccount(auth){
+ if(auth?.isAnonymous){
+  throw createApiError('Sign in with a verified CuraFit account to use this feature.',403,{code:'ANONYMOUS_NOT_ALLOWED'});
+ }
+}
+
+function resolveAllowedCorsOrigin(request,url,env){
+ const reqOrigin=request.headers.get('Origin');
+ if(!reqOrigin)return url.origin;
+ if(reqOrigin===url.origin)return reqOrigin;
+ const rawAllowed=String(env?.ALLOWED_CORS_ORIGINS||'').split(',').map(x=>x.trim()).filter(Boolean);
+ if(rawAllowed.includes(reqOrigin))return reqOrigin;
+ return null;
+}
 
 const rawJson=(payload,status=200,headers={},requestId=null)=>Response.json(payload,{
  status,
@@ -111,10 +132,10 @@ async function hydrateAuthPayloadAvatar(payload,origin,env){
  return {...payload,user:{...payload.user,avatarUrl:signed}};
 }
 
-const HEALTH_CONSENT_GATED_ACTIONS=new Set(['generate','review','adaptation','renew_plan','comeback_restart','cycle_settings','cycle_log','cycle_gentle_session','post_feast_rebalance','save_custom_workout_plan','commit_custom_meal_plan']);
+const HEALTH_CONSENT_GATED_ACTIONS=new Set(['generate','review','adaptation','renew_plan','comeback_restart','cycle_settings','cycle_log','cycle_gentle_session','post_feast_rebalance','save_custom_workout_plan','commit_custom_meal_plan','dining_out_log','profile_clinical_update']);
 const AUTO_REVIEW_ACTIONS=new Set(['recovery','weight','food','food_entry','food_entry_batch','food_entry_update','food_complete','food_delete','copy_meal','dining_out_log','session','session_delete','workout','workout_delete','coaching_feedback','renew_plan','comeback_restart','timezone','confirm_health','confirm_schedule']);
-const PRESERVE_ADAPTATIONS_ACTIONS=new Set(['water','steps','activity','notification_preferences','voice_coaching_preferences','workout_ui_mode','profile_update','food_favorite','grocery_toggle','grocery_batch_toggle','fasting_log','ramadan_mode','seasonal_flex','cycle_gentle_session','body_measurement','streak_freeze','recipe_save','recipe_delete','cardio_log','cardio_delete','cycle_settings','cycle_log','ad_hoc_exercise','post_feast_rebalance','open_workout_session']);
-const REBASE_ADAPTATIONS_ACTIONS=new Set([...PRESERVE_ADAPTATIONS_ACTIONS,'coaching_ack','coaching_decision','coaching_outcome']);
+const PRESERVE_ADAPTATIONS_ACTIONS=new Set(['water','steps','activity','notification_preferences','voice_coaching_preferences','workout_ui_mode','profile_update','food_favorite','grocery_toggle','grocery_batch_toggle','fasting_log','cycle_gentle_session','body_measurement','streak_freeze','recipe_save','recipe_delete','cardio_log','cardio_delete','cycle_settings','post_feast_rebalance']);
+const REBASE_ADAPTATIONS_ACTIONS=new Set([...PRESERVE_ADAPTATIONS_ACTIONS,'cycle_log','ramadan_mode','seasonal_flex','ad_hoc_exercise','open_workout_session','coaching_ack','coaching_decision','coaching_outcome']);
 const MAX_BATCH_COMMANDS=25;
 const MAX_BATCH_BYTES=262144;
 const MAX_SINGLE_COMMAND_BYTES=40000;
@@ -130,6 +151,10 @@ async function executeCommandStep(env,user,currentState,action,payload,currDate,
   if(Number.isFinite(targetMs)&&(streakSummary.autoAppliedFreezes||[]).some(d=>Math.abs(Date.parse(d+'T12:00:00Z')-targetMs)<7*86400000)){
    throw createApiError('Weekly streak freeze allowance has already been used.',409,{code:'STREAK_FREEZE_UNAVAILABLE'});
   }
+ }
+ if(env?.ENFORCE_PRO_ENTITLEMENTS==='true'&&action==='replace_meal'&&payload?.mealId&&(payload?.templateId||payload?.alternativeId)){
+  const alreadyStaged=pendingQuotas?pendingQuotas.filter(q=>q.quotaKey==='meal_swap'&&q.windowKey===currDate).length:0;
+  await checkProOrQuotaAvailable(env.DB,currentState,user,{feature:'unlimited_meal_swaps',quotaKey:'meal_swap',windowKey:currDate,freeLimit:Math.max(0,2-alreadyStaged)},env);
  }
  const next=command(structuredClone(currentState),action,payload);
 
@@ -179,21 +204,30 @@ async function executeCommandStep(env,user,currentState,action,payload,currDate,
    }
   }else if(action==='adaptation'&&payload?.accept===true){
    const targetAdapt=(currentState.adaptations||[]).find(a=>a.id===payload?.id&&a.status==='pending');
-   if(targetAdapt&&['calories','weekly_volume','maintenance'].includes(targetAdapt.kind)){
+   if(targetAdapt&&['calories','weekly_volume'].includes(targetAdapt.kind)){
     await stageQuota({feature:'adaptive_calorie_volume'});
    }
   }else if(action==='post_feast_rebalance'&&payload?.mode==='gentle_spread'){
    await stageQuota({feature:'gentle_spread_rebalance'});
   }else if(action==='dining_out_log'&&payload?.rebalanceRestOfDay===true){
    await stageQuota({feature:'dining_out_concierge'});
-  }else if(action==='profile_update'&&payload?.batchPrepMode===true){
+  }else if((action==='profile_update'||action==='profile_clinical_update'||action==='generate')&&payload?.batchPrepMode===true){
    await stageQuota({feature:'batch_prep_mode'});
   }
  }
 
- if(AUTO_REVIEW_ACTIONS.has(action)){
+ const hadWorkoutPainPayload=(action==='ad_hoc_exercise'||action==='open_workout_session')&&(
+  (Array.isArray(payload?.sets)&&payload.sets.some(set=>set?.pain===true))||
+  (Array.isArray(payload?.exercises)&&payload.exercises.some(ex=>Array.isArray(ex?.sets)&&ex.sets.some(set=>set?.pain===true)))
+ );
+ const prevCalMeta=next.lastCalibrationMetadata||currentState.lastReview?.calibrationMetadata||currentState.lastCalibrationMetadata||null;
+ if(AUTO_REVIEW_ACTIONS.has(action)||hadWorkoutPainPayload){
   review(next);
-  if(next.lastReview)next.lastReview.auto=true;
+  if(next.lastReview){
+   next.lastReview.auto=true;
+   if(prevCalMeta&&!next.lastReview.calibrationMetadata)next.lastReview.calibrationMetadata=prevCalMeta;
+  }
+  if(prevCalMeta&&!next.lastCalibrationMetadata)next.lastCalibrationMetadata=prevCalMeta;
  }
  if(action==='review'||action==='coaching_feedback'){
   next.lastWeeklyCheckinAt=next.lastReview?.at||isoNow();
@@ -205,14 +239,13 @@ async function executeCommandStep(env,user,currentState,action,payload,currDate,
  return next;
 }
 
-export default {async fetch(request,env){
- const url=new URL(request.url);
- const reqId=request.headers.get('X-Request-Id')||crypto.randomUUID();
+async function handleWorkerFetch(request,env,url,reqId){
  if(!url.pathname.startsWith('/v1/'))return errorJson('API endpoint not found.',404,reqId,{code:'ROUTE_NOT_FOUND'});
 
  if(request.method==='OPTIONS'){
-  const origin=request.headers.get('Origin')||url.origin;
-  return new Response(null,{status:204,headers:{...SECURITY_HEADERS,'X-Request-Id':reqId,'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'GET, POST, PUT, DELETE, OPTIONS','Access-Control-Allow-Headers':'Content-Type, Authorization, Idempotency-Key, Prefer, If-None-Match, X-Request-Id, X-Client-Device-Id, X-Client-Platform, X-Client-Version, X-Webhook-Secret'}});
+  const allowedOrigin=resolveAllowedCorsOrigin(request,url,env);
+  if(!allowedOrigin)return errorJson('Cross-origin request is forbidden.',403,reqId,{code:'ORIGIN_FORBIDDEN'});
+  return new Response(null,{status:204,headers:{...SECURITY_HEADERS,'X-Request-Id':reqId,'Vary':'Origin','Access-Control-Allow-Origin':allowedOrigin,'Access-Control-Allow-Methods':'GET, POST, PUT, DELETE, OPTIONS','Access-Control-Allow-Headers':'Content-Type, Authorization, Idempotency-Key, Prefer, If-None-Match, X-Request-Id, X-Client-Device-Id, X-Client-Platform, X-Client-Version, X-Webhook-Secret'}});
  }
 
  if(url.pathname==='/v1/health'&&request.method!=='GET')return errorJson('Only GET is allowed for /v1/health.',405,reqId,{code:'METHOD_NOT_ALLOWED',params:{allowedMethod:'GET'}},{Allow:'GET'});
@@ -302,7 +335,7 @@ export default {async fetch(request,env){
  try{
   // Signed R2 media proxy (HMAC-verified, no Bearer needed)
   if(isSignedMedia){
-   const token=decodeURIComponent(url.pathname.slice('/v1/media/signed/'.length));
+   const token=decodePathParam(url.pathname.slice('/v1/media/signed/'.length));
    return await handleSignedMediaRequest(request,env,token);
   }
 
@@ -319,7 +352,7 @@ export default {async fetch(request,env){
    if(request.method!=='POST')return errorJson('Only POST is allowed for /v1/plans/preview.',405,reqId,{code:'METHOD_NOT_ALLOWED',params:{allowedMethod:'POST'}},{Allow:'POST'});
    if(!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type')||''))return errorJson('Content-Type must be application/json.',415,reqId,{code:'UNSUPPORTED_MEDIA_TYPE'});
    const previewKey='preview:'+(request.headers.get('CF-Connecting-IP')||request.headers.get('X-Forwarded-For')||'local');
-   checkRateLimit(previewKey,'read',env);
+   await checkEdgeRateLimit(previewKey,'read',env);
    const body=JSON.parse(await requestJson(request));
    if(!body||typeof body!=='object'||Array.isArray(body))return errorJson('Request body must be a JSON object.',400,reqId,{code:'INVALID_REQUEST_BODY'});
    return json(previewPlan(body),200,{},reqId);
@@ -330,10 +363,15 @@ export default {async fetch(request,env){
    if(request.method!=='POST')return errorJson('Only POST is allowed for /v1/eligibility.',405,reqId,{code:'METHOD_NOT_ALLOWED',params:{allowedMethod:'POST'}},{Allow:'POST'});
    if(!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type')||''))return errorJson('Content-Type must be application/json.',415,reqId,{code:'UNSUPPORTED_MEDIA_TYPE'});
    const eligKey='elig:'+(request.headers.get('CF-Connecting-IP')||request.headers.get('X-Forwarded-For')||'local');
-   checkRateLimit(eligKey,'read',env);
+   await checkEdgeRateLimit(eligKey,'read',env);
    const body=JSON.parse(await requestJson(request));
    if(!body||typeof body!=='object'||Array.isArray(body))return errorJson('Request body must be a JSON object.',400,reqId,{code:'INVALID_REQUEST_BODY'});
    return json(evaluateEligibility(body),200,{},reqId);
+  }
+
+  // Retired legacy email/password endpoints always return 404 ROUTE_NOT_FOUND
+  if(url.pathname==='/v1/auth/register'||url.pathname==='/v1/auth/login'||url.pathname==='/v1/auth/change-password'){
+   return errorJson('API endpoint not found.',404,reqId,{code:'ROUTE_NOT_FOUND'});
   }
 
   // First-Party Cloudflare Workers + D1 Session Refresh & Direct Google/Apple OIDC Sign-In
@@ -343,7 +381,7 @@ export default {async fetch(request,env){
    if(!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type')||''))return errorJson('Content-Type must be application/json.',415,reqId,{code:'UNSUPPORTED_MEDIA_TYPE'});
    if(!env.DB)return errorJson('Database binding is temporarily unavailable.',503,reqId,{code:'DATABASE_UNAVAILABLE',retryable:true});
    const clientKey='auth:'+(request.headers.get('CF-Connecting-IP')||request.headers.get('X-Forwarded-For')||'local');
-   checkRateLimit(clientKey,'auth',env);
+   await checkEdgeRateLimit(clientKey,'auth',env);
    const body=JSON.parse(await requestJson(request));
    if(!body||typeof body!=='object'||Array.isArray(body))return errorJson('Request body must be a JSON object.',400,reqId,{code:'INVALID_REQUEST_BODY'});
    if(url.pathname==='/v1/auth/refresh')return json(await hydrateAuthPayloadAvatar(await refreshUserSession(env.DB,env,body,request),url.origin,env),200,{},reqId);
@@ -354,7 +392,7 @@ export default {async fetch(request,env){
 
   const auth=await authenticateRequest(request,env);
   const identity=auth.userId;
-  checkRateLimit(identity,request.method==='GET'?'read':'write',env);
+  await checkEdgeRateLimit(identity,request.method==='GET'?'read':'write',env);
   const user=identity;
 
   if(!env.DB)return errorJson('Database binding is temporarily unavailable.',503,reqId,{code:'DATABASE_UNAVAILABLE',retryable:true});
@@ -393,7 +431,7 @@ export default {async fetch(request,env){
    return json({total:found.length,items:found.slice(offset,offset+30).map(enrichExercise),nextOffset:offset+30<found.length?offset+30:null},200,staticCacheHeaders(eTag),reqId);
   }
   if(request.method==='GET'&&url.pathname.startsWith('/v1/exercises/')){
-   const e=catalog.exercises.find(e=>e.id===decodeURIComponent(url.pathname.slice(14)));
+   const e=catalog.exercises.find(e=>e.id===decodePathParam(url.pathname.slice(14)));
    return e?json(enrichExercise(e),200,staticCacheHeaders(`W/"cat-ex-id-${catalog.manifest.version}-${e.id}"`),reqId):errorJson('Exercise not found in catalog.',404,reqId,{code:'EXERCISE_NOT_FOUND'});
   }
   if(request.method==='GET'&&url.pathname==='/v1/pantry/catalog'){
@@ -410,12 +448,13 @@ export default {async fetch(request,env){
    const daysWindow=url.searchParams.get('days')==null?14:integer(url.searchParams.get('days'),1,90,'days');
    const limit=url.searchParams.get('limit')==null?30:integer(url.searchParams.get('limit'),1,100,'limit');
    const sinceDate=dateOffset(todayAcc,-(daysWindow-1));
+   const validRecipeIds=new Set((acc.customRecipes||[]).map(r=>r.id));
    const dedup=new Map();
-   const recentEntries=(acc.foodEntries||[]).filter(e=>e.date&&e.date>=sinceDate&&e.date<=todayAcc).slice().sort((a,b)=>String(b.at||b.date).localeCompare(String(a.at||a.date)));
+   const recentEntries=(acc.foodEntries||[]).filter(e=>e.date&&e.date>=sinceDate&&e.date<=todayAcc&&(!e.recipeId||validRecipeIds.has(e.recipeId))).slice().sort((a,b)=>String(b.at||b.date).localeCompare(String(a.at||a.date)));
    for(const e of recentEntries){
     const enrichedEntry=enrichDiaryEntryForRead(e);
     const firstIng=enrichedEntry.snapshot?.ingredients?.[0];
-    const dedupKey=e.barcode?`barcode:${e.barcode}`:e.recipeId?`recipe:${e.recipeId}`:firstIng?.key?`ing:${firstIng.key}`:e.mealId?`meal:${enrichedEntry.snapshot?.name||e.mealId}`:`manual:${String(enrichedEntry.snapshot?.name||'').toLowerCase()}`;
+    const dedupKey=e.barcode?`barcode:${e.barcode}`:e.recipeId?`recipe:${e.recipeId}`:e.mealId?`meal:${e.mealId}`:firstIng?.key?`ing:${firstIng.key}`:`manual:${String(enrichedEntry.snapshot?.name||'').toLowerCase()}`;
     const existing=dedup.get(dedupKey);
     if(existing){
      existing.logCount+=1;
@@ -449,11 +488,38 @@ export default {async fetch(request,env){
    const acc=await loadAccount(env.DB,user);
    const offset=cursor(url.searchParams.get('offset'),'offset');
    const limit=url.searchParams.get('limit')==null?40:integer(url.searchParams.get('limit'),1,100,'limit');
-   const all=acc.foodFavorites||[];
+   const regionAcc=acc.profile?.region||null;
+   const recipeById=new Map((acc.customRecipes||[]).map(r=>[r.id,r]));
+   const scaleMetrics=(base,factor)=>{
+    if(!base||typeof base!=='object'||!Number.isFinite(factor)||factor<=0)return null;
+    const out={};
+    for(const k of ['energy','protein','carbs','fat','fiber','sodium','saturated','sugars']){
+     if(base[k]==null){out[k]=null;continue;}
+     const v=Number(base[k]);
+     out[k]=Number.isFinite(v)?Math.round(v*factor*10)/10:null;
+    }
+    return out;
+   };
+   const all=(acc.foodFavorites||[]).map(fav=>{
+    const recipeRef=fav.recipeId||fav.kind==='recipe'?recipeById.get(fav.recipeId||fav.key):null;
+    if(recipeRef){
+     const servings=fav.servings!=null&&Number(fav.servings)>0?Number(fav.servings):1;
+     const grams=fav.grams!=null&&Number(fav.grams)>0?Number(fav.grams):null;
+     const valuesPer100g=recipeRef.per100g||recipeRef.valuesPer100g||fav.valuesPer100g||null;
+     const scaledValues=grams!=null&&valuesPer100g?scaleMetrics(valuesPer100g,grams/100):scaleMetrics(recipeRef.perServing||recipeRef.totals||valuesPer100g,servings);
+     return {...fav,name:fav.name||recipeRef.name,valuesPer100g,grams,servings,scaledValues,nutrientBasis:grams!=null?'per_100g':'per_serving'};
+    }
+    const catLookup=(fav.kind==='ingredient'||(!fav.barcode&&!fav.recipeId&&(fav.foodId||fav.key)))?getFoodCatalogItem(fav.foodId||fav.key,{region:regionAcc}):null;
+    const valuesPer100g=catLookup?.values_per_100g||catLookup?.valuesPer100g||fav.valuesPer100g||fav.nutrients||null;
+    const grams=fav.grams!=null&&Number(fav.grams)>0?Number(fav.grams):(fav.servingGrams!=null&&Number(fav.servingGrams)>0?Number(fav.servingGrams):(catLookup?.serving_grams!=null?Number(catLookup.serving_grams):100));
+    const servings=fav.servings!=null&&Number(fav.servings)>0?Number(fav.servings):null;
+    const scaledValues=fav.snapshot?.totals?fav.snapshot.totals:(valuesPer100g?scaleMetrics(valuesPer100g,grams/100):null);
+    return {...fav,valuesPer100g,grams,servings,scaledValues,nutrientBasis:'per_100g'};
+   });
    return json({total:all.length,offset,limit,nextOffset:offset+limit<all.length?offset+limit:null,items:all.slice(offset,offset+limit)},200,{},reqId);
   }
   if(request.method==='GET'&&url.pathname.startsWith('/v1/foods/barcode/')){
-   const ean=decodeURIComponent(url.pathname.slice('/v1/foods/barcode/'.length));
+   const ean=decodePathParam(url.pathname.slice('/v1/foods/barcode/'.length));
    let barcodeQuotaWeek=null,shouldConsumeQuota=false;
    if(env?.ENFORCE_PRO_ENTITLEMENTS==='true'){
     const acc=await loadAccount(env.DB,user);
@@ -461,13 +527,14 @@ export default {async fetch(request,env){
     const qCheck=await checkProOrQuotaAvailable(env.DB,acc,user,{feature:'barcode_scanner',quotaKey:'barcode_scan',windowKey:barcodeQuotaWeek,freeLimit:3},env);
     shouldConsumeQuota=qCheck.needsConsume;
    }
-   const result=await lookupBarcode(env.DB,env,ean);
+   const result=await lookupBarcode(env.DB,env,ean,user);
    if(shouldConsumeQuota&&barcodeQuotaWeek){
     await incrementQuotaUsage(env.DB,user,'barcode_scan',barcodeQuotaWeek);
    }
    return json(result,200,{},reqId);
   }
   if(request.method==='POST'&&url.pathname==='/v1/foods/barcode'){
+   requireVerifiedAccount(auth);
    if(!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type')||''))return errorJson('Content-Type must be application/json.',415,reqId,{code:'UNSUPPORTED_MEDIA_TYPE'});
    let barcodeQuotaWeek=null,shouldConsumeQuota=false;
    if(env?.ENFORCE_PRO_ENTITLEMENTS==='true'){
@@ -503,7 +570,7 @@ export default {async fetch(request,env){
    return json(calculatePreparedBeverageOrRecipe(body),200,{},reqId);
   }
   if(request.method==='GET'&&url.pathname.startsWith('/v1/foods/')){
-   const id=decodeURIComponent(url.pathname.slice(10));
+   const id=decodePathParam(url.pathname.slice(10));
    const region=url.searchParams.get('region')||null;
    const item=getFoodCatalogItem(id,{region});
    return item?json(item,200,{},reqId):errorJson('Food item not found.',404,reqId,{code:'FOOD_NOT_FOUND'});
@@ -536,18 +603,33 @@ export default {async fetch(request,env){
    return json(await linkOAuthProvider(env.DB,env,identity,body.provider,body),200,{},reqId);
   }
   if(request.method==='DELETE'&&url.pathname.startsWith('/v1/auth/oauth/')){
-   const provider=decodeURIComponent(url.pathname.slice('/v1/auth/oauth/'.length));
+   const provider=decodePathParam(url.pathname.slice('/v1/auth/oauth/'.length));
    return json(await unlinkOAuthProvider(env.DB,identity,provider),200,{},reqId);
   }
   if(request.method==='POST'&&url.pathname==='/v1/auth/revoke'){
    if(!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type')||''))return errorJson('Content-Type must be application/json.',415,reqId,{code:'UNSUPPORTED_MEDIA_TYPE'});
    const body=JSON.parse(await requestJson(request));
-   const targetSession=body?.allDevices===true?'__all__':(body?.sessionId||auth.sessionId);
-   if(body?.allDevices!==true&&(typeof targetSession!=='string'||!targetSession||targetSession.length>200||targetSession.startsWith('__')))throw createApiError('Invalid sessionId parameter.',400,{code:'INVALID_SESSION_ID'});
+   const allDevices=body?.allDevices===true;
+   const targetSession=allDevices?'__all__':(body?.sessionId||auth.sessionId);
+   if(!allDevices&&(typeof targetSession!=='string'||!targetSession||targetSession.length>200||targetSession.startsWith('__')))throw createApiError('Invalid sessionId parameter.',400,{code:'INVALID_SESSION_ID'});
    const nowIso=new Date().toISOString();
-   await env.DB.prepare('INSERT OR REPLACE INTO coaching_auth_sessions(user_id,session_id,device_id,created_at,expires_at,revoked_at) VALUES(?,?,?,?,?,?)').bind(identity,String(targetSession),auth.deviceId||'manual',nowIso,null,nowIso).run();
+   let targetDeviceId=null;
+   if(allDevices){
+    await env.DB.prepare('INSERT OR REPLACE INTO coaching_auth_sessions(user_id,session_id,device_id,created_at,expires_at,revoked_at) VALUES(?,?,?,?,?,?)').bind(identity,'__all__',auth.deviceId||'manual',nowIso,null,nowIso).run();
+   }else{
+    const existingRow=await env.DB.prepare('SELECT device_id FROM coaching_auth_sessions WHERE user_id=? AND session_id=?').bind(identity,String(targetSession)).first().catch(()=>null);
+    targetDeviceId=existingRow?.device_id||(targetSession===auth.sessionId?auth.deviceId:null);
+    const upd=await env.DB.prepare('UPDATE coaching_auth_sessions SET revoked_at=? WHERE user_id=? AND session_id=?').bind(nowIso,identity,String(targetSession)).run();
+    if(!upd?.meta?.changes){
+     await env.DB.prepare('INSERT OR IGNORE INTO coaching_auth_sessions(user_id,session_id,device_id,created_at,expires_at,revoked_at) VALUES(?,?,?,?,?,?)').bind(identity,String(targetSession),targetDeviceId||'manual',nowIso,null,nowIso).run();
+    }
+   }
    await revokeRefreshTokensForSession(env.DB,identity,targetSession,nowIso);
-   if(body?.allDevices===true)await deleteAllPushTokens(env.DB,identity);
+   if(allDevices){
+    await deleteAllPushTokens(env.DB,identity);
+   }else if(targetDeviceId){
+    await env.DB.prepare('DELETE FROM coaching_push_tokens WHERE user_id=? AND device_id=?').bind(identity,targetDeviceId).run().catch(()=>{});
+   }
    return json({revoked:true,sessionId:targetSession,revokedAt:nowIso},200,{},reqId);
   }
   if(request.method==='POST'&&url.pathname==='/v1/auth/logout'){
@@ -609,9 +691,11 @@ export default {async fetch(request,env){
 
   // Profile Avatar (binary/multipart bypasses 40KB JSON cap)
   if(request.method==='POST'&&url.pathname==='/v1/profile/avatar'){
+   requireVerifiedAccount(auth);
    return json(await uploadProfileAvatar(request,env,env.DB,user,url.origin),200,{},reqId);
   }
   if(request.method==='DELETE'&&url.pathname==='/v1/profile/avatar'){
+   requireVerifiedAccount(auth);
    return json(await deleteProfileAvatar(env,env.DB,user),200,{},reqId);
   }
 
@@ -635,8 +719,8 @@ export default {async fetch(request,env){
    if(!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type')||''))return errorJson('Content-Type must be application/json.',415,reqId,{code:'UNSUPPORTED_MEDIA_TYPE'});
    const body=JSON.parse(await requestJson(request));
    if(body?.confirm!==true)throw createApiError('Permanent account deletion requires confirm: true.',400,{code:'DELETE_CONFIRMATION_REQUIRED'});
-   // Safe deletion order: (1) Snapshot R2 keys, Apple token & anonymized trial tombstones -> (2) Atomic D1 deletion -> (3) Best-effort R2 & Apple cleanup
-   const mediaKeys=await collectUserMediaKeys(env.DB,user);
+   // Safe deletion order: (1) Snapshot R2 keys (D1 + R2 prefix scan), Apple token & anonymized trial tombstones -> (2) Atomic D1 deletion -> (3) Best-effort R2 & Apple cleanup
+   const mediaKeys=await collectUserMediaKeys(env.DB,user,env);
    let appleEnc=null;
    try{
     const row=await env.DB.prepare("SELECT apple_refresh_token_enc FROM coaching_oauth_identities WHERE user_id=? AND provider='apple' AND apple_refresh_token_enc IS NOT NULL LIMIT 1").bind(user).first();
@@ -676,6 +760,101 @@ export default {async fetch(request,env){
    return json(res,200,{},reqId);
   }
 
+  // Pure-D1 routes (bypass eager full-account loadAccount hydration for lower latency & D1 read savings — ARCH-04)
+  if(request.method==='GET'&&url.pathname==='/v1/progress/photos/analyses'){
+   const offset=cursor(url.searchParams.get('offset'),'offset');
+   const limit=url.searchParams.get('limit')==null?20:integer(url.searchParams.get('limit'),1,100,'limit');
+   return json(await listPhotoAnalyses(env.DB,user,{offset,limit}),200,{},reqId);
+  }
+  if(request.method==='DELETE'&&url.pathname.startsWith('/v1/progress/photos/analyses/')){
+   const analysisId=decodePathParam(url.pathname.slice('/v1/progress/photos/analyses/'.length));
+   return json(await deletePhotoAnalysis(env.DB,user,analysisId),200,{},reqId);
+  }
+  if(request.method==='GET'&&url.pathname==='/v1/progress/photos'){
+   const offset=cursor(url.searchParams.get('offset'),'offset');
+   const limit=url.searchParams.get('limit')==null?30:integer(url.searchParams.get('limit'),1,100,'limit');
+   return json(await listProgressPhotos(env.DB,env,user,url.origin,{offset,limit}),200,{},reqId);
+  }
+  if(request.method==='DELETE'&&url.pathname.startsWith('/v1/progress/photos/')){
+   const photoId=decodePathParam(url.pathname.slice('/v1/progress/photos/'.length));
+   return json(await deleteProgressPhoto(env.DB,env,user,photoId),200,{},reqId);
+  }
+  if(request.method==='GET'&&(url.pathname==='/v1/coaching/consultation/history'||url.pathname==='/v1/coaching/chat/history')){
+   const threadId=url.searchParams.get('threadId')||'default';
+   const limit=url.searchParams.get('limit')==null?50:integer(url.searchParams.get('limit'),1,100,'limit');
+   const before=url.searchParams.get('before')||null;
+   return json(await listConsultationHistory(env.DB,user,{threadId,limit,before}),200,{},reqId);
+  }
+  if(request.method==='POST'&&url.pathname==='/v1/badges/ack'){
+   const rawAck=request.body?await requestJson(request).catch(e=>{if(e?.code==='EMPTY_BODY')return '';throw e;}):'';
+   if(rawAck.trim()&&!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type')||''))return errorJson('Content-Type must be application/json.',415,reqId,{code:'UNSUPPORTED_MEDIA_TYPE'});
+   const body=rawAck.trim()?JSON.parse(rawAck):{};
+   return json(await acknowledgeBadges(env.DB,user,body?.badgeIds||null),200,{},reqId);
+  }
+  if(request.method==='POST'&&url.pathname==='/v1/challenges/friends/join'){
+   requireVerifiedAccount(auth);
+   if(!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type')||''))return errorJson('Content-Type must be application/json.',415,reqId,{code:'UNSUPPORTED_MEDIA_TYPE'});
+   const body=JSON.parse(await requestJson(request));
+   return json(await joinFriendChallenge(env.DB,user,body,clockNow()),200,{},reqId);
+  }
+  if(request.method==='GET'&&url.pathname==='/v1/challenges/friends'){
+   requireVerifiedAccount(auth);
+   return json(await listFriendChallenges(env.DB,user),200,{},reqId);
+  }
+  if(url.pathname.startsWith('/v1/challenges/friends/')){
+   const fcRest=url.pathname.slice('/v1/challenges/friends/'.length);
+   const fcActionMatch=fcRest.match(/^([^/]+)\/(leave|block)$/);
+   if(fcActionMatch&&request.method==='POST'){
+    requireVerifiedAccount(auth);
+    const fcId=decodePathParam(fcActionMatch[1]);
+    const fcOp=fcActionMatch[2];
+    if(fcOp==='leave')return json(await leaveFriendChallenge(env.DB,user,fcId),200,{},reqId);
+    if(!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type')||''))return errorJson('Content-Type must be application/json.',415,reqId,{code:'UNSUPPORTED_MEDIA_TYPE'});
+    const body=JSON.parse(await requestJson(request));
+    return json(await blockFriendChallengeUser(env.DB,user,fcId,body),200,{},reqId);
+   }
+   if(request.method==='GET'&&!fcRest.includes('/')){
+    requireVerifiedAccount(auth);
+    return json(await getFriendChallengeDetail(env.DB,env,url.origin,user,decodePathParam(fcRest),clockNow()),200,{},reqId);
+   }
+  }
+  if(request.method==='POST'&&url.pathname==='/v1/circles'){
+   requireVerifiedAccount(auth);
+   if(!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type')||''))return errorJson('Content-Type must be application/json.',415,reqId,{code:'UNSUPPORTED_MEDIA_TYPE'});
+   const body=JSON.parse(await requestJson(request));
+   return json(await createPrivateCircle(env.DB,user,body),201,{},reqId);
+  }
+  if(request.method==='POST'&&url.pathname==='/v1/circles/join'){
+   requireVerifiedAccount(auth);
+   if(!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type')||''))return errorJson('Content-Type must be application/json.',415,reqId,{code:'UNSUPPORTED_MEDIA_TYPE'});
+   const body=JSON.parse(await requestJson(request));
+   return json(await joinPrivateCircle(env.DB,user,body),200,{},reqId);
+  }
+  if(request.method==='GET'&&url.pathname==='/v1/circles'){
+   requireVerifiedAccount(auth);
+   return json(await listPrivateCircles(env.DB,user),200,{},reqId);
+  }
+  if(url.pathname.startsWith('/v1/circles/')){
+   const cirRest=url.pathname.slice('/v1/circles/'.length);
+   const cirMatch=cirRest.match(/^([^/]+)\/(feed|leave|block)$/);
+   if(cirMatch){
+    requireVerifiedAccount(auth);
+    const cirId=decodePathParam(cirMatch[1]);
+    const cirOp=cirMatch[2];
+    if(cirOp==='feed'&&request.method==='GET')return json(await getPrivateCircleFeed(env.DB,env,url.origin,user,cirId,clockNow()),200,{},reqId);
+    if(cirOp==='leave'&&request.method==='POST')return json(await leavePrivateCircle(env.DB,user,cirId),200,{},reqId);
+    if(cirOp==='block'&&request.method==='POST'){
+     if(!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type')||''))return errorJson('Content-Type must be application/json.',415,reqId,{code:'UNSUPPORTED_MEDIA_TYPE'});
+     const body=JSON.parse(await requestJson(request));
+     return json(await blockPrivateCircleUser(env.DB,user,cirId,body),200,{},reqId);
+    }
+   }
+  }
+  if(request.method==='GET'&&url.pathname==='/v1/referrals/code'){
+   requireVerifiedAccount(auth);
+   return json(await getOrCreateReferralCode(env.DB,user),200,{},reqId);
+  }
+
   const s=await loadAccount(env.DB,user);
   const tz=s.profile?.timezone||'Africa/Cairo';
   const currDate=localDate(clockNow(),tz);
@@ -683,29 +862,17 @@ export default {async fetch(request,env){
 
   // Visual Photo Difference Analysis (KAN-122) — registered BEFORE wildcard /v1/progress/photos/{photoId}
   if(request.method==='POST'&&url.pathname==='/v1/progress/photos/analyze-diff'){
+   requireVerifiedAccount(auth);
    if(await isHealthConsentWithdrawn(env.DB,user))return errorJson('Active health_data_processing consent is required for personalized progress photo analysis.',403,reqId,{code:'HEALTH_CONSENT_REQUIRED'});
    if(!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type')||''))return errorJson('Content-Type must be application/json.',415,reqId,{code:'UNSUPPORTED_MEDIA_TYPE'});
    const body=JSON.parse(await requestJson(request));
    if(!body||typeof body!=='object'||Array.isArray(body))return errorJson('Request body must be a JSON object.',400,reqId,{code:'INVALID_REQUEST_BODY'});
    return json(await analyzeProgressPhotoDiff(env.DB,env,s,user,body,clockNow()),201,{},reqId);
   }
-  if(request.method==='GET'&&url.pathname==='/v1/progress/photos/analyses'){
-   const offset=cursor(url.searchParams.get('offset'),'offset');
-   const limit=url.searchParams.get('limit')==null?20:integer(url.searchParams.get('limit'),1,100,'limit');
-   return json(await listPhotoAnalyses(env.DB,user,{offset,limit}),200,{},reqId);
-  }
-  if(request.method==='DELETE'&&url.pathname.startsWith('/v1/progress/photos/analyses/')){
-   const analysisId=decodeURIComponent(url.pathname.slice('/v1/progress/photos/analyses/'.length));
-   return json(await deletePhotoAnalysis(env.DB,user,analysisId),200,{},reqId);
-  }
 
-  // Progress Photos (R2-backed; GET & DELETE remain accessible for downgraded Free users, only upload-url is Pro-gated)
-  if(request.method==='GET'&&url.pathname==='/v1/progress/photos'){
-   const offset=cursor(url.searchParams.get('offset'),'offset');
-   const limit=url.searchParams.get('limit')==null?30:integer(url.searchParams.get('limit'),1,100,'limit');
-   return json(await listProgressPhotos(env.DB,env,user,url.origin,{offset,limit}),200,{},reqId);
-  }
+  // Progress Photos uploads (Pro-gated on both upload-url and confirm; GET & DELETE remain accessible above for downgraded Free users)
   if(request.method==='POST'&&url.pathname==='/v1/progress/photos/upload-url'){
+   requireVerifiedAccount(auth);
    if(!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type')||''))return errorJson('Content-Type must be application/json.',415,reqId,{code:'UNSUPPORTED_MEDIA_TYPE'});
    if(env?.ENFORCE_PRO_ENTITLEMENTS==='true'){
     await requireProOrConsumeQuota(env.DB,s,user,{feature:'progress_photos_cloud'},env);
@@ -714,13 +881,13 @@ export default {async fetch(request,env){
    return json(await createProgressPhotoUploadUrl(env,user,url.origin,body),200,{},reqId);
   }
   if(request.method==='POST'&&url.pathname==='/v1/progress/photos/confirm'){
+   requireVerifiedAccount(auth);
    if(!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type')||''))return errorJson('Content-Type must be application/json.',415,reqId,{code:'UNSUPPORTED_MEDIA_TYPE'});
+   if(env?.ENFORCE_PRO_ENTITLEMENTS==='true'){
+    await requireProOrConsumeQuota(env.DB,s,user,{feature:'progress_photos_cloud'},env);
+   }
    const body=JSON.parse(await requestJson(request));
    return json(await confirmProgressPhoto(env.DB,env,user,url.origin,body),201,{},reqId);
-  }
-  if(request.method==='DELETE'&&url.pathname.startsWith('/v1/progress/photos/')){
-   const photoId=decodeURIComponent(url.pathname.slice('/v1/progress/photos/'.length));
-   return json(await deleteProgressPhoto(env.DB,env,user,photoId),200,{},reqId);
   }
 
   // Subscriptions & Offerings
@@ -764,6 +931,7 @@ export default {async fetch(request,env){
 
   // CuraFit Specialist Meal Capture (KAN-61) — JSON (up to 2.5 MB) or multipart/form-data
   if(request.method==='POST'&&(url.pathname==='/v1/nutrition/meal-parse'||url.pathname==='/v1/nutrition/ai-parse')){
+   requireVerifiedAccount(auth);
    if(await isHealthConsentWithdrawn(env.DB,user))return errorJson('Active health_data_processing consent is required for personalized meal analysis.',403,reqId,{code:'HEALTH_CONSENT_REQUIRED'});
    const ct=request.headers.get('Content-Type')||'';
    let parsedBody=null;
@@ -777,17 +945,12 @@ export default {async fetch(request,env){
 
   // 3-Specialist Interactive Care Room (KAN-84)
   if(request.method==='POST'&&(url.pathname==='/v1/coaching/consultation'||url.pathname==='/v1/coaching/chat')){
+   requireVerifiedAccount(auth);
    if(await isHealthConsentWithdrawn(env.DB,user))return errorJson('Active health_data_processing consent is required for specialist care consultations.',403,reqId,{code:'HEALTH_CONSENT_REQUIRED'});
    if(!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type')||''))return errorJson('Content-Type must be application/json.',415,reqId,{code:'UNSUPPORTED_MEDIA_TYPE'});
    const body=JSON.parse(await requestJson(request));
    if(!body||typeof body!=='object'||Array.isArray(body))return errorJson('Request body must be a JSON object.',400,reqId,{code:'INVALID_REQUEST_BODY'});
    return json(await consultSpecialistTeam(env.DB,env,s,user,body,clockNow()),200,{},reqId);
-  }
-  if(request.method==='GET'&&(url.pathname==='/v1/coaching/consultation/history'||url.pathname==='/v1/coaching/chat/history')){
-   const threadId=url.searchParams.get('threadId')||'default';
-   const limit=url.searchParams.get('limit')==null?50:integer(url.searchParams.get('limit'),1,100,'limit');
-   const before=url.searchParams.get('before')||null;
-   return json(await listConsultationHistory(env.DB,user,{threadId,limit,before}),200,{},reqId);
   }
 
   // Dining-Out Concierge (KAN-119)
@@ -844,41 +1007,22 @@ export default {async fetch(request,env){
   if(request.method==='GET'&&url.pathname==='/v1/badges'){
    return json(await syncAndEvaluateBadges(env.DB,s,user,clockNow()),200,{},reqId);
   }
-  if(request.method==='POST'&&url.pathname==='/v1/badges/ack'){
-   const rawAck=request.body?await requestJson(request).catch(e=>{if(e?.code==='EMPTY_BODY')return '';throw e;}):'';
-   if(rawAck.trim()&&!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type')||''))return errorJson('Content-Type must be application/json.',415,reqId,{code:'UNSUPPORTED_MEDIA_TYPE'});
-   const body=rawAck.trim()?JSON.parse(rawAck):{};
-   return json(await acknowledgeBadges(env.DB,user,body?.badgeIds||null),200,{},reqId);
-  }
 
-  // KAN-123: Friend Challenges (registered BEFORE wildcard /v1/challenges/{id}/*)
+  // KAN-123: Friend Challenges (create & cheer require account profile/state; read/join/leave/block handled above)
   if(request.method==='POST'&&url.pathname==='/v1/challenges/friends'){
+   requireVerifiedAccount(auth);
    if(!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type')||''))return errorJson('Content-Type must be application/json.',415,reqId,{code:'UNSUPPORTED_MEDIA_TYPE'});
    const body=JSON.parse(await requestJson(request));
    return json(await createFriendChallenge(env.DB,env,s,user,body,clockNow()),201,{},reqId);
   }
-  if(request.method==='POST'&&url.pathname==='/v1/challenges/friends/join'){
-   if(!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type')||''))return errorJson('Content-Type must be application/json.',415,reqId,{code:'UNSUPPORTED_MEDIA_TYPE'});
-   const body=JSON.parse(await requestJson(request));
-   return json(await joinFriendChallenge(env.DB,user,body),200,{},reqId);
-  }
-  if(request.method==='GET'&&url.pathname==='/v1/challenges/friends'){
-   return json(await listFriendChallenges(env.DB,user),200,{},reqId);
-  }
   if(url.pathname.startsWith('/v1/challenges/friends/')){
    const fcRest=url.pathname.slice('/v1/challenges/friends/'.length);
-   const fcActionMatch=fcRest.match(/^([^/]+)\/(cheer|leave|block)$/);
-   if(fcActionMatch&&request.method==='POST'){
-    const fcId=decodeURIComponent(fcActionMatch[1]);
-    const fcOp=fcActionMatch[2];
-    if(fcOp==='leave')return json(await leaveFriendChallenge(env.DB,user,fcId),200,{},reqId);
+   const fcCheerMatch=fcRest.match(/^([^/]+)\/cheer$/);
+   if(fcCheerMatch&&request.method==='POST'){
+    requireVerifiedAccount(auth);
     if(!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type')||''))return errorJson('Content-Type must be application/json.',415,reqId,{code:'UNSUPPORTED_MEDIA_TYPE'});
     const body=JSON.parse(await requestJson(request));
-    if(fcOp==='cheer')return json(await cheerFriendChallenge(env.DB,env,s,user,fcId,body,clockNow()),200,{},reqId);
-    return json(await blockFriendChallengeUser(env.DB,user,fcId,body),200,{},reqId);
-   }
-   if(request.method==='GET'&&!fcRest.includes('/')){
-    return json(await getFriendChallengeDetail(env.DB,env,url.origin,user,decodeURIComponent(fcRest),clockNow()),200,{},reqId);
+    return json(await cheerFriendChallenge(env.DB,env,s,user,decodePathParam(fcCheerMatch[1]),body,clockNow()),200,{},reqId);
    }
   }
 
@@ -893,49 +1037,28 @@ export default {async fetch(request,env){
    if(joinMatch&&request.method==='POST'){
     const rawJ=request.body?await requestJson(request).catch(e=>{if(e?.code==='EMPTY_BODY')return '';throw e;}):'';
     const body=rawJ.trim()?JSON.parse(rawJ):{};
-    return json(await joinPublicChallenge(env.DB,s,user,decodeURIComponent(joinMatch[1]),body,clockNow()),201,{},reqId);
+    return json(await joinPublicChallenge(env.DB,s,user,decodePathParam(joinMatch[1]),body,clockNow()),201,{},reqId);
    }
    if(progMatch&&request.method==='GET'){
-    return json(await getPublicChallengeProgress(env.DB,s,user,decodeURIComponent(progMatch[1]),clockNow()),200,{},reqId);
+    return json(await getPublicChallengeProgress(env.DB,s,user,decodePathParam(progMatch[1]),clockNow()),200,{},reqId);
    }
   }
 
-  // KAN-120: Opt-In Private Accountability Circles (Max 8 Members, Strict Zero-PII)
-  if(request.method==='POST'&&url.pathname==='/v1/circles'){
-   if(!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type')||''))return errorJson('Content-Type must be application/json.',415,reqId,{code:'UNSUPPORTED_MEDIA_TYPE'});
-   const body=JSON.parse(await requestJson(request));
-   return json(await createPrivateCircle(env.DB,user,body),201,{},reqId);
-  }
-  if(request.method==='POST'&&url.pathname==='/v1/circles/join'){
-   if(!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type')||''))return errorJson('Content-Type must be application/json.',415,reqId,{code:'UNSUPPORTED_MEDIA_TYPE'});
-   const body=JSON.parse(await requestJson(request));
-   return json(await joinPrivateCircle(env.DB,user,body),200,{},reqId);
-  }
-  if(request.method==='GET'&&url.pathname==='/v1/circles'){
-   return json(await listPrivateCircles(env.DB,user),200,{},reqId);
-  }
+  // KAN-120: Opt-In Private Accountability Circles cheer (create/join/list/feed/leave/block handled above)
   if(url.pathname.startsWith('/v1/circles/')){
    const cirRest=url.pathname.slice('/v1/circles/'.length);
-   const cirMatch=cirRest.match(/^([^/]+)\/(feed|cheer|leave|block)$/);
-   if(cirMatch){
-    const cirId=decodeURIComponent(cirMatch[1]);
-    const cirOp=cirMatch[2];
-    if(cirOp==='feed'&&request.method==='GET')return json(await getPrivateCircleFeed(env.DB,env,url.origin,user,cirId,clockNow()),200,{},reqId);
-    if(cirOp==='leave'&&request.method==='POST')return json(await leavePrivateCircle(env.DB,user,cirId),200,{},reqId);
-    if((cirOp==='cheer'||cirOp==='block')&&request.method==='POST'){
-     if(!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type')||''))return errorJson('Content-Type must be application/json.',415,reqId,{code:'UNSUPPORTED_MEDIA_TYPE'});
-     const body=JSON.parse(await requestJson(request));
-     if(cirOp==='cheer')return json(await cheerPrivateCircle(env.DB,env,s,user,cirId,body,clockNow()),200,{},reqId);
-     return json(await blockPrivateCircleUser(env.DB,user,cirId,body),200,{},reqId);
-    }
+   const cirCheerMatch=cirRest.match(/^([^/]+)\/cheer$/);
+   if(cirCheerMatch&&request.method==='POST'){
+    requireVerifiedAccount(auth);
+    if(!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type')||''))return errorJson('Content-Type must be application/json.',415,reqId,{code:'UNSUPPORTED_MEDIA_TYPE'});
+    const body=JSON.parse(await requestJson(request));
+    return json(await cheerPrivateCircle(env.DB,env,s,user,decodePathParam(cirCheerMatch[1]),body,clockNow()),200,{},reqId);
    }
   }
 
-  // KAN-123: Anti-Abuse Friend Referrals
-  if(request.method==='GET'&&url.pathname==='/v1/referrals/code'){
-   return json(await getOrCreateReferralCode(env.DB,user),200,{},reqId);
-  }
+  // KAN-123: Anti-Abuse Friend Referrals (redeem requires profile state; code lookup handled above)
   if(request.method==='POST'&&url.pathname==='/v1/referrals/redeem'){
+   requireVerifiedAccount(auth);
    if(!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type')||''))return errorJson('Content-Type must be application/json.',415,reqId,{code:'UNSUPPORTED_MEDIA_TYPE'});
    const body=JSON.parse(await requestJson(request));
    return json(await redeemReferralCode(env.DB,s,user,auth,body),200,{},reqId);
@@ -986,7 +1109,8 @@ export default {async fetch(request,env){
    if(env?.ENFORCE_PRO_ENTITLEMENTS==='true'){
     await requireProOrConsumeQuota(env.DB,s,user,{feature:'muscle_heatmap'},env);
    }
-   return json(computeMuscleRecoveryHeatmap(s,url.searchParams.get('date')||null,clockNow()),200,{ETag:etag},reqId);
+   const msDate=url.searchParams.get('date')||currDate;
+   return json(computeMuscleRecoveryHeatmap(s,url.searchParams.get('date')||null,clockNow()),200,{ETag:`W/"rev-${s.revision}-${msDate}"`},reqId);
   }
   if(request.method==='GET'&&url.pathname==='/v1/workouts/active-recovery'){
    if(await isHealthConsentWithdrawn(env.DB,user))return errorJson('Active health_data_processing consent is required for personalized active recovery sessions.',403,reqId,{code:'HEALTH_CONSENT_REQUIRED'});
@@ -1016,13 +1140,14 @@ export default {async fetch(request,env){
      listUserConsents(env.DB,user),
      resolveEntitlements(env.DB,s,user,currDate,env),
      env.DB.prepare('SELECT avatar_url FROM coaching_users WHERE user_id=?').bind(user).first().catch(()=>null),
-     syncAndEvaluateBadges(env.DB,s,user,clockNow()).catch(()=>({newlyUnlockedBadges:[]}))
+     syncAndEvaluateBadges(env.DB,s,user,clockNow(),{readOnly:true}).catch(()=>({newlyUnlockedBadges:[]}))
     ]);
     const rawAvatar=userRow?.avatar_url??s.profile?.avatarUrl??null;
     const signedAvatarUrl=await signAvatarUrlIfNeeded(url.origin,rawAvatar,user,env);
     const bootPayload=presentBootstrap(s,{consents,entitlements,signedAvatarUrl,pushConfigured:hasPushConfigured(env),newlyUnlockedBadges:badgeEval.newlyUnlockedBadges});
     const fp=await sha256Hex(JSON.stringify([
      s.revision,currDate,entitlements.tier,entitlements.status,entitlements.updatedAt,
+     entitlements.quotas||null,
      consents.map(c=>`${c.consentType}:${c.accepted}:${c.at}`),
      rawAvatar||'',bootPayload.todaySummary?.recovery?.status||'',
      bootPayload.todaySummary?.fastingState?.phase||'',
@@ -1045,12 +1170,17 @@ export default {async fetch(request,env){
    if(url.pathname==='/v1/progress/summary')return json(progressSummary(s),200,{ETag:etag},reqId);
    if(url.pathname==='/v1/progress/analytics'){
     const rangeParam=url.searchParams.get('range')||'30d';
+    const exParam=url.searchParams.get('exerciseId')||'';
     if(env?.ENFORCE_PRO_ENTITLEMENTS==='true'&&(rangeParam==='90d'||rangeParam==='all')){
      await requireProOrConsumeQuota(env.DB,s,user,{feature:'advanced_analytics'},env);
     }
-    return json(computeProgressAnalytics(s,{range:rangeParam,exerciseId:url.searchParams.get('exerciseId')||null},clockNow()),200,{ETag:etag},reqId);
+    const analyticsEtag=`W/"rev-${s.revision}-${currDate}-${rangeParam}-${exParam}"`;
+    return json(computeProgressAnalytics(s,{range:rangeParam,exerciseId:exParam||null},clockNow()),200,{ETag:analyticsEtag},reqId);
    }
-   if(url.pathname==='/v1/progress/weekly-wrapped')return json(computeWeeklyWrapped(s,url.searchParams.get('weekEnd')||null,clockNow()),200,{ETag:etag},reqId);
+   if(url.pathname==='/v1/progress/weekly-wrapped'){
+    const wkEnd=url.searchParams.get('weekEnd')||currDate;
+    return json(computeWeeklyWrapped(s,url.searchParams.get('weekEnd')||null,clockNow()),200,{ETag:`W/"rev-${s.revision}-${wkEnd}"`},reqId);
+   }
    if(url.pathname==='/v1/widgets/snapshot'){
     const snapFasting=getFastingState(s,clockNow());
     const activeChallenge=await resolveActiveChallengeForWidget(env.DB,s,user,clockNow());
@@ -1134,7 +1264,7 @@ export default {async fetch(request,env){
     const rest=url.pathname.slice(10);
     const groceryMatch=rest.match(/^([^/]+)\/grocery-list$/);
     const dayMatch=rest.match(/^([^/]+)\/days\/(\d{4}-\d{2}-\d{2})$/);
-    const id=decodeURIComponent(groceryMatch?groceryMatch[1]:(dayMatch?dayMatch[1]:rest));
+    const id=decodePathParam(groceryMatch?groceryMatch[1]:(dayMatch?dayMatch[1]:rest));
     let plan=s.plans.find(p=>p.id===id);
     if(!plan){
      const row=await env.DB.prepare('SELECT body FROM coaching_plans WHERE user_id=? AND plan_id=?').bind(user,id).first();
@@ -1158,8 +1288,8 @@ export default {async fetch(request,env){
    }
    if(url.pathname==='/v1/workout-plans')return json({items:s.workoutPlanRefs||[]},200,{},reqId);
    if(url.pathname.startsWith('/v1/workout-plans/')){
-    const id=decodeURIComponent(url.pathname.slice(18));
-    const enrichCtx={prefs:s.onboarding?.workoutPrefs||{},profile:s.profile||{},goal:s.profile?.goal||'maintain'};
+    const id=decodePathParam(url.pathname.slice(18));
+    const enrichCtx={prefs:s.onboarding?.workoutPrefs||{},profile:s.profile||{},goal:s.profile?.goal||'maintain',ramadanMode:s.ramadanMode||null};
     if(s.workoutPlan?.id===id)return json(enrichWorkoutPlan(s.workoutPlan,enrichCtx),200,{},reqId);
     const row=await env.DB.prepare('SELECT body FROM coaching_workout_plans WHERE user_id=? AND plan_id=?').bind(user,id).first();
     return row?json(enrichWorkoutPlan(JSON.parse(row.body),enrichCtx),200,{},reqId):errorJson('Workout plan not found.',404,reqId,{code:'WORKOUT_PLAN_NOT_FOUND'});
@@ -1201,13 +1331,14 @@ export default {async fetch(request,env){
    if(prior){if(prior.digest!==digest)throw createApiError('Idempotency-Key was already used with a different request payload.',409,{code:'IDEMPOTENCY_KEY_REUSED_MISMATCH'});return json({...JSON.parse(prior.response),replayed:true},200,{'Idempotency-Replayed':'true'},reqId);}
    let next=structuredClone(s);
    let ingested=0;
+   let weightIngested=false;
    const skippedRecords=[];
    for(let i=0;i<body.records.length;i++){
     const rec=body.records[i];
     try{
      if(rec.type==='weight'){
       next=command(next,'weight',{date:rec.date,kg:rec.kg,source:rec.source||'wearable',externalRecordId:rec.externalRecordId||null,protectManual:true});
-      if(!next._weightSkipped)ingested++;
+      if(!next._weightSkipped){ingested++;weightIngested=true;}
       else skippedRecords.push({index:i,type:'weight',reason:'manual_or_duplicate_protected'});
      }else if(rec.type==='steps'||rec.type==='activity'){
       const beforeCount=(next.activityLogs||[]).length;
@@ -1220,25 +1351,54 @@ export default {async fetch(request,env){
       }
      }else if(rec.type==='cardio'){
       const alreadyHad=rec.externalRecordId&&(next.cardioLogs||[]).some(x=>x.externalRecordId===rec.externalRecordId);
-      if(!alreadyHad){
+      const recMod=String(rec.modality||'').trim().toLowerCase();
+      const recDur=Number(rec.durationMinutes);
+      const manualOverlap=!alreadyHad&&(next.cardioLogs||[]).some(x=>
+       x.date===rec.date&&(!x.source||x.source==='manual')&&
+       String(x.modality||'').trim().toLowerCase()===recMod&&
+       Number.isFinite(recDur)&&Number.isFinite(Number(x.durationMinutes))&&
+       Math.abs(Number(x.durationMinutes)-recDur)/Math.max(1,Number(x.durationMinutes))<=0.20
+      );
+      if(alreadyHad){
+       skippedRecords.push({index:i,type:'cardio',reason:'duplicate_external_record_id'});
+      }else if(manualOverlap){
+       skippedRecords.push({index:i,type:'cardio',reason:'manual_overlap_protected'});
+      }else{
        next=command(next,'cardio_log',{date:rec.date,modality:rec.modality,durationMinutes:rec.durationMinutes,intensity:rec.intensity||'moderate',distanceKm:rec.distanceKm,caloriesKcal:rec.caloriesKcal,notes:rec.notes,source:rec.source==='apple_health'?'apple_health':'health_connect',externalRecordId:rec.externalRecordId||null});
        ingested++;
-      }else{
-       skippedRecords.push({index:i,type:'cardio',reason:'duplicate_external_record_id'});
       }
      }
     }catch(recErr){
      skippedRecords.push({index:i,type:rec?.type||'unknown',code:recErr?.code||'VALIDATION_ERROR',reason:recErr?.message||'Record skipped'});
     }
    }
+   const ingestResp={revision:ingested>0?s.revision+1:s.revision,ingested,skippedCount:skippedRecords.length,skippedRecords};
    if(ingested>0){
-    // Preserve pending Coach adaptations across background wearable syncs so user approvals never fail with 409
-    next.adaptations=structuredClone(s.adaptations||[]);
-    for(const a of next.adaptations)if(a.status==='pending'&&a.baseRevision===s.revision)a.baseRevision=s.revision+1;
+    const prevPending=(s.adaptations||[]).filter(a=>a.status==='pending');
+    if(weightIngested&&next.profile){
+     const prevCalMeta=next.lastCalibrationMetadata||s.lastReview?.calibrationMetadata||null;
+     review(next);
+     if(next.lastReview){
+      next.lastReview.auto=true;
+      if(prevCalMeta&&!next.lastReview.calibrationMetadata)next.lastReview.calibrationMetadata=prevCalMeta;
+     }
+     reconcileCoaching(next,clockNow());
+     const existingIds=new Set((next.adaptations||[]).map(a=>a.id));
+     for(const pa of prevPending){
+      if(!existingIds.has(pa.id)&&!(next.adaptations||[]).some(a=>a.kind===pa.kind&&a.status==='pending')){
+       next.adaptations.push(structuredClone(pa));
+      }
+     }
+    }else{
+     // Preserve pending Coach adaptations across background wearable syncs so user approvals never fail with 409
+     next.adaptations=structuredClone(s.adaptations||[]);
+    }
+    for(const a of next.adaptations)if(a.status==='pending'&&(a.baseRevision===s.revision||a.baseRevision==null))a.baseRevision=s.revision+1;
     next.revision=s.revision+1;
-    await saveAccount(env.DB,user,next,s.revision,{key,digest,action:'wearable_ingest',payload:{count:ingested},previousState:s});
+    await saveAccount(env.DB,user,next,s.revision,{key,digest,action:'wearable_ingest',payload:{count:ingested},previousState:s,responseOverride:ingestResp});
+    await syncAndEvaluateBadges(env.DB,next,user,clockNow()).catch(()=>({newlyUnlockedBadges:[]}));
    }
-   return json({revision:ingested>0?next.revision:s.revision,ingested,skippedCount:skippedRecords.length,skippedRecords},200,{},reqId);
+   return json(ingestResp,200,{},reqId);
   }
 
   if(request.method==='POST'&&url.pathname==='/v1/commands/batch'){
@@ -1314,6 +1474,8 @@ export default {async fetch(request,env){
    const batchEntries=[];
    const pendingQuotas=[];
    const results=[];
+   const batchCalibrationEvents=[];
+   let lastBatchPropagationSummary=null;
    let profileNameUpdated=false;
    let pushMetaUpdated=false;
 
@@ -1349,9 +1511,16 @@ export default {async fetch(request,env){
      const entityIdStr=primaryEntityId!=null?String(primaryEntityId):null;
      batchEntries.push({key:item.key,digest:item.intentDigest,action:item.action,payload:item.payload,revision:nextState.revision,at:itemAt,deltas:itemDeltas});
      seenInBatch.set(item.key,{digest:item.intentDigest,revision:nextState.revision,entityId:entityIdStr,affected:itemDeltas});
-     results.push({index:item.index,idempotencyKey:item.key,action:item.action,status:'applied',revision:nextState.revision,...(entityIdStr!=null?{entityId:entityIdStr}:{}),affected:itemDeltas});
-     if(item.action==='profile_update'&&item.payload?.name!==undefined&&nextState.profile?.name)profileNameUpdated=true;
-     if(['timezone','generate','profile_update'].includes(item.action)&&nextState.profile?.timezone)pushMetaUpdated=true;
+     results.push({index:item.index,idempotencyKey:item.key,action:item.action,status:'applied',revision:nextState.revision,...(entityIdStr!=null?{entityId:entityIdStr}:{}),...(nextState._lastPainResponse?{painResponse:nextState._lastPainResponse}:{}),affected:itemDeltas});
+     if(Array.isArray(nextState._lastCalibrationEvents)&&nextState._lastCalibrationEvents.length){
+      batchCalibrationEvents.push(...nextState._lastCalibrationEvents);
+     }else if(item.action==='profile_clinical_update'&&Array.isArray(nextState.lastCalibrationEvents)&&nextState.lastCalibrationEvents.length){
+      batchCalibrationEvents.push(...nextState.lastCalibrationEvents);
+     }
+     if(nextState._lastPropagationSummary)lastBatchPropagationSummary=nextState._lastPropagationSummary;
+     else if(item.action==='profile_clinical_update'&&nextState.lastPropagationSummary)lastBatchPropagationSummary=nextState.lastPropagationSummary;
+     if((item.action==='profile_update'||item.action==='profile_clinical_update')&&item.payload?.name!==undefined&&nextState.profile?.name)profileNameUpdated=true;
+     if(['timezone','generate','profile_update','profile_clinical_update'].includes(item.action)&&nextState.profile?.timezone)pushMetaUpdated=true;
      workingState=nextState;
     }catch(err){
      if((!err.status&&(err instanceof TypeError||err instanceof ReferenceError))||/D1_ERROR|SQLITE|no such table/i.test(err.message||'')||(err.status&&err.status>=500)||err.retryable===true){
@@ -1404,16 +1573,19 @@ export default {async fetch(request,env){
     badgeEval=await syncAndEvaluateBadges(env.DB,workingState,user,clockNow()).catch(()=>({newlyUnlockedBadges:[]}));
    }
 
-   const tz=workingState.profile?.timezone||s.profile?.timezone||'Africa/Cairo';
+   const tzBatch=workingState.profile?.timezone||s.profile?.timezone||'Africa/Cairo';
+   const batchDate=localDate(clockNow(),tzBatch);
    return json({
     baseRevision:body.baseRevision,
     finalRevision:workingState.revision,
     serverNow:isoNow(),
-    serverDate:localDate(clockNow(),tz),
-    timezone:tz,
+    serverDate:batchDate,
+    timezone:tzBatch,
     results,
+    ...(batchCalibrationEvents.length?{calibrationEvents:batchCalibrationEvents}:{}),
+    ...(lastBatchPropagationSummary?{propagationSummary:lastBatchPropagationSummary}:{}),
     newlyUnlockedBadges:badgeEval.newlyUnlockedBadges
-   },200,{ETag:`W/"rev-${workingState.revision}"`},reqId);
+   },200,{ETag:`W/"rev-${workingState.revision}-${batchDate}"`},reqId);
   }
 
   if(request.method!=='POST'||url.pathname!=='/v1/commands')return errorJson('API endpoint not found.',404,reqId,{code:'ROUTE_NOT_FOUND'});
@@ -1470,21 +1642,23 @@ export default {async fetch(request,env){
   const next=await executeCommandStep(env,user,s,body.action,body.payload,currDate,false,singleQuotas);
   await saveAccount(env.DB,user,next,s.revision,{key,digest:intentDigest,action:body.action,payload:body.payload,previousState:s});
   for(const q of singleQuotas)await incrementQuotaUsage(env.DB,user,q.quotaKey,q.windowKey).catch(()=>{});
-  if(body.action==='profile_update'&&body.payload?.name!==undefined&&next.profile?.name){
+  if((body.action==='profile_update'||body.action==='profile_clinical_update')&&body.payload?.name!==undefined&&next.profile?.name){
    await env.DB.prepare('UPDATE coaching_users SET display_name=?, updated_at=? WHERE user_id=?').bind(next.profile.name,isoNow(),user).run().catch(()=>{});
   }
-  if(['timezone','generate','profile_update'].includes(body.action)&&next.profile?.timezone){
+  if(['timezone','generate','profile_update','profile_clinical_update'].includes(body.action)&&next.profile?.timezone){
    await env.DB.prepare('UPDATE coaching_push_tokens SET timezone=?, locale=COALESCE(?,locale), updated_at=? WHERE user_id=?').bind(next.profile.timezone,next.profile.locale||null,isoNow(),user).run().catch(()=>{});
   }
   const badgeEval=await syncAndEvaluateBadges(env.DB,next,user,clockNow()).catch(()=>({newlyUnlockedBadges:[]}));
 
+  const nextDate=localDate(clockNow(),next.profile?.timezone||tz);
+  const nextEtag=`W/"rev-${next.revision}-${nextDate}"`;
   if(wantsMinimalResponse(request,url)){
-   return json(presentReceipt(next,body.action,body.payload,false,{newlyUnlockedBadges:badgeEval.newlyUnlockedBadges}),200,{ETag:`W/"rev-${next.revision}"`},reqId);
+   return json(presentReceipt(next,body.action,body.payload,false,{newlyUnlockedBadges:badgeEval.newlyUnlockedBadges}),200,{ETag:nextEtag},reqId);
   }
-  return json({...present({...next,plans:next.plans.filter(p=>p.id===next.active_plan_id)}),newlyUnlockedBadges:badgeEval.newlyUnlockedBadges},200,{ETag:`W/"rev-${next.revision}"`},reqId);
+  return json({...present({...next,plans:next.plans.filter(p=>p.id===next.active_plan_id)}),...(next._lastPainResponse?{painResponse:next._lastPainResponse}:{}),newlyUnlockedBadges:badgeEval.newlyUnlockedBadges},200,{ETag:nextEtag},reqId);
  }catch(error){
   if(!error.status&&(error instanceof TypeError||error instanceof ReferenceError)){
-   logEvent('error','unhandled_runtime_error',{requestId:reqId,path:url.pathname,method:request.method,status:500,details:{name:error.name}});
+   logEvent('error','unhandled_runtime_error',{requestId:reqId,path:url.pathname,method:request.method,status:500,details:{errorType:error.name}});
    return errorJson('Unexpected internal server error; retry shortly.',500,reqId,{code:'INTERNAL_ERROR',retryable:true});
   }
   if(/D1_ERROR|SQLITE|no such table/i.test(error.message||'')){
@@ -1504,4 +1678,23 @@ export default {async fetch(request,env){
    mergeHints:error.mergeHints
   },extraHeaders);
  }
-}};
+}
+
+export default {
+ async fetch(request,env){
+  const url=new URL(request.url);
+  const reqId=request.headers.get('X-Request-Id')||crypto.randomUUID();
+  const startedMs=Date.now();
+  const response=await handleWorkerFetch(request,env,url,reqId);
+  if(url.pathname.startsWith('/v1/')&&url.pathname!=='/v1/health'){
+   logEvent('info','http_request_completed',{
+    requestId:reqId,
+    method:request.method,
+    path:url.pathname,
+    status:response.status,
+    durationMs:Math.max(0,Date.now()-startedMs)
+   });
+  }
+  return response;
+ }
+};

@@ -78,6 +78,20 @@
       "when": 1796200000000,
       "tag": "0010_relational_slim_and_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1796540000000,
+      "tag": "0011_wave1_hardening",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1796550000000,
+      "tag": "0012_catalog_v5_fts5_and_barcodes",
+      "breakpoints": true
     }
   ]
 }

@@ -7,7 +7,7 @@ const draft={name:'Bodyweight',age:30,weight:80,height:175,sex:'male',goal:'main
 test('load controls distinguish bodyweight, bands, external weights and assisted machines',()=>{
  assert.equal(usesKg({loadMode:'bodyweight'}),false);assert.equal(usesKg({loadMode:'variable'}),false);assert.equal(usesKg({loadMode:'external'}),true);
  assert.equal(usesKg({loadMode:'assisted',equipment:[{equipment_id:'machine'}]}),true);assert.equal(usesKg({loadMode:'assisted',equipment:[{equipment_id:'resistance_band'}]}),false);
- assert.equal(setSummary({loadMode:'bodyweight'},[{kg:25,reps:12}]),'12 عدة');
+ assert.equal(setSummary({loadMode:'bodyweight'},[{kg:25,reps:12}]),'12 reps');
 });
 test('bodyweight saves and edits normalize legacy kg and do not create load progression',()=>{
  let s=generate(empty(),draft);const day=s.workoutPlan.days[0],ex=day.exercises.find(e=>!usesKg(e));assert.ok(ex);

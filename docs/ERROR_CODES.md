@@ -71,6 +71,8 @@ Generated automatically from [`contracts/error-codes.json`](../contracts/error-c
 | `INTERNAL_ERROR` | `500` | Yes | — | Unexpected internal server error; retry shortly. |
 | `SERVICE_UNAVAILABLE` | `503` | Yes | — | Service temporarily unavailable; retry shortly. |
 | `UNAUTHENTICATED` | `401` | No | — | Authentication required; provide a valid Bearer access token. |
+| `ANONYMOUS_NOT_ALLOWED` | `403` | No | — | Sign in with a verified CuraFit account to use this feature. |
+| `PHOTO_ALREADY_UPLOADED` | `409` | No | — | This signed upload URL has already been used. |
 | `AUTH_HEADER_INVALID` | `401` | No | — | Authorization header must use Bearer token format. |
 | `AUTH_TOKEN_MALFORMED` | `401` | No | — | Malformed JWT access token. |
 | `AUTH_PROVIDER_NOT_CONFIGURED` | `503` | No | — | Authentication provider key material is not configured on the server. |
@@ -363,3 +365,13 @@ Generated automatically from [`contracts/error-codes.json`](../contracts/error-c
 | `CUSTOM_MEAL_PLAN_INFEASIBLE` | `422` | No | `count` | Your selected dishes do not meet minimum safe calorie, protein, or sodium limits. Enable gap fill or add balanced dishes. |
 | `COMPONENT_SWAP_UNAVAILABLE` | `400` | No | `fromKey`, `toKey` | Selected ingredient swap is unavailable or incompatible with your meal or dietary constraints. |
 | `COMPONENT_REMOVAL_UNAVAILABLE` | `400` | No | `ingredientKey`, `reasonCode` | This ingredient cannot be removed without breaking your meal balance or minimum nutrition targets. |
+| `MATERNAL_MIN_CARBS_UNMET` | `400` | No | `minCarbsG`, `actualCarbsG` | Daily carbohydrates are below the safe minimum ({minCarbsG} g) required during pregnancy. |
+| `EARLY_RENEWAL_LIMIT_REACHED` | `409` | No | `remainingDays`, `maxEarlyRenewalsPerWeek` | Early plan renewal is only available within the final 2 days of your current week (max 2 early renewals per 7 days). |
+| `UNDERWEIGHT_DEFICIT_BLOCKED` | `422` | No | `bmi` | Calorie reductions are disabled when current BMI is below 18.5 for safety. |
+| `POSTPARTUM_EARLY_WORKOUT_CLEARANCE` | `422` | No | `deliveryType`, `minWeeks` | Physician clearance is required before starting resistance training during early postpartum recovery. |
+| `CYCLE_RETENTION_DEFICIT_BLOCKED` | `409` | No | `cyclePhase` | Calorie reductions are paused during temporary late-luteal or menstrual water retention. |
+| `RAMADAN_DEFICIT_BLOCKED` | `409` | No | — | Further calorie reductions are paused while Ramadan mode is active. |
+| `SEASONAL_FLEX_DEFICIT_BLOCKED` | `409` | No | — | Calorie reductions are paused while Seasonal Flex mode is active. |
+| `KETO_VEGAN_INFEASIBLE` | `400` | No | — | Ketogenic nutrition requires non-nut protein pillars; add eggs, dairy, fish, or poultry, or choose a balanced or plant-forward diet. |
+| `REFERENCE_UNIT_ONLY` | `400` | No | `foodId` | This catalog item only supports reference portion units and cannot be switched to gram weight. |
+| `DUPLICATE_DAY_SESSION` | `409` | No | `date`, `dayIndex` | Another distinct workout day session is already logged on this date. |

@@ -1,8 +1,8 @@
 import {clockNow,isoNow,clockDate,clockTimeZone} from './clock.mjs';
-import {dateOffset,localDate,needsHealthConfirmation,needsScheduleConfirmation} from '../coaching-shared.mjs';
+import {dateOffset,localDate,needsHealthConfirmation,needsScheduleConfirmation,isPregnantStatus,effectiveProfileWithLiveAge} from '../coaching-shared.mjs';
 import {sessionCompletion,workingSetsOf} from './training-state.mjs';
 import {chronologicalExposures} from './recovery.mjs';
-import {regionForMuscle,muscleRegions,eachSide,repetitionSeconds} from './workouts.mjs';
+import {regionForMuscle,muscleRegions,eachSide,repetitionSeconds,computeWeeklyVolumeBreakdown} from './workouts.mjs';
 import {usesKg} from '../exercise-load.mjs';
 export function volumeReview(s,readiness,now=clockNow()){
  const tz=s?.profile?.timezone||clockTimeZone();
@@ -17,16 +17,30 @@ export function volumeReview(s,readiness,now=clockNow()){
  if(freshCheckin&&Number(freshCheckin.soreness||0)>4){
   return hold('Recent muscle soreness is above 4/10; holding weekly set volume steady to prioritize recovery.','RECENT_SORENESS_TOO_HIGH');
  }
- const from=dateOffset(localDate(now,tz),-13),sessions=(s.sessions||[]).filter(x=>(x.planId===plan.id||x.programId===(plan.programId||plan.id))&&x.date>=from&&x.date<=localDate(now,tz)&&x.status==='completed'&&sessionCompletion(s,x).completionRatio>=.8);
+ const today=localDate(now,tz);
+ const ramadanActive=Boolean(s.ramadanMode?.enabled&&!(s.ramadanMode.startDate&&today<s.ramadanMode.startDate)&&!(s.ramadanMode.endDate&&today>s.ramadanMode.endDate));
+ if(ramadanActive)return hold('Weekly set increases are held steady during Ramadan mode to support fasting recovery.','RAMADAN_VOLUME_MAINTENANCE_HOLD');
+ const from=dateOffset(today,-13),sessions=(s.sessions||[]).filter(x=>(x.planId===plan.id||x.programId===(plan.programId||plan.id))&&x.date>=from&&x.date<=today&&x.status==='completed'&&sessionCompletion(s,x).completionRatio>=.8);
  const completed=new Set(sessions.map(x=>x.date));
  if(completed.size<Math.ceil(plan.days.length*2*.8))return hold('Complete at least 80% of scheduled sessions over the past 2 weeks before adding weekly volume.','INSUFFICIENT_SESSION_ADHERENCE');
  const fitnessLevel=s.onboarding?.workoutPrefs?.fitnessLevel||'intermediate';
  const mavCap=({beginner:10,intermediate:14,advanced:18})[fitnessLevel]||14;
- const maxExerciseSets=fitnessLevel==='advanced'?5:4;
+ const liveProfile=s.profile?effectiveProfileWithLiveAge(s.profile,today):{};
+ const diseases=Array.isArray(liveProfile.diseases)?liveProfile.diseases:[];
+ const hasClinicalSetCap=Boolean(liveProfile.seniorMode||Number(liveProfile.age)>=70||isPregnantStatus(liveProfile.maternalStatus)||liveProfile.maternalStatus==='postpartum_rebuilding'||diseases.includes('hypertension')||diseases.includes('kidney')||diseases.includes('gout'));
+ const maxExerciseSets=hasClinicalSetCap?3:(fitnessLevel==='advanced'?5:4);
+ const minRegionSets=plan.days.length<=2?3:5;
+ const volumeBreakdown=plan.weeklyVolumeBreakdown||computeWeeklyVolumeBreakdown(plan.days);
+ const workoutLogs=Array.isArray(s.workoutLogs)?s.workoutLogs:[];
  const all=plan.days.flatMap(d=>d.exercises.map(e=>({day:d,exercise:e})));
  for(const {day,exercise}of all){
-  const region=exercise.muscles.filter(m=>m.role==='primary').map(m=>regionForMuscle(m.muscle_id)).find(r=>(plan.weeklySets?.[r]||0)>=5&&(plan.weeklySets?.[r]||0)<mavCap);
-  if((day.estimatedMinutes||0)+(repetitionSeconds(exercise)+exercise.restSeconds)/60>day.duration)continue;
+  const region=exercise.muscles.filter(m=>m.role==='primary').map(m=>regionForMuscle(m.muscle_id)).find(r=>{
+   const direct=plan.weeklySets?.[r]||0;
+   const eff=volumeBreakdown?.[r]?.effectiveSets??direct;
+   return direct>=minRegionSets&&direct<mavCap&&eff<mavCap+2;
+  });
+  const flexBuffer=(day.duration||45)>=45?3:0;
+  if((day.estimatedMinutes||0)+(repetitionSeconds(exercise)+exercise.restSeconds)/60>(day.duration||45)+flexBuffer)continue;
   const regionSorenessHigh=muscleRegions(exercise).some(r=>{
    const sr=readiness.muscles[r]?.soreness??freshCheckin?.sorenessByRegion?.[r];
    return sr!=null&&Number(sr)>4;
@@ -41,8 +55,8 @@ export function volumeReview(s,readiness,now=clockNow()){
    if(isWeighted&&ws.every(set=>Number(set.kg||0)===0))return false;
    return true;
   };
-  const exactLogs=s.workoutLogs.filter(l=>validLog(l)&&(exercise.progressionKey?l.progressionKey===exercise.progressionKey:l.planId===plan.id)&&l.exerciseId===exercise.id);
-  const patternLogs=s.workoutLogs.filter(l=>validLog(l)&&l.planId===plan.id&&plan.days.flatMap(d=>d.exercises).find(x=>x.id===l.exerciseId)?.pattern===exercise.pattern&&l.loadMode===exercise.loadMode);
+  const exactLogs=workoutLogs.filter(l=>validLog(l)&&(exercise.progressionKey?l.progressionKey===exercise.progressionKey:l.planId===plan.id)&&l.exerciseId===exercise.id);
+  const patternLogs=isWeighted?workoutLogs.filter(l=>validLog(l)&&l.planId===plan.id&&plan.days.flatMap(d=>d.exercises).find(x=>x.id===l.exerciseId)?.pattern===exercise.pattern&&l.loadMode===exercise.loadMode):[];
   const rawComparable=chronologicalExposures(exactLogs,now,14,tz);
   const comparable=(rawComparable.length>=3?rawComparable:chronologicalExposures(patternLogs,now,14,tz)).slice(-3);
   if(eachSide(exercise)&&!comparable.every(l=>l.bothSides===true))continue;

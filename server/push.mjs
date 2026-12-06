@@ -10,6 +10,10 @@ import { localTimeParts, validTimeZone, normalizeLocale, dateOffset } from '../c
 import { computeStreakAndEngagement } from './progress-analytics.mjs';
 import { getFastingState } from './nutrition-tools.mjs';
 import { computeWorkoutPrs } from './workouts-insights.mjs';
+import { dailyWaterTarget } from './coaching.mjs';
+import { accountRecovery } from './recovery.mjs';
+import { workoutSafetyIssues } from './workouts.mjs';
+import { computeCycleState } from './wellness-tools.mjs';
 import { evaluateProactiveSpecialistNote, localizedSwapNamesAr } from '../proactive-notes.mjs';
 import { loadAccount } from './store.mjs';
 
@@ -42,12 +46,16 @@ export function isTimeInSpan(hhmm, start, end) {
   return cur >= s || cur < e;
 }
 
+function isRamadanActiveOnDate(ramadanMode, today) {
+  if (!ramadanMode?.enabled) return false;
+  if (ramadanMode.startDate && today && today < ramadanMode.startDate) return false;
+  if (ramadanMode.endDate && today && today > ramadanMode.endDate) return false;
+  return true;
+}
+
 export function isFastingFoodHydrationSuppressed(account, hhmm, today, nowMs = clockNow()) {
   if (!account || !hhmm) return false;
-  const ramadanActive = Boolean(
-    account.ramadanMode?.enabled &&
-    !(account.ramadanMode.endDate && today && today > account.ramadanMode.endDate)
-  );
+  const ramadanActive = isRamadanActiveOnDate(account.ramadanMode, today);
   if (ramadanActive) {
     const suhoor = account.ramadanMode.suhoorCutoffTime || '04:20';
     const iftar = account.ramadanMode.iftarTime || '18:05';
@@ -230,6 +238,16 @@ export function formatPushNotification(trigger, { locale = 'en', userName = '', 
         title: 'تم تحديث خطتك لليوم',
         body: `${arGreeting}فريق مختصي CuraFit حدّث خطتك وتوزيع يومك ليناسب مرحلتك الحالية بكل هدوء.`
       }
+    },
+    cycle_wellness_reminder: {
+      en: {
+        title: 'CuraFit Daily Wellness Check-In',
+        body: `${enGreeting}your CuraFit Specialist Team prepared today's gentle pacing and hydration note inside the app.`
+      },
+      ar: {
+        title: 'متابعة يومية من فريق CuraFit',
+        body: `${arGreeting}فريق مختصي CuraFit جهّز لك ملاحظة يومية هادئة للتوازن والترطيب داخل التطبيق.`
+      }
     }
   };
   const entry = messages[trigger] || messages.daily_checkin_reminder;
@@ -240,10 +258,7 @@ function resolveScheduledWorkoutTimeHhmm(account, today) {
   const prefs = account?.notificationPreferences || {};
   const explicit = prefs.preferredWorkoutTime || account?.onboarding?.workoutPrefs?.preferredWorkoutTime;
   if (explicit && hhmmToMinutes(explicit) != null) return explicit;
-  const ramadanActive = Boolean(
-    account?.ramadanMode?.enabled &&
-    !(account.ramadanMode.endDate && today > account.ramadanMode.endDate)
-  );
+  const ramadanActive = isRamadanActiveOnDate(account?.ramadanMode, today);
   if (ramadanActive) {
     const iftarMins = hhmmToMinutes(account.ramadanMode.iftarTime || '18:05') ?? (18 * 60 + 5);
     const timing = account.ramadanMode.workoutTiming || 'post_iftar';
@@ -346,6 +361,7 @@ async function sendPushMessage(row, trigger, env, authCache, extraParams = {}, a
         trigger,
         code: trigger.toUpperCase(),
         locale: copy.locale,
+        ...(extraParams?.deepLink ? { deepLink: String(extraParams.deepLink) } : {}),
         params: noticeParams
       })
     }, PUSH_FETCH_TIMEOUT_MS);
@@ -369,9 +385,12 @@ export async function registerPushToken(db, userId, body = {}) {
   const timezone = body?.timezone && validTimeZone(body.timezone) ? body.timezone : 'Africa/Cairo';
   const appVersion = body?.appVersion ? String(body.appVersion).trim().slice(0, 40) : null;
   const now = isoNow();
-  await db.prepare(
-    'INSERT OR REPLACE INTO coaching_push_tokens(user_id,device_id,platform,push_token,locale,timezone,app_version,updated_at) VALUES(?,?,?,?,?,?,?,?)'
-  ).bind(userId, deviceId, platform, token, locale, timezone, appVersion, now).run();
+  await db.batch([
+    db.prepare('DELETE FROM coaching_push_tokens WHERE push_token=? AND user_id!=?').bind(token, userId),
+    db.prepare(
+      'INSERT OR REPLACE INTO coaching_push_tokens(user_id,device_id,platform,push_token,locale,timezone,app_version,updated_at) VALUES(?,?,?,?,?,?,?,?)'
+    ).bind(userId, deviceId, platform, token, locale, timezone, appVersion, now)
+  ]);
   return { registered: true, deviceId, platform, locale, updatedAt: now };
 }
 
@@ -449,16 +468,27 @@ export async function runScheduledNotifications(env, nowMs = Date.now()) {
     lastRowId = Number(rows[rows.length - 1]._rid || lastRowId);
     checked += rows.length;
 
+    // Group device tokens by user_id so multi-device accounts hydrate once and deliver to all devices before deduping
+    const byUser = new Map();
     for (const row of rows) {
+      if (!byUser.has(row.user_id)) byUser.set(row.user_id, []);
+      byUser.get(row.user_id).push(row);
+    }
+
+    for (const [userId, userRows] of byUser.entries()) {
+      const primaryRow = userRows[0];
       try {
       let account = null;
-      try { account = row.body ? JSON.parse(row.body) : null; } catch {}
+      try { account = primaryRow.body ? JSON.parse(primaryRow.body) : null; } catch {}
       const profileTz = account?.profile?.timezone;
-      const tz = (row.timezone && validTimeZone(row.timezone)) ? row.timezone : ((profileTz && validTimeZone(profileTz)) ? profileTz : 'Africa/Cairo');
+      const rowTz = primaryRow.timezone && validTimeZone(primaryRow.timezone) ? primaryRow.timezone : null;
+      const tz = (profileTz && validTimeZone(profileTz) && (!rowTz || rowTz === 'Africa/Cairo'))
+        ? profileTz
+        : (rowTz || (profileTz && validTimeZone(profileTz) ? profileTz : 'Africa/Cairo'));
       const parts = localTimeParts(nowMs, tz);
       const hhmm = parts.time.slice(0, 5);
       const today = parts.date;
-      row._localDate = today;
+      for (const r of userRows) r._localDate = today;
       const prefs = account?.notificationPreferences || {};
       const channels = Array.isArray(prefs.channels) ? prefs.channels : ['in_app', 'push'];
       const pushAllowed = channels.includes('push') || !prefs.channels || prefs.channelsConfigured !== true;
@@ -470,27 +500,31 @@ export async function runScheduledNotifications(env, nowMs = Date.now()) {
       const nowMins = hhmmToMinutes(hhmm);
       const triggers = [];
       const track = account?.onboarding?.serviceTrack || 'nutrition_and_workouts';
-      // Lazily hydrate bounded 30-day relational logs for slim v2 accounts only on log-dependent cron hours
+
       const quietStartMinsPre = hhmmToMinutes(prefs.quietHoursStart || '22:00') ?? (22 * 60);
       const defaultSaverMinsPre = 20 * 60 + 30;
       const targetSaverMinsPre = quietStartMinsPre >= 18 * 60 ? Math.min(defaultSaverMinsPre, quietStartMinsPre - 60) : defaultSaverMinsPre;
       const saverHourPre = Math.floor(targetSaverMinsPre / 60);
-      if (account && account._normalizedStorageVersion >= 2 && (hour === 10 || hour === 14 || hour === saverHourPre)) {
+      const needsWorkoutCheck = !quiet && track !== 'nutrition_only' && prefs.workoutReminder !== false && hasWorkoutScheduledToday(account, today);
+      const needsFullHistory = hour === 14 || hour === saverHourPre || hour === 10;
+      const needsTodayLogs = hour === 9 || hour === 13 || hour === 15 || hour === 19 || needsWorkoutCheck;
+
+      if (account && account._normalizedStorageVersion >= 2 && (needsFullHistory || needsTodayLogs)) {
         try {
-          account = await loadAccount(env.DB, row.user_id, { windowDays: 30 });
+          // Load full history on PR/streak hours (avoid false PRs from truncated 30-day window) and 7-day window on daily reminder hours
+          account = await loadAccount(env.DB, userId, needsFullHistory ? {} : { windowDays: 7 });
         } catch {}
       }
-      const ramadanActive = Boolean(
-        account?.ramadanMode?.enabled &&
-        !(account.ramadanMode.endDate && today > account.ramadanMode.endDate)
-      );
+      const ramadanActive = isRamadanActiveOnDate(account?.ramadanMode, today);
 
-      // 1. Ramadan Suhoor reminder (exempt from Quiet Hours when exemptSuhoorFromQuietHours is true; stops after endDate)
+      // 1. Ramadan Suhoor reminder (exempt from Quiet Hours when exemptSuhoorFromQuietHours is true; bounded to startDate..endDate)
       if (ramadanActive && prefs.ramadanSuhoorReminder === true) {
         const suhoorH = Number((account.ramadanMode.suhoorCutoffTime || '04:20').slice(0, 2));
         const remindH = (suhoorH + 23) % 24;
         if (hour === remindH && (!quiet || prefs.exemptSuhoorFromQuietHours === true)) {
-          triggers.push({ trigger: 'ramadan_suhoor_reminder' });
+          if (!(await alreadyNoticed(env.DB, userId, 'push_notice_ramadan_suhoor', today))) {
+            triggers.push({ trigger: 'ramadan_suhoor_reminder', dedupe: ['push_notice_ramadan_suhoor', today] });
+          }
         }
       }
 
@@ -499,40 +533,53 @@ export async function runScheduledNotifications(env, nowMs = Date.now()) {
           account?.coachingPause?.active &&
           (!account.coachingPause.pauseUntil || today <= account.coachingPause.pauseUntil)
         );
-        // 2. Daily readiness check-in reminder at 09:00 local
-        if (!coachingPaused && hour === 9 && prefs.dailyReminder !== false) triggers.push({ trigger: 'daily_checkin_reminder' });
+        // 2. Daily readiness check-in reminder at 09:00 local (skip if already checked in today)
+        if (!coachingPaused && hour === 9 && prefs.dailyReminder !== false) {
+          const alreadyCheckedIn = (account?.checkins || []).some(c => c.date === today);
+          if (!alreadyCheckedIn && !(await alreadyNoticed(env.DB, userId, 'push_notice_daily_checkin', today))) {
+            triggers.push({ trigger: 'daily_checkin_reminder', dedupe: ['push_notice_daily_checkin', today] });
+          }
+        }
 
-        // 3. Pre-workout reminder (default 30 min before scheduled workout time; skipped for nutrition_only)
-        if (!coachingPaused && track !== 'nutrition_only' && prefs.workoutReminder !== false && hasWorkoutScheduledToday(account, today)) {
-          const minsBefore = Number(prefs.preferredWorkoutReminderMinutesBefore || 30);
-          const workoutHhmm = resolveScheduledWorkoutTimeHhmm(account, today);
-          const workoutMins = hhmmToMinutes(workoutHhmm);
-          if (workoutMins != null && nowMins != null) {
-            const reminderMins = ((workoutMins - minsBefore) + 1440) % 1440;
-            const reminderHour = Math.floor(reminderMins / 60);
-            const diffToWorkout = workoutMins - nowMins;
-            const inWindow = (diffToWorkout >= 0 && diffToWorkout <= minsBefore + 30) || hour === reminderHour;
-            if (inWindow && !(await alreadyNoticed(env.DB, row.user_id, 'push_notice_pre_workout', today))) {
-              triggers.push({
-                trigger: 'pre_workout_reminder',
-                extraParams: { minutesBefore: minsBefore, scheduledTime: workoutHhmm },
-                dedupe: ['push_notice_pre_workout', today]
-              });
+        // 3. Pre-workout reminder (default 30 min before scheduled workout time; skipped if completed or clinical safety stop active)
+        if (!coachingPaused && needsWorkoutCheck) {
+          const alreadyWorkedOutToday = (account?.sessions || []).some(x => x.date === today && x.status === 'completed');
+          const ready = account?.profile ? accountRecovery(account, nowMs, tz) : { status: 'green' };
+          const hasSafetyHold = ready.status === 'stop' || ready.status === 'illness_hold' || account?.onboarding?.workoutPrefs?.parqRedFlag === true || (account?.workoutPlan ? workoutSafetyIssues(account).length > 0 : false);
+          if (!alreadyWorkedOutToday && !hasSafetyHold) {
+            const minsBefore = Number(prefs.preferredWorkoutReminderMinutesBefore || 30);
+            const workoutHhmm = resolveScheduledWorkoutTimeHhmm(account, today);
+            const workoutMins = hhmmToMinutes(workoutHhmm);
+            if (workoutMins != null && nowMins != null) {
+              const diffToWorkout = (workoutMins - nowMins + 1440) % 1440;
+              const inWindow = diffToWorkout >= 0 && diffToWorkout <= minsBefore + 30;
+              if (inWindow && !(await alreadyNoticed(env.DB, userId, 'push_notice_pre_workout', today))) {
+                triggers.push({
+                  trigger: 'pre_workout_reminder',
+                  extraParams: { minutesBefore: minsBefore, scheduledTime: workoutHhmm, deepLink: 'curafit://workouts/today' },
+                  dedupe: ['push_notice_pre_workout', today]
+                });
+              }
             }
           }
         }
 
-        // 4. Optional meal & hydration reminders — strictly suppressed during active IF fasting or Ramadan daylight hours
+        // 4. Optional meal & hydration reminders — strictly suppressed during active IF fasting or Ramadan daylight hours, or when already met
         if (!coachingPaused && !fastingSuppressed) {
           if (track !== 'workouts_only' && prefs.mealReminders === true && (hour === 13 || hour === 19)) {
             const mWin = `${today}:${hour}`;
-            if (!(await alreadyNoticed(env.DB, row.user_id, 'push_notice_meal', mWin))) {
-              triggers.push({ trigger: 'meal_reminder', dedupe: ['push_notice_meal', mWin] });
+            const todayFoodComplete = Boolean((account?.foodLogs || []).find(f => f.date === today)?.complete);
+            const loggedRecently = (account?.foodEntries || []).some(e => e.date === today && e.at && Math.abs(nowMs - Date.parse(e.at)) < 3 * 3600000);
+            if (!todayFoodComplete && !loggedRecently && !(await alreadyNoticed(env.DB, userId, 'push_notice_meal', mWin))) {
+              triggers.push({ trigger: 'meal_reminder', extraParams: { deepLink: 'curafit://nutrition/today' }, dedupe: ['push_notice_meal', mWin] });
             }
           }
           if (prefs.waterReminder === true && hour === 15) {
-            if (!(await alreadyNoticed(env.DB, row.user_id, 'push_notice_hydration', today))) {
-              triggers.push({ trigger: 'hydration_reminder', dedupe: ['push_notice_hydration', today] });
+            const wToday = (account?.waterLogs || []).find(w => w.date === today);
+            const wTarget = account?.profile ? dailyWaterTarget(account, today).targetCups : 8;
+            const waterMet = Boolean(wToday && Number(wToday.cups || 0) >= Math.ceil(wTarget * 0.8));
+            if (!waterMet && !(await alreadyNoticed(env.DB, userId, 'push_notice_hydration', today))) {
+              triggers.push({ trigger: 'hydration_reminder', extraParams: { deepLink: 'curafit://hydration' }, dedupe: ['push_notice_hydration', today] });
             }
           }
         }
@@ -542,19 +589,33 @@ export async function runScheduledNotifications(env, nowMs = Date.now()) {
           let cases = Array.isArray(account?.coachingCases) ? account.coachingCases : [];
           if (!cases.length) {
             try {
-              const caseRows = await env.DB.prepare('SELECT body FROM coaching_cases WHERE user_id=?').bind(row.user_id).all();
+              const caseRows = await env.DB.prepare('SELECT body FROM coaching_cases WHERE user_id=?').bind(userId).all();
               cases = (caseRows?.results || []).map(r => { try { return JSON.parse(r.body); } catch { return null; } }).filter(Boolean);
             } catch {}
           }
           const dueCase = cases.find(c => c.reviewOn === today && c.status === 'accepted');
           if (dueCase) {
-            triggers.push({ trigger: 'coaching_case_review', extraParams: dueCase.id ? { caseId: dueCase.id } : {} });
+            const cWin = `${dueCase.id || 'case'}:${today}`;
+            if (!(await alreadyNoticed(env.DB, userId, 'push_notice_coaching_case', cWin))) {
+              triggers.push({ trigger: 'coaching_case_review', extraParams: dueCase.id ? { caseId: dueCase.id } : {}, dedupe: ['push_notice_coaching_case', cWin] });
+            }
+          }
+        }
+        // 5b. Discreet cycle wellness reminder at 10:00 local (zero cycle/period terms on lock screen)
+        if (!coachingPaused && hour === 10 && prefs.cycleReminders === true && account?.cycleSettings?.enabled) {
+          const cyc = computeCycleState(account, nowMs);
+          if (cyc?.enabled && ['menstrual', 'late_luteal'].includes(cyc.phase)) {
+            if (!(await alreadyNoticed(env.DB, userId, 'push_notice_cycle_wellness', today))) {
+              triggers.push({ trigger: 'cycle_wellness_reminder', extraParams: { deepLink: 'curafit://today' }, dedupe: ['push_notice_cycle_wellness', today] });
+            }
           }
         }
         // 6. Weekly check-in due at 10:00 local
         if (!coachingPaused && hour === 10 && prefs.weeklyReviewReminder !== false && account?.profile) {
           const { engagementState } = computeStreakAndEngagement(account, nowMs);
-          if (engagementState.weeklyCheckinDue) triggers.push({ trigger: 'weekly_checkin_due' });
+          if (engagementState.weeklyCheckinDue && !(await alreadyNoticed(env.DB, userId, 'push_notice_weekly_checkin', today))) {
+            triggers.push({ trigger: 'weekly_checkin_due', dedupe: ['push_notice_weekly_checkin', today] });
+          }
         }
         // 7. Expired nutrition plan renewal at 11:00 local (checks planRefs since plans[] is stripped in D1 body)
         if (!coachingPaused && hour === 11 && account?.active_plan_id) {
@@ -563,24 +624,24 @@ export async function runScheduledNotifications(env, nowMs = Date.now()) {
           const endDate = activePlan?.days?.at(-1)?.date || activeRef?.end_date;
           if (endDate && endDate < today) {
             const win = `${account.active_plan_id}:${endDate}`;
-            if (!(await alreadyNoticed(env.DB, row.user_id, 'push_notice_plan_renewal', win))) {
+            if (!(await alreadyNoticed(env.DB, userId, 'push_notice_plan_renewal', win))) {
               triggers.push({ trigger: 'plan_renewal_due', dedupe: ['push_notice_plan_renewal', win] });
             }
           }
         }
         // 8. Pro Trial Day-5 notice (<= 48h remaining) at 12:00 local (deduped once per trial cycle)
-        if (hour === 12 && row.trial_expires_at) {
-          const remainingMs = Date.parse(row.trial_expires_at) - nowMs;
+        if (hour === 12 && primaryRow.trial_expires_at) {
+          const remainingMs = Date.parse(primaryRow.trial_expires_at) - nowMs;
           if (remainingMs > 0 && remainingMs <= 48 * 3600000) {
-            const win = String(row.trial_expires_at);
-            if (!(await alreadyNoticed(env.DB, row.user_id, 'push_notice_trial_day5', win))) {
+            const win = String(primaryRow.trial_expires_at);
+            if (!(await alreadyNoticed(env.DB, userId, 'push_notice_trial_day5', win))) {
               triggers.push({ trigger: 'trial_ending_day5', dedupe: ['push_notice_trial_day5', win] });
             }
           }
         }
         // 8b. Proactive Milestone Specialist Micro-Notes (4 triggers, strictly Max 1/day per user)
         if (!coachingPaused && hour === 14 && prefs.specialistNotesReminder !== false && account?.profile) {
-          if (!(await alreadyNoticed(env.DB, row.user_id, 'push_notice_proactive_specialist', today))) {
+          if (!(await alreadyNoticed(env.DB, userId, 'push_notice_proactive_specialist', today))) {
             const recentPrs = track === 'nutrition_only' ? [] : computeWorkoutPrs(account, { since: dateOffset(today, -1) }).items;
             const proactiveNote = evaluateProactiveSpecialistNote(account, today, nowMs, {
               recentPrs,
@@ -608,7 +669,7 @@ export async function runScheduledNotifications(env, nowMs = Date.now()) {
           if (hour === saverHour) {
             const { streakSummary } = computeStreakAndEngagement(account, nowMs);
             if (!streakSummary.todayQualified && streakSummary.currentDays >= 2) {
-              if (!(await alreadyNoticed(env.DB, row.user_id, 'push_notice_streak_saver', today))) {
+              if (!(await alreadyNoticed(env.DB, userId, 'push_notice_streak_saver', today))) {
                 triggers.push({
                   trigger: 'streak_saver_evening',
                   extraParams: {
@@ -625,28 +686,42 @@ export async function runScheduledNotifications(env, nowMs = Date.now()) {
       }
 
       for (const item of triggers) {
-        queued++;
-        try {
-          const res = await sendPushMessage(row, item.trigger, env, authCache, item.extraParams || {}, account);
-          if (item.dedupe) await markNoticed(env.DB, row.user_id, item.dedupe[0], item.dedupe[1]);
-          if (res.delivered) delivered++;
-          if (res.pruneToken) {
-            await env.DB.prepare('DELETE FROM coaching_push_tokens WHERE user_id=? AND device_id=?').bind(row.user_id, row.device_id).run();
-            pruned++;
+        let anyDeliveredOrDryRun = false;
+        for (const row of userRows) {
+          queued++;
+          try {
+            const res = await sendPushMessage(row, item.trigger, env, authCache, item.extraParams || {}, account);
+            if (res.delivered) {
+              delivered++;
+              anyDeliveredOrDryRun = true;
+            } else if (res.dryRun) {
+              anyDeliveredOrDryRun = true;
+            }
+            if (res.pruneToken) {
+              await env.DB.prepare('DELETE FROM coaching_push_tokens WHERE user_id=? AND device_id=?').bind(row.user_id, row.device_id).run();
+              pruned++;
+            }
+            logEvent('info', 'push_notification_processed', {
+              details: {
+                trigger: item.trigger,
+                platform: row.platform,
+                delivered: res.delivered,
+                dryRun: Boolean(res.dryRun),
+                pruned: Boolean(res.pruneToken)
+              }
+            });
+          } catch (err) {
+            logEvent('warn', 'push_notification_failed', {
+              details: { trigger: item.trigger, platform: row.platform, error: err?.message || 'push_error' }
+            });
           }
-          logEvent('info', 'push_notification_processed', {
-            trigger: item.trigger,
-            platform: row.platform,
-            delivered: res.delivered,
-            dryRun: Boolean(res.dryRun),
-            pruned: Boolean(res.pruneToken)
-          });
-        } catch (err) {
-          logEvent('warn', 'push_notification_failed', { trigger: item.trigger, platform: row.platform, error: err?.message || 'push_error' });
+        }
+        if (item.dedupe && anyDeliveredOrDryRun) {
+          await markNoticed(env.DB, userId, item.dedupe[0], item.dedupe[1]);
         }
       }
       } catch (rowErr) {
-        logEvent('warn', 'push_row_processing_failed', { platform: row.platform, error: rowErr?.message || 'row_error' });
+        logEvent('warn', 'push_row_processing_failed', { details: { platform: primaryRow.platform, error: rowErr?.message || 'row_error' } });
       }
     }
   }
@@ -680,13 +755,16 @@ export async function sendFriendChallengeCheerPush(
   let suppressed = false;
 
   for (const row of rows) {
-    const tz = row.timezone || 'Africa/Cairo';
+    let account = null;
+    try { account = row.body ? JSON.parse(row.body) : null; } catch {}
+    const profileTz = account?.profile?.timezone;
+    const tz = (row.timezone && validTimeZone(row.timezone))
+      ? row.timezone
+      : ((profileTz && validTimeZone(profileTz)) ? profileTz : 'Africa/Cairo');
     const parts = localTimeParts(nowMs, tz);
     const hhmm = parts.time.slice(0, 5);
     const today = parts.date;
     row._localDate = today;
-    let account = null;
-    try { account = row.body ? JSON.parse(row.body) : null; } catch {}
     const prefs = account?.notificationPreferences || {};
     const channels = Array.isArray(prefs.channels) ? prefs.channels : ['in_app', 'push'];
     const pushAllowed = channels.includes('push') || !prefs.channels || prefs.channelsConfigured !== true;
@@ -695,10 +773,7 @@ export async function sendFriendChallengeCheerPush(
       continue;
     }
     const quiet = isWithinQuietHours(hhmm, prefs.quietHoursStart || '22:00', prefs.quietHoursEnd || '08:00');
-    const ramadanActive = Boolean(
-      account?.ramadanMode?.enabled &&
-      !(account.ramadanMode.endDate && today > account.ramadanMode.endDate)
-    );
+    const ramadanActive = isRamadanActiveOnDate(account?.ramadanMode, today);
     const ramadanDaylight = ramadanActive && isTimeInSpan(hhmm, account.ramadanMode.suhoorCutoffTime || '04:20', account.ramadanMode.iftarTime || '18:05');
     if (quiet || ramadanDaylight) {
       suppressed = true;
@@ -724,7 +799,7 @@ export async function sendFriendChallengeCheerPush(
         await env.DB.prepare('DELETE FROM coaching_push_tokens WHERE user_id=? AND device_id=?').bind(row.user_id, row.device_id).run();
       }
     } catch (err) {
-      logEvent('warn', 'push_notification_failed', { trigger: 'friend_challenge_cheer', platform: row.platform, error: err?.message || 'push_error' });
+      logEvent('warn', 'push_notification_failed', { details: { trigger: 'friend_challenge_cheer', platform: row.platform, error: err?.message || 'push_error' } });
     }
   }
   return { queued, delivered, suppressed };

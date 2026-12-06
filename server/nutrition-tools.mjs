@@ -309,13 +309,14 @@ function sanitizeBarcodeNutrition(rawValues, provenance = 'openfoodfacts') {
   };
 }
 
-export async function lookupBarcode(db, env, rawEan) {
+export async function lookupBarcode(db, env, rawEan, userId = null) {
   const ean = String(rawEan || '').trim();
   if (!BARCODE_RE.test(ean)) {
     throw apiError('INVALID_BARCODE_FORMAT', 'Barcode must be a valid 8 to 14 digit EAN or UPC code.', { status: 400 });
   }
   const row = await db.prepare('SELECT * FROM food_barcodes WHERE barcode=?').bind(ean).first();
-  if (row) {
+  if (row && row.provenance !== 'seeded_reference' && row.provenance !== 'pending_review') {
+    const rawJson = JSON.parse(row.values_per_100g_json);
     return {
       barcode: row.barcode,
       nameAr: decodeBarcodeText(row.name_ar),
@@ -323,7 +324,45 @@ export async function lookupBarcode(db, env, rawEan) {
       brand: decodeBarcodeText(row.brand),
       servingSizeGrams: row.serving_size_grams,
       servingLabel: decodeBarcodeText(row.serving_label),
-      valuesPer100g: sanitizeBarcodeNutrition(JSON.parse(row.values_per_100g_json), row.provenance),
+      valuesPer100g: sanitizeBarcodeNutrition(rawJson, row.provenance),
+      ...(rawJson?.inorganicPhosphorusAdditive ? { inorganicPhosphorusAdditive: true } : {}),
+      provenance: row.provenance,
+      isApproximate: false
+    };
+  }
+  if (userId) {
+    try {
+      const ownSub = await db.prepare(
+        'SELECT * FROM barcode_submissions WHERE barcode=? AND user_id=?'
+      ).bind(ean, userId).first();
+      if (ownSub) {
+        return {
+          barcode: ownSub.barcode,
+          nameAr: decodeBarcodeText(ownSub.name_ar),
+          nameEn: decodeBarcodeText(ownSub.name_en) || `Product ${ownSub.barcode}`,
+          brand: decodeBarcodeText(ownSub.brand),
+          servingSizeGrams: ownSub.serving_size_grams,
+          servingLabel: decodeBarcodeText(ownSub.serving_label),
+          valuesPer100g: sanitizeBarcodeNutrition(JSON.parse(ownSub.values_per_100g_json), 'pending_review'),
+          provenance: ownSub.status || 'pending_review',
+          isApproximate: true
+        };
+      }
+    } catch (e) {
+      if (!/no such table/i.test(e?.message || '')) throw e;
+    }
+  }
+  if (row) {
+    const rawJson = JSON.parse(row.values_per_100g_json);
+    return {
+      barcode: row.barcode,
+      nameAr: decodeBarcodeText(row.name_ar),
+      nameEn: decodeBarcodeText(row.name_en) || `Product ${row.barcode}`,
+      brand: decodeBarcodeText(row.brand),
+      servingSizeGrams: row.serving_size_grams,
+      servingLabel: decodeBarcodeText(row.serving_label),
+      valuesPer100g: sanitizeBarcodeNutrition(rawJson, row.provenance),
+      ...(rawJson?.inorganicPhosphorusAdditive ? { inorganicPhosphorusAdditive: true } : {}),
       provenance: row.provenance,
       isApproximate: row.provenance === 'pending_review' || row.provenance === 'seeded_reference'
     };
@@ -336,16 +375,21 @@ export async function lookupBarcode(db, env, rawEan) {
         const payload = await res.json();
         const p = payload?.product;
         const n = p?.nutriments;
-        if (payload?.status === 1 && p && n && Number.isFinite(Number(n['energy-kcal_100g']))) {
+        const rawKcal = n?.['energy-kcal_100g'] != null && n?.['energy-kcal_100g'] !== ''
+          ? Number(n['energy-kcal_100g'])
+          : (n?.['energy-kj_100g'] != null && n?.['energy-kj_100g'] !== '' ? Math.round(Number(n['energy-kj_100g']) / 4.184) : NaN);
+        const optNum = val => (val != null && val !== '' && Number.isFinite(Number(val)) ? Number(val) : null);
+        if (payload?.status === 1 && p && n && Number.isFinite(rawKcal) && rawKcal >= 0) {
+          const rawSodium = optNum(n.sodium_100g);
           const valuesPer100g = sanitizeBarcodeNutrition({
-            energy: Number(n['energy-kcal_100g']),
-            protein: n.proteins_100g != null ? Number(n.proteins_100g) : null,
-            carbs: n.carbohydrates_100g != null ? Number(n.carbohydrates_100g) : null,
-            fat: n.fat_100g != null ? Number(n.fat_100g) : null,
-            fiber: n.fiber_100g != null ? Number(n.fiber_100g) : null,
-            saturated: n['saturated-fat_100g'] != null ? Number(n['saturated-fat_100g']) : null,
-            sodium: n.sodium_100g != null ? Math.round(Number(n.sodium_100g) * 1000) : null,
-            sugars: n.sugars_100g != null ? Number(n.sugars_100g) : null
+            energy: rawKcal,
+            protein: optNum(n.proteins_100g),
+            carbs: optNum(n.carbohydrates_100g),
+            fat: optNum(n.fat_100g),
+            fiber: optNum(n.fiber_100g),
+            saturated: optNum(n['saturated-fat_100g']),
+            sodium: rawSodium != null ? Math.round(rawSodium * 1000) : null,
+            sugars: optNum(n.sugars_100g)
           }, 'openfoodfacts');
           const record = {
             barcode: ean,
@@ -374,8 +418,12 @@ export async function submitBarcode(db, userId, body = {}) {
   if (!BARCODE_RE.test(ean)) {
     throw apiError('INVALID_BARCODE_FORMAT', 'Barcode must be a valid 8 to 14 digit EAN or UPC code.', { status: 400 });
   }
-  const existing = await db.prepare('SELECT provenance FROM food_barcodes WHERE barcode=?').bind(ean).first();
-  if (existing && !['pending_review', 'seeded_reference'].includes(existing.provenance)) {
+  const existing = await db.prepare('SELECT provenance, submitted_by_user_id FROM food_barcodes WHERE barcode=?').bind(ean).first();
+  if (
+    existing &&
+    existing.provenance !== 'seeded_reference' &&
+    (existing.provenance !== 'pending_review' || existing.submitted_by_user_id !== userId)
+  ) {
     throw apiError('VALIDATION_ERROR', 'A verified record already exists for this barcode.', { status: 409 });
   }
   const nameEn = String(body?.nameEn ?? body?.name ?? '').trim();
@@ -406,33 +454,56 @@ export async function submitBarcode(db, userId, body = {}) {
   if ((protein || 0) + (carbs || 0) + (fat || 0) > 110) {
     throw apiError('MACROS_INCONSISTENT_WITH_100G', 'Sum of protein, carbs, and fat per 100g exceeds physiological 100g tolerance.', { status: 400 });
   }
-  const normalized = {
-    energy,
-    protein,
-    carbs,
-    fat,
-    fiber: v.fiber == null ? null : number(v.fiber, 0, 100, 'fiber'),
-    saturated: v.saturated == null ? null : number(v.saturated, 0, 100, 'saturated'),
-    sodium: v.sodium == null ? null : number(v.sodium, 0, 50000, 'sodium'),
-    sugars: v.sugars == null ? null : number(v.sugars, 0, 100, 'sugars')
-  };
+  const fiber = v.fiber == null ? null : number(v.fiber, 0, 100, 'fiber');
+  const saturated = v.saturated == null ? null : number(v.saturated, 0, 100, 'saturated');
+  const sodium = v.sodium == null ? null : number(v.sodium, 0, 50000, 'sodium');
+  const sugars = v.sugars == null ? null : number(v.sugars, 0, 100, 'sugars');
+  if (carbs != null && sugars != null && sugars > carbs + 0.5) {
+    throw apiError('MACROS_INCONSISTENT_WITH_100G', 'Sugars per 100g cannot exceed total carbohydrates per 100g.', { status: 400 });
+  }
+  if (fat != null && saturated != null && saturated > fat + 0.5) {
+    throw apiError('MACROS_INCONSISTENT_WITH_100G', 'Saturated fat per 100g cannot exceed total fat per 100g.', { status: 400 });
+  }
+  if (carbs != null && fiber != null && fiber > carbs + 0.5) {
+    throw apiError('MACROS_INCONSISTENT_WITH_100G', 'Fiber per 100g cannot exceed total carbohydrates per 100g.', { status: 400 });
+  }
+  const normalized = { energy, protein, carbs, fat, fiber, saturated, sodium, sugars };
   const now = isoNow();
-  await db.prepare(
-    'INSERT OR REPLACE INTO food_barcodes(barcode,name_ar,name_en,brand,serving_size_grams,serving_label,values_per_100g_json,provenance,submitted_by_user_id,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)'
-  ).bind(ean, nameAr, nameEn, brand, servingSizeGrams, servingLabel, JSON.stringify(normalized), 'pending_review', userId, now).run();
+  try {
+    await db.prepare(
+      'INSERT OR REPLACE INTO barcode_submissions(barcode,user_id,name_ar,name_en,brand,serving_size_grams,serving_label,values_per_100g_json,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)'
+    ).bind(ean, userId, nameAr, nameEn, brand, servingSizeGrams, servingLabel, JSON.stringify(normalized), 'pending_review', now, now).run();
+  } catch (e) {
+    if (/no such table/i.test(e?.message || '')) {
+      await db.prepare(
+        'INSERT OR REPLACE INTO food_barcodes(barcode,name_ar,name_en,brand,serving_size_grams,serving_label,values_per_100g_json,provenance,submitted_by_user_id,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)'
+      ).bind(ean, nameAr, nameEn, brand, servingSizeGrams, servingLabel, JSON.stringify(normalized), 'pending_review', userId, now).run();
+    } else {
+      throw e;
+    }
+  }
   return { barcode: ean, ean, nameEn, status: 'pending_review', createdAt: now };
 }
 
 export function getFastingState(s, now = clockNow()) {
   const tz = s.profile?.timezone || 'Africa/Cairo';
   const today = localDate(now, tz);
-  const storedRamadan = s.ramadanMode || { enabled: false, iftarTime: '18:05', suhoorCutoffTime: '04:20', workoutTiming: 'post_iftar', medicalClearanceAcknowledged: false, endDate: null };
+  const storedRamadan = s.ramadanMode || { enabled: false, iftarTime: '18:05', suhoorCutoffTime: '04:20', workoutTiming: 'post_iftar', medicalClearanceAcknowledged: false, startDate: null, endDate: null };
+  const ramadanNotStarted = Boolean(storedRamadan.enabled && storedRamadan.startDate && today < storedRamadan.startDate);
   const ramadanExpired = Boolean(storedRamadan.enabled && storedRamadan.endDate && today > storedRamadan.endDate);
-  const ramadan = ramadanExpired ? { ...storedRamadan, enabled: false, autoRevertedOn: storedRamadan.endDate } : storedRamadan;
+  const ramadan = ramadanExpired
+    ? { ...storedRamadan, enabled: false, autoRevertedOn: storedRamadan.endDate }
+    : (ramadanNotStarted ? { ...storedRamadan, enabled: false, scheduledStartDate: storedRamadan.startDate } : storedRamadan);
   const fs = s.fastingState || { mode: 'off', phase: 'eating', windowStart: '12:00', windowEnd: '20:00', startedAt: null, targetEndAt: null, streakDays: 0 };
   const activeIfMode = (fs.mode && fs.mode.startsWith('if_')) ? fs.mode : (s.preferences?.diet === 'intermittent_fasting' ? 'if_16_8' : 'off');
   const mode = ramadan.enabled ? 'ramadan' : activeIfMode;
-  const windowHours = fs.windowHours || (mode === 'if_12_12' ? 12 : mode === 'if_14_10' ? 10 : mode === 'if_18_6' ? 6 : mode === 'if_16_8' ? 8 : null);
+  const eatingHours = mode === 'ramadan'
+    ? null
+    : (fs.windowHours || (mode === 'if_12_12' ? 12 : mode === 'if_14_10' ? 10 : mode === 'if_18_6' ? 6 : mode === 'if_16_8' ? 8 : null));
+  const fastingHours = mode === 'ramadan'
+    ? null
+    : (eatingHours != null ? 24 - eatingHours : null);
+  const windowHours = eatingHours;
   const windowStart = ramadan.enabled ? ramadan.iftarTime : (fs.windowStart || s.preferences?.eatingStart || '12:00');
   const computedEnd = (() => {
     const [hh, mm] = String(windowStart).split(':').map(Number);
@@ -441,7 +512,9 @@ export function getFastingState(s, now = clockNow()) {
   })();
   const windowEnd = ramadan.enabled ? ramadan.suhoorCutoffTime : (fs.windowEnd || computedEnd);
   let phase = fs.phase || 'eating';
-  if (mode !== 'off' && !fs.startedAt) {
+  const effectiveStartedAt = ramadan.enabled && fs.mode !== 'ramadan' ? null : (fs.startedAt || null);
+  const effectiveTargetEndAt = ramadan.enabled && fs.mode !== 'ramadan' ? null : (fs.targetEndAt || null);
+  if (mode !== 'off' && !effectiveStartedAt) {
     const parts = localTimeParts(now, tz);
     const cur = parts.time.slice(0, 5);
     if (windowStart <= windowEnd) {
@@ -460,7 +533,14 @@ export function getFastingState(s, now = clockNow()) {
     !flex?.dismissedAfterEndDate
   );
   const activePlanObj = activePlan(s);
-  const maintenanceTargetKcal = flexActive && activePlanObj?.targets?.tdee ? Math.round(Number(activePlanObj.targets.tdee)) : null;
+  const maternalStatus = s.profile?.maternalStatus || 'none';
+  const maternalBonusKcal = maternalStatus === 'pregnant_t2' ? 340
+    : maternalStatus === 'pregnant_t3' ? 450
+    : maternalStatus === 'breastfeeding' ? 400
+    : 0;
+  const maintenanceTargetKcal = flexActive && activePlanObj?.targets?.tdee
+    ? Math.round(Number(activePlanObj.targets.tdee) + maternalBonusKcal)
+    : null;
   const seasonalContext = {
     mode: ramadan.enabled ? 'ramadan' : (flexActive ? 'eid_flex' : 'standard'),
     themeToken: ramadan.enabled ? 'ramadan_indigo_gold' : (flexActive ? 'eid_emerald_gold' : 'standard'),
@@ -473,12 +553,14 @@ export function getFastingState(s, now = clockNow()) {
   return {
     mode,
     preset: fs.preset || (mode === 'ramadan' ? 'ramadan' : (mode.startsWith('if_') ? mode.slice(3) : null)),
-    windowHours: fs.windowHours || (mode === 'if_12_12' ? 12 : mode === 'if_14_10' ? 10 : mode === 'if_18_6' ? 6 : mode === 'if_16_8' ? 8 : null),
+    windowHours,
+    eatingHours,
+    fastingHours,
     phase,
     windowStart,
     windowEnd,
-    startedAt: fs.startedAt || null,
-    targetEndAt: fs.targetEndAt || null,
+    startedAt: effectiveStartedAt,
+    targetEndAt: effectiveTargetEndAt,
     ramadanConfig: ramadan,
     ramadanMode: ramadan,
     seasonalContext,

@@ -17,7 +17,7 @@ export function fetchWithTimeout(url, init = {}, timeoutMs = DEFAULT_EXTERNAL_FE
 }
 
 export function pemToDer(pem) {
-  const clean = String(pem || '').replace(/-----[^-]+-----/g, '').replace(/\s+/g, '');
+  const clean = String(pem || '').replace(/\\n/g, '\n').replace(/-----[^-]+-----/g, '').replace(/\s+/g, '');
   const bin = atob(clean);
   const out = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
@@ -76,6 +76,9 @@ export async function getGoogleServiceAccountToken(serviceAccountJson, scope, ti
   }, timeoutMs);
   if (!res.ok) throw new Error(`Google OAuth token exchange failed (${res.status})`);
   const data = await res.json();
+  if (typeof data?.access_token !== 'string' || !data.access_token.trim()) {
+    throw new Error('Google OAuth token response missing access_token.');
+  }
   const expiresInMs = Math.max(60, Number(data?.expires_in || 3600)) * 1000;
   GOOGLE_TOKEN_CACHE.set(cacheKey, { accessToken: data.access_token, expiresAt: Date.now() + expiresInMs });
   return { accessToken: data.access_token, projectId: sa.project_id || null };
