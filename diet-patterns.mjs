@@ -98,6 +98,24 @@ export function medicalContraindicatedKeys(profile={}){
   if(diseases.has('celiac')){
     for(const k of ['bread','wholebread','toast','pasta','bulgur','couscous','tabbouleh','fattoush'])out.add(k);
   }
+  if(diseases.has('h_pylori_gastritis')){
+    for(const k of ['tomato','tomatocooked','orange','pepper','garlic','onion','falafel','shawarma_beef','shawarma_chicken','feta'])out.add(k);
+  }
+  if(diseases.has('gerd')){
+    for(const k of ['tomato','tomatocooked','orange','falafel','garlic','onion','lamb','shawarma_beef','feta'])out.add(k);
+  }
+  if(diseases.has('kidney_stones')){
+    for(const k of ['spinach','beetroot','okra','tahini','almonds','peanuts','peanutbutter','cashews','liver','feta'])out.add(k);
+  }
+  if(diseases.has('gallbladder')){
+    for(const k of ['falafel','lamb','shawarma_beef','shawarma_chicken','mozzarella','feta','wholemilk','friedegg','peanutbutter','tahini','cashews','walnuts','almonds','peanuts','avocado'])out.add(k);
+  }
+  if(diseases.has('hyperthyroid')){
+    out.add('shrimp');
+  }
+  if(diseases.has('osteoporosis')){
+    out.add('feta');
+  }
   if(isPregnantStatus(profile?.maternalStatus)){
     out.add('liver');
   }
@@ -109,14 +127,15 @@ export function isDietUnsafeForProfile(diet, profile={}){
   const maternal=isPregnantStatus(ms)||ms==='breastfeeding'||ms==='postpartum_early';
   const diseases=new Set(Array.isArray(profile.diseases)?profile.diseases:[]);
   const hasDiabetes=diseases.has('diabetes')||diseases.has('diabetes_t1')||diseases.has('diabetes_t2');
+  const v6BlockedKetoOrFasting=diseases.has('h_pylori_gastritis')||diseases.has('gerd')||diseases.has('kidney_stones')||diseases.has('gallbladder')||diseases.has('hyperthyroid')||diseases.has('osteoporosis');
   if(diet==='keto'){
-    if(maternal||hasDiabetes||diseases.has('gout')||diseases.has('cholesterol')||diseases.has('kidney')||diseases.has('fatty_liver')||profile.goal==='gain'||profile.ketoRisk)return true;
+    if(maternal||hasDiabetes||diseases.has('gout')||diseases.has('cholesterol')||diseases.has('kidney')||diseases.has('fatty_liver')||v6BlockedKetoOrFasting||profile.goal==='gain'||profile.ketoRisk)return true;
   }
-  if(diet==='low_carb'&&isPregnantStatus(ms))return true;
+  if(diet==='low_carb'&&(isPregnantStatus(ms)||diseases.has('gallbladder')))return true;
   if(diet==='intermittent_fasting'){
-    if(maternal||hasDiabetes||diseases.has('kidney')||profile.goal==='gain'||profile.fastingRisk)return true;
+    if(maternal||hasDiabetes||diseases.has('kidney')||v6BlockedKetoOrFasting||profile.goal==='gain'||profile.fastingRisk)return true;
   }
-  if(diet==='high_protein'&&diseases.has('kidney'))return true;
+  if(diet==='high_protein'&&(diseases.has('kidney')||diseases.has('kidney_stones')))return true;
   return false;
 }
 

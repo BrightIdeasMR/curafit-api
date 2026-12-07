@@ -99,7 +99,7 @@ test('BE-P0-23 & Deep Research v5: zero null planning micros, KDIGO 2024 P speci
 
   // Deep Research unified artifacts
   assert.equal(getPortionRegistry().length, 80);
-  assert.equal(getCookingYieldsRegistry().length, 23);
+  assert.equal(getCookingYieldsRegistry().length, 33);
 
   const menaV5 = JSON.parse(await readFile(resolve(ROOT, 'data/mena-clinical-dishes-v5.json'), 'utf8'));
   assert.equal(menaV5.dishes.length, 45);

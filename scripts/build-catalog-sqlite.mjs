@@ -418,6 +418,10 @@ function main() {
   const seenNormNames = new Set();
   let insertedFoodCount = 0;
   let curatedFoodCount = 0;
+  const menaAdaptiveV6 = fs.existsSync(path.join(DIST_ROOT, 'data/mena-adaptive-meals-v6.json'))
+    ? loadJson('data/mena-adaptive-meals-v6.json')
+    : { meals: [] };
+  let menaV6Count = 0;
 
   // 1. Insert curated Egyptian building blocks & iconic dishes FIRST, followed by v5 + v4 MENA clinical dishes.
   const curatedEntries = [
@@ -485,6 +489,68 @@ function main() {
     seenNormNames.add(normAr);
     insertedFoodCount++;
     curatedFoodCount++;
+  }
+
+  // 1b. Insert 100 MENA v6 Adaptive Meals (`source = 'curafit-mena-v6'`).
+  for (const meal of (menaAdaptiveV6.meals || [])) {
+    const foodId = String(meal.id || '').trim();
+    const displayAr = String(meal.name_ar || foodId).trim();
+    const displayEn = String(meal.name_en || displayAr).trim();
+    if (!foodId || !displayAr) continue;
+    const normAr = normalizeAr(displayAr);
+    if (normAr && seenNormNames.has(normAr)) continue;
+    const p100 = meal.nutrition_per_100g_cooked || {};
+    const portions = (meal.portions || []).map(p => ({
+      id: p.id,
+      unitKey: p.unitKey || p.unit_key,
+      labelAr: p.labelAr || p.label_ar,
+      labelEn: p.labelEn || p.label_en,
+      grams: Number(p.grams),
+      unit: p.unit || 'g',
+      isDefault: Boolean(p.isDefault ?? p.is_default),
+      isGramOption: Boolean(p.isGramOption)
+    }));
+    const defP = portions.find(p => p.isDefault) || portions[0] || null;
+    const cats = [...new Set(['dishes', ...(meal.meal_slots || [])])].join(' ');
+    const aliasesText = resolveFoodAliases(displayAr, displayEn, [meal.id.replace(/_/g, ' ')], synonymLookup);
+    insertFood.run(
+      foodId,
+      displayEn,
+      displayAr,
+      normAr,
+      aliasesText,
+      normalizeAr(aliasesText),
+      'dishes',
+      cats,
+      JSON.stringify(Array.isArray(meal.regions) && meal.regions.length ? meal.regions : ['egypt']),
+      defP?.unitKey || meal.unit_key || 'medium_plate',
+      Number(meal.serving_grams_cooked || defP?.grams || 100),
+      Number(p100.energy ?? 0),
+      Number(p100.protein ?? 0),
+      Number(p100.carbs ?? 0),
+      Number(p100.fat ?? 0),
+      p100.fiber != null ? Number(p100.fiber) : null,
+      p100.sodium != null ? Number(p100.sodium) : null,
+      p100.potassium != null ? Number(p100.potassium) : null,
+      p100.phosphorus != null ? Number(p100.phosphorus) : null,
+      p100.saturated != null ? Number(p100.saturated) : null,
+      p100.sugars != null ? Number(p100.sugars) : null,
+      p100.iron != null ? Number(p100.iron) : null,
+      'cooked',
+      'composite_dish',
+      1.0,
+      0,
+      defP?.id || null,
+      JSON.stringify(portions),
+      JSON.stringify(meal.standard_allergens || []),
+      JSON.stringify({ clinicalCautions: meal.clinical_cautions || [], mealSlots: meal.meal_slots || [], budgetTier: meal.budget_tier || 'medium' }),
+      1,
+      'curafit-mena-v6'
+    );
+    if (normAr) seenNormNames.add(normAr);
+    insertedFoodCount++;
+    curatedFoodCount++;
+    menaV6Count++;
   }
 
   // 2. Insert deduplicated, non-zero Halal reference foods from data/index.json (normalizing modeled_portion to per-100g).
@@ -678,6 +744,7 @@ function main() {
       exercises: catalog.exercises.length,
       foods: insertedFoodCount,
       curatedAndMenaFoods: curatedFoodCount,
+      menaV6AdaptiveMeals: menaV6Count,
       portionRegistry: (portionsRegistry.portionRegistry || []).length,
       cookingYields: (portionsRegistry.cookingYields || []).length
     },

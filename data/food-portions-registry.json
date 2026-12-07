@@ -1,7 +1,8 @@
 {
-  "version": "2026.12.0-halal-mena",
+  "version": "2026.12-portions-yields-v6",
   "portionCount": 80,
-  "yieldCount": 23,
+  "archetypeCount": 55,
+  "yieldCount": 33,
   "barcodeReferenceCount": 50,
   "portionRegistry": [
     {
@@ -1848,370 +1849,5348 @@
       "source": "Bawadi_2009"
     }
   ],
+  "portionArchetypes": [
+    {
+      "id": "P01",
+      "unitKey": "baladi_loaf",
+      "category": "bread_bakery",
+      "unitType": "bread_slice",
+      "quickMultipliers": [
+        0.25,
+        0.5,
+        0.75,
+        1,
+        1.5,
+        2
+      ],
+      "labelArSingular": "رغيف بلدي وسط",
+      "labelArDual": "رغيفان بلدي وسط",
+      "labelArPlural": "أرغفة بلدي وسط",
+      "labelEn": "Medium Baladi Loaf",
+      "regionGrams": {
+        "egypt": 90,
+        "gulf": 55,
+        "levant": 57,
+        "maghreb": 75
+      },
+      "handCueAr": "بحجم كف اليد المفتوح (~18 سم)",
+      "handCueEn": "Size of an open hand span (~18 cm)",
+      "source": "NNI_Egypt_2006 / MoSIT_Egypt_2026",
+      "notes": "Egypt anchor is the official MoSIT subsidized baladi loaf: 90g baked weight, 18 cm diameter, max 26% moisture, priced at 20 piastres in 2026 (NNI Egypt 2006 wheat/corn baladi bread entry = 256 kcal/100g, 9.0g protein, 52.0g carbs). Regional fallbacks map to small/medium Gulf khubz (55g), medium Levant pita (57g), and an estimated 1/4-to-1/3 Maghrebi khobz wedge (75g)."
+    },
+    {
+      "id": "P02",
+      "unitKey": "baladi_loaf_large",
+      "category": "bread_bakery",
+      "unitType": "bread_slice",
+      "quickMultipliers": [
+        0.25,
+        0.5,
+        0.75,
+        1,
+        1.5,
+        2
+      ],
+      "labelArSingular": "رغيف بلدي كبير / سياحي مطاعم",
+      "labelArDual": "رغيفان بلدي كبيران",
+      "labelArPlural": "أرغفة بلدي كبيرة",
+      "labelEn": "Large Tourist / Restaurant Baladi Loaf",
+      "regionGrams": {
+        "egypt": 110,
+        "gulf": 75,
+        "levant": 80,
+        "maghreb": 100
+      },
+      "handCueAr": "أكبر من كف اليد المفتوح (~20-22 سم)",
+      "handCueEn": "Larger than an open hand span (~20-22 cm)",
+      "source": "CuraFit_Standard / Egypt_Market_Audit_2026",
+      "notes": "Represents oversized grill-house, artisanal, and non-standard commercial tourist baladi loaves in Egypt (110g planning archetype; subsidized bread was reduced to 90g in August 2020, while September 2026 market reporting documents private bakeries selling non-standard sizes exceeding statutory weight benchmarks). No 2026 MoSIT decree sets a 110g statutory tier; for the regulated 80g commercial tourist loaf under 2026 Directive No. 5, use P03."
+    },
+    {
+      "id": "P03",
+      "unitKey": "baladi_loaf_tourist_80g",
+      "category": "bread_bakery",
+      "unitType": "bread_slice",
+      "quickMultipliers": [
+        0.25,
+        0.5,
+        0.75,
+        1,
+        1.5,
+        2
+      ],
+      "labelArSingular": "رغيف سياحي حر (80 جم)",
+      "labelArDual": "رغيفان سياحي حر (80 جم)",
+      "labelArPlural": "أرغفة سياحي حر (80 جم)",
+      "labelEn": "Regulated Tourist Baladi Loaf (80g)",
+      "regionGrams": {
+        "egypt": 80,
+        "gulf": 75,
+        "levant": 80,
+        "maghreb": 80
+      },
+      "handCueAr": "بحجم كف اليد المفتوح تقريباً (~17 سم)",
+      "handCueEn": "Roughly one open hand span (~17 cm)",
+      "source": "MoSIT_Egypt_Directive_5_2026",
+      "notes": "Reflects the top statutory weight tier for unsubsidized commercial tourist baladi bread in Egypt under MoSIT Ministerial Directive No. 5 (March 2026): 80g capped at 2 EGP, 60g at 1.5 EGP, and 40g at 1 EGP."
+    },
+    {
+      "id": "P04",
+      "unitKey": "baladi_loaf_small",
+      "category": "bread_bakery",
+      "unitType": "bread_slice",
+      "quickMultipliers": [
+        0.5,
+        1,
+        1.5,
+        2,
+        3
+      ],
+      "labelArSingular": "رغيف بلدي صغير",
+      "labelArDual": "رغيفان بلدي صغيران",
+      "labelArPlural": "أرغفة بلدي صغيرة",
+      "labelEn": "Small Baladi Loaf",
+      "regionGrams": {
+        "egypt": 45,
+        "gulf": 40,
+        "levant": 40,
+        "maghreb": 50
+      },
+      "handCueAr": "بحجم راحة اليد فقط (~12 سم؛ ربع الرغيف يعادل 1/4 كف)",
+      "handCueEn": "Size of a palm without fingers (~12 cm; half of a regular baladi)",
+      "source": "MoSIT_Egypt_Directive_5_2026 / MENA_Clinical_Estimate",
+      "notes": "Egypt 45g small baladi/sandwich archetype (MoSIT Directive No. 5 small tourist tier is 40g at 1 EGP). Gulf 40g matches clinical half-medium khubz guidance (commercial UAE/KSA mini bread bags of 165-370g do not specify per-piece weights in available retail listings). Maghreb 50g is an estimated small griddle batbout portion (exact per-piece batbout weight is not published in primary sources; batbout format is documented in)."
+    },
+    {
+      "id": "P05",
+      "unitKey": "shami_loaf",
+      "category": "bread_bakery",
+      "unitType": "bread_slice",
+      "quickMultipliers": [
+        0.5,
+        1,
+        1.5,
+        2,
+        3
+      ],
+      "labelArSingular": "رغيف عيش شامي",
+      "labelArDual": "رغيفان عيش شامي",
+      "labelArPlural": "أرغفة عيش شامي",
+      "labelEn": "Egyptian Shami White Pita Loaf",
+      "regionGrams": {
+        "egypt": 57,
+        "gulf": 55,
+        "levant": 57,
+        "maghreb": 60
+      },
+      "handCueAr": "بحجم كف اليد مع الأصابع (~16 سم، أبيض ورقيق)",
+      "handCueEn": "Size of a hand with fingers (~16 cm thin white pocket bread)",
+      "source": "RichBake_Egypt_Spec / Egypt_Retail_2026",
+      "notes": "Anchored to Rich Bake official manufacturer specification of 57g per piece (5-piece 250g retail bags average 50g/piece). Avoid unverified Arabic blog tables listing 360 kcal for a small shami loaf, which correspond to oversized ~130-140g bakery loaves."
+    },
+    {
+      "id": "P06",
+      "unitKey": "fino_roll_small",
+      "category": "bread_bakery",
+      "unitType": "bread_slice",
+      "quickMultipliers": [
+        0.5,
+        1,
+        1.5,
+        2,
+        3
+      ],
+      "labelArSingular": "رغيف فينو صغير",
+      "labelArDual": "رغيفان فينو صغيران",
+      "labelArPlural": "أرغفة فينو صغيرة",
+      "labelEn": "Small Fino / Sandwich Roll",
+      "regionGrams": {
+        "egypt": 45,
+        "gulf": 50,
+        "levant": 50,
+        "maghreb": 60
+      },
+      "handCueAr": "بطول كف اليد تقريباً (~14-16 سم)",
+      "handCueEn": "Length of an adult hand (~14-16 cm soft roll)",
+      "source": "MoSIT_Egypt_Directive_5_2026 / Lusine_Gulf_Spec",
+      "notes": "Egypt 45g sits at the midpoint of MoSIT Directive No. 5 (2026) statutory fino weights (50g at 2 EGP, 40g at 1.5 EGP, 30g at 1 EGP; field inspections also recorded non-standard 35g rolls). Gulf 50g matches packaged Lusine White/Brown Sandwich Rolls (50g each; 4-pc 200g pack). Levant 50g and Maghreb 60g are estimated soft-roll equivalents (no primary statutory roll weight available)."
+    },
+    {
+      "id": "P07",
+      "unitKey": "fino_roll_large",
+      "category": "bread_bakery",
+      "unitType": "bread_slice",
+      "quickMultipliers": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "labelArSingular": "رغيف فينو كبير / صامولي",
+      "labelArDual": "رغيفان فينو كبيران / صامولي",
+      "labelArPlural": "أرغفة فينو كبيرة / صامولي",
+      "labelEn": "Large Fino / Gulf Samoli Roll",
+      "regionGrams": {
+        "egypt": 70,
+        "gulf": 75,
+        "levant": 80,
+        "maghreb": 110
+      },
+      "handCueAr": "بطول اليد من الرسغ حتى أطراف الأصابع (~20-22 سم)",
+      "handCueEn": "Length from wrist to fingertips (~20-22 cm thick sub roll)",
+      "source": "CuraFit_Standard / Shulah_KSA_Guide / Maghreb_Retail",
+      "notes": "Egypt 70g represents a large bakery fino/sub roll. Gulf 75g is the midpoint of a Saudi nutrition app guide estimate for fresh bakery Samoli rolls (70-80g, ~190-230 kcal). Levant 80g is an estimated large Hammam/Samoon roll. Maghreb 110g maps to half of a 220g Moroccan traditional baguette sold at Carrefour Express."
+    },
+    {
+      "id": "P08",
+      "unitKey": "whole_wheat_toast_slice",
+      "category": "bread_bakery",
+      "unitType": "bread_slice",
+      "quickMultipliers": [
+        0.5,
+        1,
+        1.5,
+        2,
+        3,
+        4
+      ],
+      "labelArSingular": "شريحة توست أسمر (قمح كامل)",
+      "labelArDual": "شريحتان توست أسمر",
+      "labelArPlural": "شرائح توست أسمر",
+      "labelEn": "Whole-Wheat Toast Slice",
+      "regionGrams": {
+        "egypt": 30,
+        "gulf": 30,
+        "levant": 30,
+        "maghreb": 30
+      },
+      "handCueAr": "بحجم راحة اليد المربعة (~10×10 سم، سمك 1 سم)",
+      "handCueEn": "Size of a flat palm square (~10x cm, 1 cm thick)",
+      "source": "USDA_FDC / MENA_Clinical_Guides",
+      "notes": "Standardized to 30g per slice across commercial MENA sliced loaves (500g Rich Bake Egypt and 600g Lusine KSA loaves); Gulf clinical/app guides estimate 27-30g per slice (~70-80 kcal) and USDA SR Legacy whole-wheat toast is 32g per slice (81 kcal)."
+    },
+    {
+      "id": "P09",
+      "unitKey": "tortilla_wrap",
+      "category": "bread_bakery",
+      "unitType": "bread_slice",
+      "quickMultipliers": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "labelArSingular": "رغيف تورتيلا وسط (20 سم)",
+      "labelArDual": "رغيفان تورتيلا وسط",
+      "labelArPlural": "أرغفة تورتيلا وسط",
+      "labelEn": "Medium Tortilla Wrap (8-inch / 20 cm)",
+      "regionGrams": {
+        "egypt": 45,
+        "gulf": 42,
+        "levant": 45,
+        "maghreb": 45
+      },
+      "handCueAr": "بحجم طبق جانبي صغير (~20 سم، رقيق جداً)",
+      "handCueEn": "Size of a small side plate (~20 cm diameter, thin)",
+      "source": "USDA_FNS / Fonte_KSA_2026",
+      "notes": "USDA FNS official 8-inch whole-grain tortilla = 44g; Saudi Carrefour Fonte Medium 8-inch (20.3 cm) Tortilla Wraps 250g/6-pc = 41.7g (~42g). Egypt caveat: Rich Bake 5-piece wheat flour tortilla packs weigh 450g (90g per wrap)—log those as 2x P09 or check P1024."
+    },
+    {
+      "id": "P10",
+      "unitKey": "tortilla_wrap_large",
+      "category": "bread_bakery",
+      "unitType": "bread_slice",
+      "quickMultipliers": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "labelArSingular": "رغيف تورتيلا كبير (25 سم)",
+      "labelArDual": "رغيفان تورتيلا كبيران",
+      "labelArPlural": "أرغفة تورتيلا كبيرة",
+      "labelEn": "Large Tortilla Wrap (10-inch / 25 cm)",
+      "regionGrams": {
+        "egypt": 65,
+        "gulf": 60,
+        "levant": 60,
+        "maghreb": 60
+      },
+      "handCueAr": "بحجم طبق عشاء متوسط (~25 سم)",
+      "handCueEn": "Size of a medium dinner plate (~25 cm diameter)",
+      "source": "USDA_FDC / MENA_Retail_Audit_2026",
+      "notes": "Standard 10-inch flour tortilla serving in USDA SR Legacy = 60g (187 kcal); jumbo commercial wraps can reach 90-108g (e.g., Rich Bake Egypt 450g/5-pc = 90g; jumbo US whole-wheat wraps = 108g)."
+    },
+    {
+      "id": "P11",
+      "unitKey": "gulf_khubz_small",
+      "category": "bread_bakery",
+      "unitType": "bread_slice",
+      "quickMultipliers": [
+        0.5,
+        1,
+        1.5,
+        2,
+        3
+      ],
+      "labelArSingular": "رغيف خبز عربي خليجي وسط/صغير",
+      "labelArDual": "رغيفان خبز عربي خليجي",
+      "labelArPlural": "أرغفة خبز عربي خليجي",
+      "labelEn": "Gulf Arabic Khubz (Small / Medium)",
+      "regionGrams": {
+        "egypt": 55,
+        "gulf": 55,
+        "levant": 57,
+        "maghreb": 60
+      },
+      "handCueAr": "بحجم كف اليد المفتوح (~16-18 سم، أبيض أو بر)",
+      "handCueEn": "Size of an open hand span (~16-18 cm, white or wholemeal bur)",
+      "source": "Bahrain_FCT / Shulah_KSA_Guide / CuraFit_Standard",
+      "notes": "Represents everyday small/medium GCC Arabic khubz (55g archetype; a Saudi nutrition app guide puts medium Arabic khubz at ~60g and 270-280 kcal/100g white or 240-260 kcal/100g brown bur). Bahrain FCT record BH2011-S1-2.1 publishes 297 kcal/100g for white Arabic bread without a fixed loaf weight; UAE/KSA supermarket bags (200-270g) rarely print piece counts online."
+    },
+    {
+      "id": "P12",
+      "unitKey": "gulf_khubz_large",
+      "category": "bread_bakery",
+      "unitType": "bread_slice",
+      "quickMultipliers": [
+        0.25,
+        0.5,
+        0.75,
+        1,
+        1.5,
+        2
+      ],
+      "labelArSingular": "رغيف خبز عربي خليجي كبير",
+      "labelArDual": "رغيفان خبز عربي خليجي كبيران",
+      "labelArPlural": "أرغفة خبز عربي خليجي كبيرة",
+      "labelEn": "Gulf Arabic Khubz (Large)",
+      "regionGrams": {
+        "egypt": 90,
+        "gulf": 75,
+        "levant": 80,
+        "maghreb": 100
+      },
+      "handCueAr": "أكبر من كف اليد المفتوح (~22-24 سم)",
+      "handCueEn": "Larger than an open hand span (~22-24 cm diameter)",
+      "source": "Saudi_510g_Bundle_Rule / Carrefour_KSA_2026",
+      "notes": "Standard large Gulf Arabic khubz archetype (75g default). Saudi regulations set a 510g minimum weight per Arabic bread bundle; Carrefour KSA Fonte 6-piece 510g packs yield 85g per loaf, and Saudi nutrition guides note oversized bakery loaves reach 90-100g."
+    },
+    {
+      "id": "P13",
+      "unitKey": "levant_pita_small",
+      "category": "bread_bakery",
+      "unitType": "bread_slice",
+      "quickMultipliers": [
+        0.5,
+        1,
+        1.5,
+        2,
+        3
+      ],
+      "labelArSingular": "رغيف خبز عربي شامي صغير/وسط",
+      "labelArDual": "رغيفان خبز عربي شامي وسط",
+      "labelArPlural": "أرغفة خبز عربي شامي وسط",
+      "labelEn": "Levant Pita / Thin Lebanese Khobz (Medium)",
+      "regionGrams": {
+        "egypt": 57,
+        "gulf": 55,
+        "levant": 57,
+        "maghreb": 60
+      },
+      "handCueAr": "بحجم كف اليد المفتوح (~18 سم، رقيق الجيب)",
+      "handCueEn": "Size of an open hand span (~18 cm thin pocket pita)",
+      "source": "Lebanon_MoET / Spinneys_Lebanon / Shulah_Guide",
+      "notes": "57g thin Lebanese/Levantine pocket pita archetype, consistent with nutrition-guide estimates of 50-60g for a thin Lebanese bread sheet and commercial whole-wheat pitas (Wooden Bakery Lebanon 450g/7-pc = 64g/loaf; Breadko 100% whole wheat pita = 67g). Lebanese Ministry of Economy small regulated bundles weigh 338-380g total (loaf count varies)."
+    },
+    {
+      "id": "P14",
+      "unitKey": "levant_pita_large",
+      "category": "bread_bakery",
+      "unitType": "bread_slice",
+      "quickMultipliers": [
+        0.25,
+        0.5,
+        0.75,
+        1,
+        1.5,
+        2
+      ],
+      "labelArSingular": "رغيف خبز عربي شامي كبير (كماج)",
+      "labelArDual": "رغيفان خبز عربي شامي كبيران",
+      "labelArPlural": "أرغفة خبز عربي شامي كبيرة",
+      "labelEn": "Levant Large Pita / Jordanian Kmaj Loaf",
+      "regionGrams": {
+        "egypt": 90,
+        "gulf": 75,
+        "levant": 80,
+        "maghreb": 100
+      },
+      "handCueAr": "أكبر من كف اليد المفتوح (~22-25 سم، سميك الجيب)",
+      "handCueEn": "Larger than an open hand span (~22-25 cm, fuller pocket)",
+      "source": "Jordan_Kmaj_Recipe_Ref / Lebanon_MoET",
+      "notes": "80g large Levantine pita / Jordanian Kmaj archetype: culinary Kmaj formulations portion 100g raw dough balls that bake down to ~80-85g after oven moisture loss (no official Jordanian government per-loaf weight table was found in available sources). Lebanese medium regulated bundles weigh 780-832g and large bundles 1,015-1,053g."
+    },
+    {
+      "id": "P15",
+      "unitKey": "markouk_saj_sheet",
+      "category": "bread_bakery",
+      "unitType": "bread_slice",
+      "quickMultipliers": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "labelArSingular": "رغيف خبز مرقوق / صاج / شراك",
+      "labelArDual": "رغيفان خبز مرقوق / صاج",
+      "labelArPlural": "أرغفة خبز مرقوق / صاج",
+      "labelEn": "Markouk / Shrak / Saj Thin Flatbread Sheet",
+      "regionGrams": {
+        "egypt": 55,
+        "gulf": 50,
+        "levant": 50,
+        "maghreb": 50
+      },
+      "handCueAr": "ورقة خبز رقيقة وشفافة (0.5-2 مم، تُطوى بحجم راحة اليد)",
+      "handCueEn": "Paper-thin translucent sheet (0.5-2 mm, ~50-65 cm wide, folded to palm size)",
+      "source": "Levant_Culinary_Ref / Bahrain_FCT",
+      "notes": "Unleavened saj-baked Markouk/Shrak measures 50-65 cm wide and 0.5-2 mm thick, with a culinary guide citing ~135 kcal per portion (~50g estimated at ~270 kcal/100g; no official per-sheet gram standard found). In the Gulf, dry crisp Rakak/Regag bread carries higher energy density (372 kcal/100g in Bahrain FCT BH2011-S1-2.6) because of lower moisture, with no published per-sheet weight."
+    },
+    {
+      "id": "P16",
+      "unitKey": "maghreb_khobz",
+      "category": "bread_bakery",
+      "unitType": "bread_slice",
+      "quickMultipliers": [
+        0.5,
+        1,
+        1.5,
+        2,
+        3,
+        4
+      ],
+      "labelArSingular": "حصة خبز مغاربي (ربع خبزة دائرية)",
+      "labelArDual": "حصتان خبز مغاربي (نصف خبزة)",
+      "labelArPlural": "حصص خبز مغاربي (أرباع خبزة)",
+      "labelEn": "Maghrebi Khobz Serving Wedge (1/4 to 1/3 Round Loaf)",
+      "regionGrams": {
+        "egypt": 75,
+        "gulf": 75,
+        "levant": 75,
+        "maghreb": 75
+      },
+      "handCueAr": "قطعة مثلثة بحجم راحة اليد وسمك 2-3 سم (ربع خبزة الفران)",
+      "handCueEn": "Palm-sized wedge, 2-3 cm thick (torn from a 20-25 cm communal farran loaf)",
+      "source": "Maghreb_Dietary_Audit / Branded_Nutrition_Ref",
+      "notes": "Traditional Moroccan khobz is a dense 20-25 cm round loaf, 2-3 cm thick, torn into pieces to scoop tagine or harira. Because no Moroccan FCT official piece weight appeared in available excerpts, 75g serves as a standardized wedge (~1/3 of a 220g Moroccan baguette); packaged Chaimad Khobz Tajine rolls weigh 100g (250 kcal) and logged Moroccan breakfast portions reach 150g (390 kcal)."
+    },
+    {
+      "id": "P17",
+      "unitKey": "maghreb_msemen",
+      "category": "bread_bakery",
+      "unitType": "bread_slice",
+      "quickMultipliers": [
+        0.5,
+        1,
+        1.5,
+        2,
+        3
+      ],
+      "labelArSingular": "قطعة مسمن / رغايف",
+      "labelArDual": "قطعتان مسمن / رغايف",
+      "labelArPlural": "قطع مسمن / رغايف",
+      "labelEn": "Maghrebi Msemen / Rghaif Square Flatbread",
+      "regionGrams": {
+        "egypt": 80,
+        "gulf": 80,
+        "levant": 80,
+        "maghreb": 80
+      },
+      "handCueAr": "مربع مورّق بحجم كف اليد المفتوح (~15×15 سم)",
+      "handCueEn": "Layered griddle square roughly the size of an open hand (~15x cm)",
+      "source": "UK_Nutrition_Calculator_Ref / Maghreb_Culinary_Audit",
+      "notes": "Layered wheat-and-semolina griddle bread laminated with oil/butter. No official Maghreb government piece weight was found; a UK nutrition calculator estimates a typical plain square at 80g (248 kcal at 310 kcal/100g, 14g fat/100g), cautioning that real piece size varies by folding. Large café or stuffed Berber variants can be heavier."
+    },
+    {
+      "id": "P18",
+      "unitKey": "egg",
+      "category": "eggs_protein",
+      "unitType": "countable",
+      "quickMultipliers": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "labelArSingular": "بيضة كاملة (مسلوقة/مقلية)",
+      "labelArDual": "بيضتان كاملتان",
+      "labelArPlural": "بيضات كاملة",
+      "labelEn": "Whole Large Egg (Boiled / Fried)",
+      "regionGrams": {
+        "egypt": 50,
+        "gulf": 50,
+        "levant": 50,
+        "maghreb": 50
+      },
+      "handCueAr": "بحجم بيضة دجاج كبيرة (نصف قبضة اليد تقريباً)",
+      "handCueEn": "One standard large chicken egg (~half a closed fist)",
+      "source": "USDA_FDC_SR_Legacy",
+      "notes": "USDA SR Legacy edible weight: 50g for large raw, hard-boiled (78 kcal, 6.3g protein), or poached (72 kcal) egg, and 46g for fried egg (90 kcal due to evaporation + cooking fat). Caveat: no primary gram weight for smaller Egyptian baladi eggs was found in retail listings; USDA small egg = 38g and medium = 44g."
+    },
+    {
+      "id": "P19",
+      "unitKey": "egg_white",
+      "category": "eggs_protein",
+      "unitType": "countable",
+      "quickMultipliers": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "labelArSingular": "بياض بيضة كبيرة",
+      "labelArDual": "بياض بيضتين كبيرتين",
+      "labelArPlural": "بياض بيض كبير",
+      "labelEn": "Large Egg White",
+      "regionGrams": {
+        "egypt": 33,
+        "gulf": 33,
+        "levant": 33,
+        "maghreb": 33
+      },
+      "handCueAr": "بياض بيضة واحدة (يعادل ملعقتين كبيرتين تقريباً)",
+      "handCueEn": "White of one large egg (~2 tablespoons volume)",
+      "source": "USDA_FDC_SR_Legacy",
+      "notes": "USDA SR Legacy edible weight of one large egg white = 33g (17 kcal, 3.6g protein)."
+    },
+    {
+      "id": "P20",
+      "unitKey": "taameya_patty",
+      "category": "legumes_street_food",
+      "unitType": "countable",
+      "quickMultipliers": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "labelArSingular": "قرص طعمية صغير (فلافل)",
+      "labelArDual": "قرصان طعمية صغيران (فلافل)",
+      "labelArPlural": "أقراص طعمية صغيرة (فلافل)",
+      "labelEn": "Small Taameya / Falafel Patty",
+      "regionGrams": {
+        "egypt": 25,
+        "gulf": 25,
+        "levant": 25,
+        "maghreb": 25
+      },
+      "handCueAr": "بحجم 1/4 كف اليد (قرص بقطر ~4.5-5 سم)",
+      "handCueEn": "Size of 1/4 palm (~4.5-5 cm diameter patty)",
+      "source": "CuraFit_Standard / MENA_Diet_Tables",
+      "notes": "No primary NNI per-patty gram table appeared in available records; 25g is CuraFit's standard small Egyptian fava-bean taameya / Levantine falafel patty, calibrated to Arabic diet guides quoting ~57-80 kcal per small patty. Calorie density varies markedly with deep-frying oil absorption."
+    },
+    {
+      "id": "P21",
+      "unitKey": "taameya_patty_medium",
+      "category": "legumes_street_food",
+      "unitType": "countable",
+      "quickMultipliers": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "labelArSingular": "قرص طعمية وسط / محشي (فلافل)",
+      "labelArDual": "قرصان طعمية وسط / محشيان",
+      "labelArPlural": "أقراص طعمية وسط / محشية",
+      "labelEn": "Medium / Stuffed Taameya / Falafel Patty",
+      "regionGrams": {
+        "egypt": 40,
+        "gulf": 40,
+        "levant": 40,
+        "maghreb": 40
+      },
+      "handCueAr": "بحجم ثلث إلى نصف راحة اليد (~6-7 سم، سميك أو محشي)",
+      "handCueEn": "One-third to half a palm (~6-7 cm thick or onion-stuffed disc)",
+      "source": "CuraFit_Standard / MENA_Diet_Tables",
+      "notes": "Commercial restaurant or onion/chili-stuffed Egyptian taameya and full-sized Levantine falafel patty (40g CuraFit benchmark; Arabic nutrition guides cite 87-100 kcal for large commercial patties, while Egyptian press commentary warns a 50g street patty can absorb significant frying oil)."
+    },
+    {
+      "id": "P22",
+      "unitKey": "kofta_finger",
+      "category": "meat_poultry_fish",
+      "unitType": "countable",
+      "quickMultipliers": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "labelArSingular": "إصبع كفتة مشوي",
+      "labelArDual": "إصبعان كفتة مشويان",
+      "labelArPlural": "أصابع كفتة مشوية",
+      "labelEn": "Grilled Kofta Finger",
+      "regionGrams": {
+        "egypt": 40,
+        "gulf": 45,
+        "levant": 45,
+        "maghreb": 40
+      },
+      "handCueAr": "بحجم إصبعي السبابة والوسطى متلاصقين (~8-10 سم)",
+      "handCueEn": "Size of index and middle fingers side by side (~8-10 cm long)",
+      "source": "CuraFit_Standard / Foodservice_Spec",
+      "notes": "No primary MENA food composition table specifies a cooked single kofta finger weight; 40g (Egypt/Maghreb) and 45g (Gulf/Levant) are CuraFit cooked-meat archetypes (~54g raw mince at 0.74 yield), equal to roughly half of a 100g commercial raw kofta skewer."
+    },
+    {
+      "id": "P23",
+      "unitKey": "date_piece",
+      "category": "fruits_dates",
+      "unitType": "countable",
+      "quickMultipliers": [
+        1,
+        2,
+        3,
+        5,
+        7
+      ],
+      "labelArSingular": "تمرة عادية (منزوعة النوى)",
+      "labelArDual": "تمرتان عاديتان",
+      "labelArPlural": "تمرات عادية",
+      "labelEn": "Regular Date (Pitted Edible Flesh)",
+      "regionGrams": {
+        "egypt": 10,
+        "gulf": 10,
+        "levant": 10,
+        "maghreb": 7
+      },
+      "handCueAr": "بحجم عقلة ونصف من الإبهام (بدون نواة)",
+      "handCueEn": "Size of one thumb tip to first knuckle (pitted flesh)",
+      "source": "USDA_FDC / Saudi_Date_Cultivar_Studies",
+      "notes": "Peer-reviewed Saudi cultivar analyses measure pitted flesh weights of 10.5g (Sagai), 10.6g (Safawi), and 11.1g (Sukkari), supporting the 10g Gulf/Egypt/Levant benchmark; smaller Khalas averages 5.99g and Ajwa 7.18g. Maghreb 7g reflects USDA pitted Deglet Noor (7.1g, 20 kcal). No primary Siwi pitted gram weight was available. Multipliers follow culturally common odd counts [1,2,3,5,7]."
+    },
+    {
+      "id": "P24",
+      "unitKey": "date_medjool",
+      "category": "fruits_dates",
+      "unitType": "countable",
+      "quickMultipliers": [
+        1,
+        2,
+        3,
+        5,
+        7
+      ],
+      "labelArSingular": "تمرة مجهول كبيرة (منزوعة النوى)",
+      "labelArDual": "تمرتان مجهول كبيرتان",
+      "labelArPlural": "تمرات مجهول كبيرة",
+      "labelEn": "Medjool Date (Pitted Edible Flesh)",
+      "regionGrams": {
+        "egypt": 20,
+        "gulf": 20,
+        "levant": 24,
+        "maghreb": 20
+      },
+      "handCueAr": "بحجم إبهام اليد الكامل (تمرة كبيرة لحمية)",
+      "handCueEn": "Size of a full adult thumb (large fleshy date)",
+      "source": "USDA_FDC_SR_Legacy",
+      "notes": "USDA SR Legacy pitted Medjool date = 24g (66 kcal, 18g carbs, 1.6g fiber; 277 kcal/100g), applied directly to Levant (Jordan Valley/Palestinian jumbo Medjool) while 20g serves as the medium-large retail Medjool standard in Egypt, Gulf, and Maghreb."
+    },
+    {
+      "id": "P25",
+      "unitKey": "tbsp",
+      "category": "spoons_measures",
+      "unitType": "volume_spoon",
+      "quickMultipliers": [
+        0.5,
+        1,
+        1.5,
+        2,
+        3,
+        4
+      ],
+      "labelArSingular": "ملعقة كبيرة",
+      "labelArDual": "ملعقتان كبيرتان",
+      "labelArPlural": "ملاعق كبيرة",
+      "labelEn": "Tablespoon (Generic 15 ml)",
+      "regionGrams": {
+        "egypt": 15,
+        "gulf": 15,
+        "levant": 15,
+        "maghreb": 15
+      },
+      "handCueAr": "بحجم إبهام اليد من الطرف إلى القاعدة (~15 مل)",
+      "handCueEn": "Size of one full thumb from tip to base (~15 ml)",
+      "foodGramsMap": {
+        "oil": 13.5,
+        "tahini": 15,
+        "honey": 21,
+        "cooked_rice": 18,
+        "cooked_foul": 25,
+        "raw_oats": 9,
+        "peanut_butter": 16,
+        "white_cheese": 20
+      },
+      "source": "USDA_FDC / FAO_INFOODS_Density_v2",
+      "notes": "Default water-equivalent 15g; resolve food-specific density via food_grams_map or dedicated unit_keys P26-P33 to prevent calorie errors across dense oils/honey (13.5-21g) vs fluffy oats (9g)."
+    },
+    {
+      "id": "P26",
+      "unitKey": "tbsp_oil",
+      "category": "fats_condiments",
+      "unitType": "volume_spoon",
+      "quickMultipliers": [
+        0.5,
+        1,
+        1.5,
+        2,
+        3
+      ],
+      "labelArSingular": "ملعقة كبيرة زيت (زيتون/نباتي)",
+      "labelArDual": "ملعقتان كبيرتان زيت",
+      "labelArPlural": "ملاعق كبيرة زيت",
+      "labelEn": "Tablespoon of Oil (Olive / Vegetable)",
+      "regionGrams": {
+        "egypt": 13.5,
+        "gulf": 13.5,
+        "levant": 13.5,
+        "maghreb": 13.5
+      },
+      "handCueAr": "بحجم إبهام اليد (ملعقة طعام ممسوحة = ~119 سعرة)",
+      "handCueEn": "Size of one adult thumb (level tbsp = ~119 kcal)",
+      "source": "USDA_FDC_171413 / FAO_INFOODS_Density_v2",
+      "notes": "USDA SR Legacy olive oil (FDC 171413) = 13.5g/tbsp (216g/cup / 16; 119 kcal); FAO/INFOODS v2 oil densities of 0.914-0.927 g/ml across olive, corn, peanut, and soy oils confirm 13.5-13.7g per 14.8 ml tbsp. A free pour from a bottle typically equals ~2 tbsp."
+    },
+    {
+      "id": "P27",
+      "unitKey": "tbsp_tahini",
+      "category": "fats_condiments",
+      "unitType": "volume_spoon",
+      "quickMultipliers": [
+        0.5,
+        1,
+        1.5,
+        2,
+        3
+      ],
+      "labelArSingular": "ملعقة كبيرة طحينة",
+      "labelArDual": "ملعقتان كبيرتان طحينة",
+      "labelArPlural": "ملاعق كبيرة طحينة",
+      "labelEn": "Tablespoon of Raw Tahini (Sesame Paste)",
+      "regionGrams": {
+        "egypt": 15,
+        "gulf": 15,
+        "levant": 15,
+        "maghreb": 15
+      },
+      "handCueAr": "بحجم إبهام اليد (ملعقة طعام ممسوحة من الطحينة الخام)",
+      "handCueEn": "Size of one adult thumb (level tbsp of pure sesame paste)",
+      "source": "USDA_FDC_170189",
+      "notes": "USDA SR Legacy sesame butter/tahini (FDC 170189) = 15g/tbsp (89 kcal, 8.1g fat, 2.6g protein, 3.2g carbs). Applies to undiluted tahini paste; water/yogurt-thinned restaurant salatet tahina has lower kcal/tbsp."
+    },
+    {
+      "id": "P28",
+      "unitKey": "tbsp_honey",
+      "category": "fats_condiments",
+      "unitType": "volume_spoon",
+      "quickMultipliers": [
+        0.5,
+        1,
+        1.5,
+        2,
+        3
+      ],
+      "labelArSingular": "ملعقة كبيرة عسل أبيض / أسود",
+      "labelArDual": "ملعقتان كبيرتان عسل",
+      "labelArPlural": "ملاعق كبيرة عسل",
+      "labelEn": "Tablespoon of Honey / Molasses",
+      "regionGrams": {
+        "egypt": 21,
+        "gulf": 21,
+        "levant": 21,
+        "maghreb": 21
+      },
+      "handCueAr": "بحجم إبهام اليد (عسل كثيف يملأ الملعقة)",
+      "handCueEn": "Size of one adult thumb (dense viscous spoonful)",
+      "source": "USDA_FDC_169640",
+      "notes": "USDA SR Legacy honey (FDC 169640) = 21g/tbsp (64 kcal, 17.3g carbs); dense date syrup (dibs al-tamr) similarly averages ~20g/tbsp."
+    },
+    {
+      "id": "P29",
+      "unitKey": "tbsp_cooked_rice",
+      "category": "grains_starches",
+      "unitType": "volume_spoon",
+      "quickMultipliers": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        8,
+        10
+      ],
+      "labelArSingular": "ملعقة كبيرة أرز مطبوخ",
+      "labelArDual": "ملعقتان كبيرتان أرز مطبوخ",
+      "labelArPlural": "ملاعق كبيرة أرز مطبوخ",
+      "labelEn": "Dining Tablespoon of Cooked Rice",
+      "regionGrams": {
+        "egypt": 18,
+        "gulf": 18,
+        "levant": 18,
+        "maghreb": 18
+      },
+      "handCueAr": "ملعقة أكل مملوءة قليلاً (9 ملاعق ≈ كوب واحد بحجم قبضة اليد)",
+      "handCueEn": "Slightly heaped dining spoon (~9 spoons = 1 fist-sized cup / 160g)",
+      "source": "CuraFit_Household_Standard / FAO_INFOODS_Density_v2",
+      "notes": "Resolves level-measuring vs Arab dining-spoon ambiguity: a level 15 ml measuring tbsp of boiled rice weighs ~11g (FAO/INFOODS v2 density = 0.73 g/ml plain, 0.70 with fat), whereas an everyday slightly heaped Arab dining spoon (ma'laqat akl) is standardized at 18g (~9 dining spoons = 162g, matching 1 USDA 158g cup)."
+    },
+    {
+      "id": "P30",
+      "unitKey": "tbsp_cooked_foul",
+      "category": "legumes_street_food",
+      "unitType": "volume_spoon",
+      "quickMultipliers": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        8
+      ],
+      "labelArSingular": "ملعقة كبيرة فول مدمس",
+      "labelArDual": "ملعقتان كبيرتان فول مدمس",
+      "labelArPlural": "ملاعق كبيرة فول مدمس",
+      "labelEn": "Dining Tablespoon of Cooked Foul Medames",
+      "regionGrams": {
+        "egypt": 25,
+        "gulf": 25,
+        "levant": 25,
+        "maghreb": 25
+      },
+      "handCueAr": "ملعقة أكل هرمية من الفول المدمس (4 ملاعق = 100 جم)",
+      "handCueEn": "Generous dining spoon of stewed fava beans (4 spoons = 100g)",
+      "source": "CuraFit_Household_Standard / USDA_FDC",
+      "notes": "No primary NNI table directly states 25g/tbsp in available excerpts; 25g is CuraFit's heaped dining-spoon household standard for stewed foul (4 spoons = 100g = 110 kcal plain boiled fava beans; Egyptian nutrition articles cite ~100 kcal per 3 generous spoons plain, whereas 5 spoons at 260 kcal reflects oil/tahini-dressed foul). Log added oil and tahini separately."
+    },
+    {
+      "id": "P31",
+      "unitKey": "tbsp_oats",
+      "category": "grains_starches",
+      "unitType": "volume_spoon",
+      "quickMultipliers": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        8,
+        10
+      ],
+      "labelArSingular": "ملعقة كبيرة شوفان نيء",
+      "labelArDual": "ملعقتان كبيرتان شوفان نيء",
+      "labelArPlural": "ملاعق كبيرة شوفان نيء",
+      "labelEn": "Dining Tablespoon of Raw Rolled Oats",
+      "regionGrams": {
+        "egypt": 9,
+        "gulf": 9,
+        "levant": 9,
+        "maghreb": 9
+      },
+      "handCueAr": "ملعقة أكل مملوءة برقائق الشوفان الجاف (~9-10 ملاعق = كوب واحد)",
+      "handCueEn": "Heaped dining spoon of dry rolled oats (~9-10 spoons = 1 cup / 85g)",
+      "source": "CuraFit_Household_Standard / FAO_INFOODS_Density_v2",
+      "notes": "Rolled oats have low bulk density (0.30-0.38 g/ml rolled, 0.41-0.43 g/ml dry oats in FAO/INFOODS v266; 81g per level US cup in USDA), making a level 15 ml measuring tbsp only ~5g, whereas a heaped Arab dining spoon holds ~9g (~34 kcal dry; 5 dining spoons = 45g)."
+    },
+    {
+      "id": "P32",
+      "unitKey": "tbsp_peanut_butter",
+      "category": "fats_condiments",
+      "unitType": "volume_spoon",
+      "quickMultipliers": [
+        0.5,
+        1,
+        1.5,
+        2,
+        3
+      ],
+      "labelArSingular": "ملعقة كبيرة زبدة فول سوداني",
+      "labelArDual": "ملعقتان كبيرتان زبدة فول سوداني",
+      "labelArPlural": "ملاعق كبيرة زبدة فول سوداني",
+      "labelEn": "Tablespoon of Peanut Butter",
+      "regionGrams": {
+        "egypt": 16,
+        "gulf": 16,
+        "levant": 16,
+        "maghreb": 16
+      },
+      "handCueAr": "بحجم إبهام اليد (ملعقة ممسوحة غير هرمية)",
+      "handCueEn": "Size of one adult thumb (level, non-heaped tbsp)",
+      "source": "USDA_FDC_174294",
+      "notes": "USDA SR Legacy smooth peanut butter (FDC 174294) = 16g/tbsp (2 tbsp = 32g, 188-191 kcal). Warn users that a heavily heaped spoon can approach 2 tbsp (32g)."
+    },
+    {
+      "id": "P33",
+      "unitKey": "tbsp_white_cheese",
+      "category": "dairy_cheese",
+      "unitType": "volume_spoon",
+      "quickMultipliers": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "labelArSingular": "ملعقة كبيرة جبنة بيضاء / قريش / لبنة",
+      "labelArDual": "ملعقتان كبيرتان جبنة بيضاء",
+      "labelArPlural": "ملاعق كبيرة جبنة بيضاء",
+      "labelEn": "Tablespoon of Soft White Cheese / Quraish / Labneh",
+      "regionGrams": {
+        "egypt": 20,
+        "gulf": 20,
+        "levant": 20,
+        "maghreb": 20
+      },
+      "handCueAr": "بحجم ثلثي علبة الكبريت (ملعقة أكل مملوءة جبن طري)",
+      "handCueEn": "Two-thirds of a matchbox (generous dining spoon of soft white cheese)",
+      "source": "CuraFit_Household_Standard",
+      "notes": "FAO/INFOODS v2 does not publish soft white cheese/feta density; 20g is CuraFit's standardized heaped dining-spoon measure for spreadable feta, Domiati, Quraish, and labneh (1.5 spoons = 30g matchbox cheese unit)."
+    },
+    {
+      "id": "P34",
+      "unitKey": "tsp",
+      "category": "spoons_measures",
+      "unitType": "volume_spoon",
+      "quickMultipliers": [
+        0.5,
+        1,
+        2,
+        3
+      ],
+      "labelArSingular": "ملعقة صغيرة (شاي)",
+      "labelArDual": "ملعقتان صغيرتان",
+      "labelArPlural": "ملاعق صغيرة",
+      "labelEn": "Teaspoon (5 ml)",
+      "regionGrams": {
+        "egypt": 5,
+        "gulf": 5,
+        "levant": 5,
+        "maghreb": 5
+      },
+      "handCueAr": "بحجم طرف إبهام اليد (من المفصل الأول للطرف ~5 مل)",
+      "handCueEn": "Size of the tip of your thumb (from first knuckle to tip ~5 ml)",
+      "foodGramsMap": {
+        "water_sugar_salt": 5,
+        "oil_ghee": 4.5,
+        "tahini": 5,
+        "peanut_butter": 5,
+        "honey": 7
+      },
+      "source": "USDA_FDC / MENA_Hand_Cue_Guide",
+      "notes": "Standard 5 ml teaspoon equals 5g for tahini, peanut butter, and mustard, 4.5g for olive/vegetable oil (13.5g / 3), and ~7g for honey; thumb-tip cue corresponds to ~5-8g."
+    },
+    {
+      "id": "P35",
+      "unitKey": "ladle",
+      "category": "bowls_plates",
+      "unitType": "serving_utensil",
+      "quickMultipliers": [
+        0.5,
+        1,
+        1.5,
+        2,
+        3
+      ],
+      "labelArSingular": "كبشة / مغرفة (فول أو شوربة أو طبيخ)",
+      "labelArDual": "كبشتان / مغرفتان",
+      "labelArPlural": "كبشات / مغارف",
+      "labelEn": "Kitchen Ladle (Foul / Stew / Soup)",
+      "regionGrams": {
+        "egypt": 125,
+        "gulf": 140,
+        "levant": 125,
+        "maghreb": 140
+      },
+      "handCueAr": "نصف كوب كبير إلى ثلثيه (~100-150 جم حسب كثافة الطبق)",
+      "handCueEn": "Half to two-thirds of a standard cup (100-150g depending on dish thickness)",
+      "foodGramsMap": {
+        "clear_broth_soup": 120,
+        "molokhia_vegetable_stew": 125,
+        "lentil_soup_harira": 140,
+        "foul_medames": 150
+      },
+      "source": "CuraFit_Household_Standard / FAO_INFOODS_Density_v2",
+      "notes": "FAO/INFOODS v2 lists broth density at 1.06 g/ml while specific stew densities are absent from the excerpt; 100-150g (default 125g Egypt/Levant, 140g Gulf/Maghreb) reflects standard 120-140 ml home soup/stew ladles."
+    },
+    {
+      "id": "P36",
+      "unitKey": "cup",
+      "category": "cups_drinks",
+      "unitType": "volume_cup",
+      "quickMultipliers": [
+        0.25,
+        0.5,
+        0.75,
+        1,
+        1.5,
+        2
+      ],
+      "labelArSingular": "كوب قياسي (240-250 مل حليب / عصير)",
+      "labelArDual": "كوبان قياسيان",
+      "labelArPlural": "أكواب قياسية",
+      "labelEn": "Standard Cup (240-250 ml Milk / Juice; Generic Volume)",
+      "regionGrams": {
+        "egypt": 250,
+        "gulf": 250,
+        "levant": 250,
+        "maghreb": 250
+      },
+      "handCueAr": "كوب ماء قياسي (~240-250 مل، بحجم قبضة يد كبيرة)",
+      "handCueEn": "One standard 240-250 ml drinking glass (~size of a large fist)",
+      "foodGramsMap": {
+        "water": 240,
+        "milk": 247,
+        "juice": 250,
+        "cooked_rice": 160,
+        "raw_oats": 85
+      },
+      "source": "FAO_INFOODS_Density_v2 / USDA_FDC",
+      "notes": "FAO/INFOODS Density Database v2.0 verifies liquid cow milk density at 1.03 g/ml (240 ml = 247g; 1% milk cup = 244g) and unsweetened orange/apple juice at 1.04 g/ml (240 ml = 250g). Use food_grams_map or P37/P38 for solid grains."
+    },
+    {
+      "id": "P37",
+      "unitKey": "cup_cooked_rice",
+      "category": "grains_starches",
+      "unitType": "volume_cup",
+      "quickMultipliers": [
+        0.25,
+        0.5,
+        0.75,
+        1,
+        1.5,
+        2
+      ],
+      "labelArSingular": "كوب أرز مطبوخ",
+      "labelArDual": "كوبان أرز مطبوخ",
+      "labelArPlural": "أكواب أرز مطبوخ",
+      "labelEn": "Cup of Cooked Rice (240 ml Volume)",
+      "regionGrams": {
+        "egypt": 160,
+        "gulf": 160,
+        "levant": 160,
+        "maghreb": 160
+      },
+      "handCueAr": "بحجم قبضة اليد المضمومة (أو 9 ملاعق أكل أرز)",
+      "handCueEn": "Size of one clenched fist (~9 dining tablespoons)",
+      "source": "USDA_FDC_168878 / FAO_INFOODS_Density_v2",
+      "notes": "Anchored to USDA cooked long-grain white rice = 158g/cup (rounded to 160g; cooked couscous = 157g/cup; cooked chickpeas = 164g/cup). Caveat: tightly packed short-grain white rice (205g/cup) and cooked brown rice (202g/cup) weigh ~25% heavier per cup."
+    },
+    {
+      "id": "P38",
+      "unitKey": "cup_raw_oats",
+      "category": "grains_starches",
+      "unitType": "volume_cup",
+      "quickMultipliers": [
+        0.25,
+        0.5,
+        0.75,
+        1,
+        1.5
+      ],
+      "labelArSingular": "كوب شوفان نيء (جاف)",
+      "labelArDual": "كوبان شوفان نيء",
+      "labelArPlural": "أكواب شوفان نيء",
+      "labelEn": "Cup of Raw Dry Rolled Oats (240-250 ml)",
+      "regionGrams": {
+        "egypt": 85,
+        "gulf": 85,
+        "levant": 85,
+        "maghreb": 85
+      },
+      "handCueAr": "كوب معياري جاف بحجم قبضة اليد (~9-10 ملاعق أكل شوفان)",
+      "handCueEn": "One standard dry measuring cup (~fist size, 9-10 heaped dining spoons)",
+      "source": "USDA_FDC / FAO_INFOODS_Density_v2",
+      "notes": "USDA dry regular/quick rolled oats = 81g per 237 ml US cup; FAO/INFOODS bulk density (0.30-0.43 g/ml) yields ~85g in a 240-250 ml metric cup (~322 kcal dry)."
+    },
+    {
+      "id": "P39",
+      "unitKey": "small_plate",
+      "category": "bowls_plates",
+      "unitType": "plate",
+      "quickMultipliers": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "labelArSingular": "طبق صغير (سلطة / مزة / حصة جانبية)",
+      "labelArDual": "طبقان صغيران",
+      "labelArPlural": "أطباق صغيرة",
+      "labelEn": "Small Side / Mezze Plate (~15-18 cm)",
+      "regionGrams": {
+        "egypt": 150,
+        "gulf": 200,
+        "levant": 150,
+        "maghreb": 150
+      },
+      "handCueAr": "بحجم قبضة اليد المضمومة من الطعام (قطر الطبق ~16 سم)",
+      "handCueEn": "About one clenched fist of food on a ~16 cm side plate",
+      "source": "Dubai_Food_Atlas_Guide / Levant_Food_Atlas_2023",
+      "notes": "Gulf 200g aligns with the Dubai Food Portion Atlas guide for small Emirati rice/Machboos (~1 cup / 200g). Egypt/Levant/Maghreb 150g are standardized side-plate estimates (exact Table 2 weights in the Levantine Food Atlas were omitted from the available paper excerpt)."
+    },
+    {
+      "id": "P40",
+      "unitKey": "medium_plate",
+      "category": "bowls_plates",
+      "unitType": "plate",
+      "quickMultipliers": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "labelArSingular": "طبق وسط (وجبة رئيسية قياسية)",
+      "labelArDual": "طبقان وسط",
+      "labelArPlural": "أطباق وسط",
+      "labelEn": "Medium Main Dish Plate (~22-24 cm)",
+      "regionGrams": {
+        "egypt": 250,
+        "gulf": 300,
+        "levant": 250,
+        "maghreb": 275
+      },
+      "handCueAr": "بحجم قبضة ونصف إلى قبضتين من الطعام (طبق قياسي ~24 سم)",
+      "handCueEn": "1.5 to 2 fists of food on a standard 24 cm shallow plate",
+      "source": "Dubai_Food_Atlas_Guide / Levant_Food_Atlas_2023",
+      "notes": "Levant Food Atlas standardizes main dishes on a 24 cm shallow plate; Dubai Portion Atlas guide defines medium Machboos at 1.5 cups (~300g). UAE validation studies found large overestimation errors (+87.7g to +131.9g) on spicy rice platters, so prompt users to cross-check mound depth."
+    },
+    {
+      "id": "P41",
+      "unitKey": "large_plate",
+      "category": "bowls_plates",
+      "unitType": "plate",
+      "quickMultipliers": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "labelArSingular": "طبق كبير (وجبة مشبعة / مطاعم)",
+      "labelArDual": "طبقان كبيران",
+      "labelArPlural": "أطباق كبيرة",
+      "labelEn": "Large Restaurant / Platter Plate (~26-28 cm)",
+      "regionGrams": {
+        "egypt": 350,
+        "gulf": 400,
+        "levant": 350,
+        "maghreb": 380
+      },
+      "handCueAr": "بحجم قبضتين ونصف من الطعام (طبق مطعم كبير ~27 سم)",
+      "handCueEn": "About 2.5 clenched fists of food on a large 27 cm dinner plate",
+      "source": "Dubai_Food_Atlas_Guide / CuraFit_Standard",
+      "notes": "Gulf 400g matches the Dubai Food Portion Atlas guide for large Machboos/Kabsa (~2 cups / 400g); Egypt (350g koshari/fattah), Levant (350g mansaf/maqluba), and Maghreb (380g couscous/tagine) are standardized restaurant-plate estimates."
+    },
+    {
+      "id": "P42",
+      "unitKey": "tuna_can_small",
+      "category": "packaged_canned",
+      "unitType": "packaged_unit",
+      "quickMultipliers": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "labelArSingular": "علبة تونة صغيرة مصفاة (95 جم)",
+      "labelArDual": "علبتان تونة صغيرتان مصفاتان",
+      "labelArPlural": "علب تونة صغيرة مصفاة",
+      "labelEn": "Small Tuna Can, Drained (~140g Net -> 95g Drained)",
+      "regionGrams": {
+        "egypt": 95,
+        "gulf": 95,
+        "levant": 95,
+        "maghreb": 95
+      },
+      "handCueAr": "بحجم راحة اليد المضمومة (عبوة 140 جم صافي بعد التصفية)",
+      "handCueEn": "Size of one palm (140g net retail tin after draining liquid/oil)",
+      "source": "Cannery_Spec_Audit_2026 / Egypt_Retail_2026",
+      "notes": "Standard 140g net retail tuna tins (e.g., Aqua and Alia in Egypt) yield 95-98g drained fish (~70% commercial drained-weight ratio). Always log drained fish weight rather than label net weight."
+    },
+    {
+      "id": "P43",
+      "unitKey": "tuna_can_medium",
+      "category": "packaged_canned",
+      "unitType": "packaged_unit",
+      "quickMultipliers": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "labelArSingular": "علبة تونة وسط مصفاة (120 جم)",
+      "labelArDual": "علبتان تونة وسط مصفاتان",
+      "labelArPlural": "علب تونة وسط مصفاة",
+      "labelEn": "Medium Tuna Can, Drained (~160-170g Net -> 112-120g Drained)",
+      "regionGrams": {
+        "egypt": 120,
+        "gulf": 120,
+        "levant": 115,
+        "maghreb": 112
+      },
+      "handCueAr": "أكبر قليلاً من راحة اليد (عبوة 170 جم صافي بعد التصفية)",
+      "handCueEn": "Slightly larger than one palm (170g net tin after draining)",
+      "source": "Cannery_Spec_Audit_2026 / MENA_Retail_2026",
+      "notes": "Standard 170g net tuna cans in Egypt/Gulf (e.g., Sunshine Diet/Chili 170g, Treva 170g) yield exactly 120g drained. Maghreb/Mediterranean 160g tins (e.g., Rio Mare) yield 104-112g drained."
+    },
+    {
+      "id": "P44",
+      "unitKey": "tuna_can",
+      "category": "packaged_canned",
+      "unitType": "packaged_unit",
+      "quickMultipliers": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "labelArSingular": "علبة تونة قياسية مصفاة (130 جم)",
+      "labelArDual": "علبتان تونة قياسيتان مصفاتان",
+      "labelArPlural": "علب تونة قياسية مصفاة",
+      "labelEn": "Standard Tuna Can, Drained (185g Net -> 130g Drained)",
+      "regionGrams": {
+        "egypt": 130,
+        "gulf": 130,
+        "levant": 130,
+        "maghreb": 130
+      },
+      "handCueAr": "بحجم كف اليد (عبوة 185 جم الأكثر انتشاراً بعد التصفية)",
+      "handCueEn": "One full palm portion (dominant 185g net tin after draining)",
+      "sizeGramsMap": {
+        "small_140g_net": 95,
+        "medium_170g_net": 120,
+        "standard_185g_net": 130
+      },
+      "source": "Sunshine_Egypt / Goody_KSA / Cannery_Spec_Audit",
+      "notes": "Dominant MENA supermarket SKU: 185g net solid/chunk tuna (Egypt Sunshine/Al Kamar; Saudi Goody/Al-Alali/Botan) delivers 130g drained edible fish (~70% solid ratio). Use size_grams_map or P42/P43 for 140g/170g tins."
+    },
+    {
+      "id": "P45",
+      "unitKey": "yogurt_tub",
+      "category": "dairy_cheese",
+      "unitType": "packaged_unit",
+      "quickMultipliers": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "labelArSingular": "علبة زبادي / روب عادي",
+      "labelArDual": "علبتان زبادي / روب عادي",
+      "labelArPlural": "علب زبادي / روب عادي",
+      "labelEn": "Standard Plain Yogurt Tub (Regional Retail Size)",
+      "regionGrams": {
+        "egypt": 105,
+        "gulf": 170,
+        "levant": 150,
+        "maghreb": 110
+      },
+      "handCueAr": "عبوة فردية قياسية (مصر والمغرب ~105-110 جم | الخليج ~170 جم)",
+      "handCueEn": "One regional single-serve retail pot (Egypt 105g; Maghreb 110g; Levant 150g; Gulf 170g)",
+      "source": "Juhayna_EG / Almarai_Nadec_KSA / Baladna_JO / CentraleDanone_MA",
+      "notes": "Resolves a 62% regional retail weight gap: Egypt Juhayna standard pot = 105g (Danone large pot = 160g); Gulf Almarai/Nadec/Al Safi = 170g; Levant Baladna/Almarai Jordan = 150g (Alyoum = 200g); Maghreb Centrale Danone Morocco and Algerian yogurt pots = 110g."
+    },
+    {
+      "id": "P46",
+      "unitKey": "greek_yogurt_tub",
+      "category": "dairy_cheese",
+      "unitType": "packaged_unit",
+      "quickMultipliers": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "labelArSingular": "علبة زبادي يوناني",
+      "labelArDual": "علبتان زبادي يوناني",
+      "labelArPlural": "علب زبادي يوناني",
+      "labelEn": "Greek Yogurt Tub (Regional Retail Size)",
+      "regionGrams": {
+        "egypt": 180,
+        "gulf": 160,
+        "levant": 150,
+        "maghreb": 150
+      },
+      "handCueAr": "عبوة زبادي يوناني فردية (~150-180 جم حسب الدولة)",
+      "handCueEn": "One retail Greek yogurt cup (Egypt 180g; Gulf 160g; Levant/Maghreb 150g)",
+      "source": "Juhayna_EG / Nadec_Nada_KSA / Taanayel_LB",
+      "notes": "Egypt Juhayna Greek Yogurt standard tub = 180g (12-15g protein; mini 105g also sold); Gulf Nadec/Nada = 160g (Almarai/Al Safi/Baladna = 150g); Levant Taanayel = 150g (Jordan Kri Kri/Almarai = 170g). Maghreb 150g is an estimated benchmark (no primary Maghreb Greek-yogurt brand SKU weight was available)."
+    },
+    {
+      "id": "P47",
+      "unitKey": "skewer",
+      "category": "meat_poultry_fish",
+      "unitType": "countable",
+      "quickMultipliers": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "labelArSingular": "سيخ مشويات (شيش طاووق / كباب)",
+      "labelArDual": "سيخان مشويات",
+      "labelArPlural": "أسياخ مشويات",
+      "labelEn": "Grilled Meat / Shish Tawook Skewer (Cooked Meat Only)",
+      "regionGrams": {
+        "egypt": 100,
+        "gulf": 120,
+        "levant": 120,
+        "maghreb": 100
+      },
+      "handCueAr": "كمية لحم بحجم راحة اليد الكاملة (4-6 مكعبات مشوية)",
+      "handCueEn": "One full palm of cooked meat (4-6 grilled cubes off the skewer)",
+      "source": "UAE_Clinical_Guide / MENA_Recipe_Audit",
+      "notes": "Cooked boneless meat weight per skewer excluding stick and vegetables. Home recipes yield ~55-100g cooked per skewer, while a UAE clinical guide puts a restaurant shish tawook skewer serving at ~150g (230 kcal, 33g protein) and Levantine recipe servings use ~175g raw (~128g cooked)."
+    },
+    {
+      "id": "P48",
+      "unitKey": "piece",
+      "category": "general_units",
+      "unitType": "countable",
+      "quickMultipliers": [
+        0.5,
+        1,
+        1.5,
+        2,
+        3,
+        4
+      ],
+      "labelArSingular": "قطعة (بحجم راحة اليد / متوسطة)",
+      "labelArDual": "قطعتان",
+      "labelArPlural": "قطع",
+      "labelEn": "Medium Piece (Standard Palm Protein / Generic Unit)",
+      "regionGrams": {
+        "egypt": 85,
+        "gulf": 100,
+        "levant": 90,
+        "maghreb": 90
+      },
+      "handCueAr": "بحجم راحة اليد بدون الأصابع وسمك كف اليد (~85-100 جم بروتين مطبوخ)",
+      "handCueEn": "Size and thickness of a palm without fingers (~85-100g cooked protein)",
+      "foodGramsMap": {
+        "cooked_meat_chicken_palm": 100,
+        "boiled_beef_chunk": 70,
+        "cheese_matchbox": 30,
+        "baklava_oriental_sweet": 35,
+        "medium_whole_fruit": 120
+      },
+      "source": "USDA_3oz_Standard / MENA_Hand_Cue_Guide",
+      "notes": "Default calibrated to a cooked meat/poultry/fish piece: USDA 3 oz serving = 85g, while Gulf/Arabic palm-size hand guides put a cooked palm portion at 100-120g (100g chicken tikka, 110g beef, 120g grilled white fish)."
+    },
+    {
+      "id": "P49",
+      "unitKey": "cheese_matchbox",
+      "category": "dairy_cheese",
+      "unitType": "countable",
+      "quickMultipliers": [
+        0.5,
+        1,
+        1.5,
+        2,
+        3
+      ],
+      "labelArSingular": "قطعة جبنة بحجم علبة الكبريت",
+      "labelArDual": "قطعتان جبنة بحجم علبة الكبريت",
+      "labelArPlural": "قطع جبنة بحجم علبة الكبريت",
+      "labelEn": "Matchbox-Sized Cheese Piece (30g Exchange)",
+      "regionGrams": {
+        "egypt": 30,
+        "gulf": 30,
+        "levant": 30,
+        "maghreb": 30
+      },
+      "handCueAr": "بحجم علبة الكبريت (~30 جم جبن أبيض أو قريش أو حلوم أو نابلسي)",
+      "handCueEn": "Size of a standard matchbox (~30g / 1 oz white, quraish, or halloumi cheese)",
+      "source": "MENA_Clinical_Dietetics_Standard",
+      "notes": "Standard clinical dietetics visual cue for a 1 oz (28-30g) block of Feta, Domiati, Quraish, Halloumi, Nabulsi, or Akkawi cheese. Note: a larger 50g Egyptian Quraish block (~50 kcal) equals ~1.6 matchbox pieces."
+    },
+    {
+      "id": "P50",
+      "unitKey": "slice",
+      "category": "general_units",
+      "unitType": "countable",
+      "quickMultipliers": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "labelArSingular": "شريحة (جبن رومي / شيدر / لحوم باردة)",
+      "labelArDual": "شريحتان",
+      "labelArPlural": "شرائح",
+      "labelEn": "Standard Slice (Cheese / Turkey / Cold Cut)",
+      "regionGrams": {
+        "egypt": 30,
+        "gulf": 30,
+        "levant": 30,
+        "maghreb": 30
+      },
+      "handCueAr": "شريحة رفيعة بحجم 1/4 كف إلى نصف كف اليد (~28-30 جم)",
+      "handCueEn": "Thin slice roughly 1/4 to 1/2 palm size (~28-30g / 1 oz)",
+      "source": "USDA_FDC / Egypt_Diet_Tables",
+      "notes": "Standard deli/cheese slice = 28-30g (e.g., 1 slice beef salami = 28g; Egyptian Romy cheese slice is typically listed at ~100 kcal; thin pre-sliced processed cheddar or smoked turkey may weigh ~20g)."
+    },
+    {
+      "id": "P51",
+      "unitKey": "handful",
+      "category": "nuts_snacks",
+      "unitType": "hand_measure",
+      "quickMultipliers": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "labelArSingular": "حفنة مكسرات (قبضة يد)",
+      "labelArDual": "حفنتان مكسرات",
+      "labelArPlural": "حفنات مكسرات",
+      "labelEn": "Handful of Nuts (~28g / 1 oz)",
+      "regionGrams": {
+        "egypt": 28,
+        "gulf": 28,
+        "levant": 28,
+        "maghreb": 28
+      },
+      "handCueAr": "حفنة تملأ باطن اليد المضمومة (~23 حبة لوز)",
+      "handCueEn": "One cupped handful (~23 almonds / 1 oz)",
+      "source": "USDA_FDC_170569",
+      "notes": "Verified USDA 1 oz (28g) nut portion (~23 almonds = 162-164 kcal). Caveat: an overfilled handful of dense peanuts can reach 42g (+80 kcal)."
+    },
+    {
+      "id": "P52",
+      "unitKey": "protein_scoop",
+      "category": "supplements",
+      "unitType": "scoop",
+      "quickMultipliers": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "labelArSingular": "مكيال (سكوب) بروتين",
+      "labelArDual": "مكيالان (سكوبان) بروتين",
+      "labelArPlural": "مكاييل بروتين",
+      "labelEn": "Protein Powder Scoop (Level 30g)",
+      "regionGrams": {
+        "egypt": 30,
+        "gulf": 30,
+        "levant": 30,
+        "maghreb": 30
+      },
+      "handCueAr": "مكيال قياسي ممسوح (~3 ملاعق طعام مملوءة)",
+      "handCueEn": "One level manufacturer scoop (~3 heaped tablespoons)",
+      "source": "Sports_Nutrition_Standard",
+      "notes": "Standard level whey/protein powder scoop = 30g (~25g protein; always check manufacturer label on mass-gainer scoops)."
+    },
+    {
+      "id": "P53",
+      "unitKey": "bottle_can_250ml",
+      "category": "cups_drinks",
+      "unitType": "packaged_unit",
+      "quickMultipliers": [
+        0.5,
+        1,
+        2
+      ],
+      "labelArSingular": "عبوة / كانز صغيرة (250 مل)",
+      "labelArDual": "عبوتان صغيرتان (250 مل)",
+      "labelArPlural": "عبوات صغيرة (250 مل)",
+      "labelEn": "Small Can / Juice Carton / Bottle (250 ml)",
+      "regionGrams": {
+        "egypt": 250,
+        "gulf": 250,
+        "levant": 250,
+        "maghreb": 250
+      },
+      "handCueAr": "عبوة مشروب صغيرة رفيعة (تعادل كوباً واحداً)",
+      "handCueEn": "One small slim can or single juice/ayran pack (= 1 cup)",
+      "source": "MENA_Beverage_Retail_2026 / FAO_INFOODS_Density_v2",
+      "notes": "Standard 250 ml retail beverage SKU across MENA (Pepsi 250 ml can/bottle, Caesar/Vimto juice 250 ml, Almarai milk 250 ml, Taanayel Ayran 250 ml, Aquafina sparkling 250 ml). Sugary juices/milk weigh ~258-265g at 1.03-1.06 g/ml."
+    },
+    {
+      "id": "P54",
+      "unitKey": "bottle_can",
+      "category": "cups_drinks",
+      "unitType": "packaged_unit",
+      "quickMultipliers": [
+        0.5,
+        1,
+        2
+      ],
+      "labelArSingular": "عبوة / كانز قياسية (330 مل)",
+      "labelArDual": "عبوتان قياسيتان (330 مل)",
+      "labelArPlural": "عبوات قياسية (330 مل)",
+      "labelEn": "Standard Beverage Can / Bottle (330 ml)",
+      "regionGrams": {
+        "egypt": 330,
+        "gulf": 330,
+        "levant": 330,
+        "maghreb": 330
+      },
+      "handCueAr": "عبوة كانز قياسية (كوب وثلث تقريباً)",
+      "handCueEn": "One standard 330 ml beverage can (~1.33 cups)",
+      "source": "MENA_Beverage_Retail_2026",
+      "notes": "Universal MENA 330 ml beverage can/bottle format (soft drinks, drinking Greek yogurt, bottled water). Use size_ml_map or P53 for 250 ml slim cans/cartons."
+    },
+    {
+      "id": "P55",
+      "unitKey": "clove",
+      "category": "aromatics_produce",
+      "unitType": "countable",
+      "quickMultipliers": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "labelArSingular": "فص ثوم",
+      "labelArDual": "فصان من الثوم",
+      "labelArPlural": "فصوص ثوم",
+      "labelEn": "Garlic Clove (Peeled)",
+      "regionGrams": {
+        "egypt": 3,
+        "gulf": 3,
+        "levant": 3,
+        "maghreb": 3
+      },
+      "handCueAr": "فص ثوم متوسط بحجم ظفر الإبهام (~3 جم)",
+      "handCueEn": "One medium peeled clove roughly the size of a thumbnail (~3g)",
+      "source": "USDA_FDC_169230",
+      "notes": "Verified USDA SR Legacy raw garlic = 3g per clove."
+    }
+  ],
+  "archetypeByUnitKey": {
+    "baladi_loaf": {
+      "id": "P01",
+      "unitKey": "baladi_loaf",
+      "category": "bread_bakery",
+      "unitType": "bread_slice",
+      "quickMultipliers": [
+        0.25,
+        0.5,
+        0.75,
+        1,
+        1.5,
+        2
+      ],
+      "labelArSingular": "رغيف بلدي وسط",
+      "labelArDual": "رغيفان بلدي وسط",
+      "labelArPlural": "أرغفة بلدي وسط",
+      "labelEn": "Medium Baladi Loaf",
+      "regionGrams": {
+        "egypt": 90,
+        "gulf": 55,
+        "levant": 57,
+        "maghreb": 75
+      },
+      "handCueAr": "بحجم كف اليد المفتوح (~18 سم)",
+      "handCueEn": "Size of an open hand span (~18 cm)",
+      "source": "NNI_Egypt_2006 / MoSIT_Egypt_2026",
+      "notes": "Egypt anchor is the official MoSIT subsidized baladi loaf: 90g baked weight, 18 cm diameter, max 26% moisture, priced at 20 piastres in 2026 (NNI Egypt 2006 wheat/corn baladi bread entry = 256 kcal/100g, 9.0g protein, 52.0g carbs). Regional fallbacks map to small/medium Gulf khubz (55g), medium Levant pita (57g), and an estimated 1/4-to-1/3 Maghrebi khobz wedge (75g)."
+    },
+    "baladi_loaf_large": {
+      "id": "P02",
+      "unitKey": "baladi_loaf_large",
+      "category": "bread_bakery",
+      "unitType": "bread_slice",
+      "quickMultipliers": [
+        0.25,
+        0.5,
+        0.75,
+        1,
+        1.5,
+        2
+      ],
+      "labelArSingular": "رغيف بلدي كبير / سياحي مطاعم",
+      "labelArDual": "رغيفان بلدي كبيران",
+      "labelArPlural": "أرغفة بلدي كبيرة",
+      "labelEn": "Large Tourist / Restaurant Baladi Loaf",
+      "regionGrams": {
+        "egypt": 110,
+        "gulf": 75,
+        "levant": 80,
+        "maghreb": 100
+      },
+      "handCueAr": "أكبر من كف اليد المفتوح (~20-22 سم)",
+      "handCueEn": "Larger than an open hand span (~20-22 cm)",
+      "source": "CuraFit_Standard / Egypt_Market_Audit_2026",
+      "notes": "Represents oversized grill-house, artisanal, and non-standard commercial tourist baladi loaves in Egypt (110g planning archetype; subsidized bread was reduced to 90g in August 2020, while September 2026 market reporting documents private bakeries selling non-standard sizes exceeding statutory weight benchmarks). No 2026 MoSIT decree sets a 110g statutory tier; for the regulated 80g commercial tourist loaf under 2026 Directive No. 5, use P03."
+    },
+    "baladi_loaf_tourist_80g": {
+      "id": "P03",
+      "unitKey": "baladi_loaf_tourist_80g",
+      "category": "bread_bakery",
+      "unitType": "bread_slice",
+      "quickMultipliers": [
+        0.25,
+        0.5,
+        0.75,
+        1,
+        1.5,
+        2
+      ],
+      "labelArSingular": "رغيف سياحي حر (80 جم)",
+      "labelArDual": "رغيفان سياحي حر (80 جم)",
+      "labelArPlural": "أرغفة سياحي حر (80 جم)",
+      "labelEn": "Regulated Tourist Baladi Loaf (80g)",
+      "regionGrams": {
+        "egypt": 80,
+        "gulf": 75,
+        "levant": 80,
+        "maghreb": 80
+      },
+      "handCueAr": "بحجم كف اليد المفتوح تقريباً (~17 سم)",
+      "handCueEn": "Roughly one open hand span (~17 cm)",
+      "source": "MoSIT_Egypt_Directive_5_2026",
+      "notes": "Reflects the top statutory weight tier for unsubsidized commercial tourist baladi bread in Egypt under MoSIT Ministerial Directive No. 5 (March 2026): 80g capped at 2 EGP, 60g at 1.5 EGP, and 40g at 1 EGP."
+    },
+    "baladi_loaf_small": {
+      "id": "P04",
+      "unitKey": "baladi_loaf_small",
+      "category": "bread_bakery",
+      "unitType": "bread_slice",
+      "quickMultipliers": [
+        0.5,
+        1,
+        1.5,
+        2,
+        3
+      ],
+      "labelArSingular": "رغيف بلدي صغير",
+      "labelArDual": "رغيفان بلدي صغيران",
+      "labelArPlural": "أرغفة بلدي صغيرة",
+      "labelEn": "Small Baladi Loaf",
+      "regionGrams": {
+        "egypt": 45,
+        "gulf": 40,
+        "levant": 40,
+        "maghreb": 50
+      },
+      "handCueAr": "بحجم راحة اليد فقط (~12 سم؛ ربع الرغيف يعادل 1/4 كف)",
+      "handCueEn": "Size of a palm without fingers (~12 cm; half of a regular baladi)",
+      "source": "MoSIT_Egypt_Directive_5_2026 / MENA_Clinical_Estimate",
+      "notes": "Egypt 45g small baladi/sandwich archetype (MoSIT Directive No. 5 small tourist tier is 40g at 1 EGP). Gulf 40g matches clinical half-medium khubz guidance (commercial UAE/KSA mini bread bags of 165-370g do not specify per-piece weights in available retail listings). Maghreb 50g is an estimated small griddle batbout portion (exact per-piece batbout weight is not published in primary sources; batbout format is documented in)."
+    },
+    "shami_loaf": {
+      "id": "P05",
+      "unitKey": "shami_loaf",
+      "category": "bread_bakery",
+      "unitType": "bread_slice",
+      "quickMultipliers": [
+        0.5,
+        1,
+        1.5,
+        2,
+        3
+      ],
+      "labelArSingular": "رغيف عيش شامي",
+      "labelArDual": "رغيفان عيش شامي",
+      "labelArPlural": "أرغفة عيش شامي",
+      "labelEn": "Egyptian Shami White Pita Loaf",
+      "regionGrams": {
+        "egypt": 57,
+        "gulf": 55,
+        "levant": 57,
+        "maghreb": 60
+      },
+      "handCueAr": "بحجم كف اليد مع الأصابع (~16 سم، أبيض ورقيق)",
+      "handCueEn": "Size of a hand with fingers (~16 cm thin white pocket bread)",
+      "source": "RichBake_Egypt_Spec / Egypt_Retail_2026",
+      "notes": "Anchored to Rich Bake official manufacturer specification of 57g per piece (5-piece 250g retail bags average 50g/piece). Avoid unverified Arabic blog tables listing 360 kcal for a small shami loaf, which correspond to oversized ~130-140g bakery loaves."
+    },
+    "fino_roll_small": {
+      "id": "P06",
+      "unitKey": "fino_roll_small",
+      "category": "bread_bakery",
+      "unitType": "bread_slice",
+      "quickMultipliers": [
+        0.5,
+        1,
+        1.5,
+        2,
+        3
+      ],
+      "labelArSingular": "رغيف فينو صغير",
+      "labelArDual": "رغيفان فينو صغيران",
+      "labelArPlural": "أرغفة فينو صغيرة",
+      "labelEn": "Small Fino / Sandwich Roll",
+      "regionGrams": {
+        "egypt": 45,
+        "gulf": 50,
+        "levant": 50,
+        "maghreb": 60
+      },
+      "handCueAr": "بطول كف اليد تقريباً (~14-16 سم)",
+      "handCueEn": "Length of an adult hand (~14-16 cm soft roll)",
+      "source": "MoSIT_Egypt_Directive_5_2026 / Lusine_Gulf_Spec",
+      "notes": "Egypt 45g sits at the midpoint of MoSIT Directive No. 5 (2026) statutory fino weights (50g at 2 EGP, 40g at 1.5 EGP, 30g at 1 EGP; field inspections also recorded non-standard 35g rolls). Gulf 50g matches packaged Lusine White/Brown Sandwich Rolls (50g each; 4-pc 200g pack). Levant 50g and Maghreb 60g are estimated soft-roll equivalents (no primary statutory roll weight available)."
+    },
+    "fino_roll_large": {
+      "id": "P07",
+      "unitKey": "fino_roll_large",
+      "category": "bread_bakery",
+      "unitType": "bread_slice",
+      "quickMultipliers": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "labelArSingular": "رغيف فينو كبير / صامولي",
+      "labelArDual": "رغيفان فينو كبيران / صامولي",
+      "labelArPlural": "أرغفة فينو كبيرة / صامولي",
+      "labelEn": "Large Fino / Gulf Samoli Roll",
+      "regionGrams": {
+        "egypt": 70,
+        "gulf": 75,
+        "levant": 80,
+        "maghreb": 110
+      },
+      "handCueAr": "بطول اليد من الرسغ حتى أطراف الأصابع (~20-22 سم)",
+      "handCueEn": "Length from wrist to fingertips (~20-22 cm thick sub roll)",
+      "source": "CuraFit_Standard / Shulah_KSA_Guide / Maghreb_Retail",
+      "notes": "Egypt 70g represents a large bakery fino/sub roll. Gulf 75g is the midpoint of a Saudi nutrition app guide estimate for fresh bakery Samoli rolls (70-80g, ~190-230 kcal). Levant 80g is an estimated large Hammam/Samoon roll. Maghreb 110g maps to half of a 220g Moroccan traditional baguette sold at Carrefour Express."
+    },
+    "whole_wheat_toast_slice": {
+      "id": "P08",
+      "unitKey": "whole_wheat_toast_slice",
+      "category": "bread_bakery",
+      "unitType": "bread_slice",
+      "quickMultipliers": [
+        0.5,
+        1,
+        1.5,
+        2,
+        3,
+        4
+      ],
+      "labelArSingular": "شريحة توست أسمر (قمح كامل)",
+      "labelArDual": "شريحتان توست أسمر",
+      "labelArPlural": "شرائح توست أسمر",
+      "labelEn": "Whole-Wheat Toast Slice",
+      "regionGrams": {
+        "egypt": 30,
+        "gulf": 30,
+        "levant": 30,
+        "maghreb": 30
+      },
+      "handCueAr": "بحجم راحة اليد المربعة (~10×10 سم، سمك 1 سم)",
+      "handCueEn": "Size of a flat palm square (~10x cm, 1 cm thick)",
+      "source": "USDA_FDC / MENA_Clinical_Guides",
+      "notes": "Standardized to 30g per slice across commercial MENA sliced loaves (500g Rich Bake Egypt and 600g Lusine KSA loaves); Gulf clinical/app guides estimate 27-30g per slice (~70-80 kcal) and USDA SR Legacy whole-wheat toast is 32g per slice (81 kcal)."
+    },
+    "tortilla_wrap": {
+      "id": "P09",
+      "unitKey": "tortilla_wrap",
+      "category": "bread_bakery",
+      "unitType": "bread_slice",
+      "quickMultipliers": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "labelArSingular": "رغيف تورتيلا وسط (20 سم)",
+      "labelArDual": "رغيفان تورتيلا وسط",
+      "labelArPlural": "أرغفة تورتيلا وسط",
+      "labelEn": "Medium Tortilla Wrap (8-inch / 20 cm)",
+      "regionGrams": {
+        "egypt": 45,
+        "gulf": 42,
+        "levant": 45,
+        "maghreb": 45
+      },
+      "handCueAr": "بحجم طبق جانبي صغير (~20 سم، رقيق جداً)",
+      "handCueEn": "Size of a small side plate (~20 cm diameter, thin)",
+      "source": "USDA_FNS / Fonte_KSA_2026",
+      "notes": "USDA FNS official 8-inch whole-grain tortilla = 44g; Saudi Carrefour Fonte Medium 8-inch (20.3 cm) Tortilla Wraps 250g/6-pc = 41.7g (~42g). Egypt caveat: Rich Bake 5-piece wheat flour tortilla packs weigh 450g (90g per wrap)—log those as 2x P09 or check P1024."
+    },
+    "tortilla_wrap_large": {
+      "id": "P10",
+      "unitKey": "tortilla_wrap_large",
+      "category": "bread_bakery",
+      "unitType": "bread_slice",
+      "quickMultipliers": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "labelArSingular": "رغيف تورتيلا كبير (25 سم)",
+      "labelArDual": "رغيفان تورتيلا كبيران",
+      "labelArPlural": "أرغفة تورتيلا كبيرة",
+      "labelEn": "Large Tortilla Wrap (10-inch / 25 cm)",
+      "regionGrams": {
+        "egypt": 65,
+        "gulf": 60,
+        "levant": 60,
+        "maghreb": 60
+      },
+      "handCueAr": "بحجم طبق عشاء متوسط (~25 سم)",
+      "handCueEn": "Size of a medium dinner plate (~25 cm diameter)",
+      "source": "USDA_FDC / MENA_Retail_Audit_2026",
+      "notes": "Standard 10-inch flour tortilla serving in USDA SR Legacy = 60g (187 kcal); jumbo commercial wraps can reach 90-108g (e.g., Rich Bake Egypt 450g/5-pc = 90g; jumbo US whole-wheat wraps = 108g)."
+    },
+    "gulf_khubz_small": {
+      "id": "P11",
+      "unitKey": "gulf_khubz_small",
+      "category": "bread_bakery",
+      "unitType": "bread_slice",
+      "quickMultipliers": [
+        0.5,
+        1,
+        1.5,
+        2,
+        3
+      ],
+      "labelArSingular": "رغيف خبز عربي خليجي وسط/صغير",
+      "labelArDual": "رغيفان خبز عربي خليجي",
+      "labelArPlural": "أرغفة خبز عربي خليجي",
+      "labelEn": "Gulf Arabic Khubz (Small / Medium)",
+      "regionGrams": {
+        "egypt": 55,
+        "gulf": 55,
+        "levant": 57,
+        "maghreb": 60
+      },
+      "handCueAr": "بحجم كف اليد المفتوح (~16-18 سم، أبيض أو بر)",
+      "handCueEn": "Size of an open hand span (~16-18 cm, white or wholemeal bur)",
+      "source": "Bahrain_FCT / Shulah_KSA_Guide / CuraFit_Standard",
+      "notes": "Represents everyday small/medium GCC Arabic khubz (55g archetype; a Saudi nutrition app guide puts medium Arabic khubz at ~60g and 270-280 kcal/100g white or 240-260 kcal/100g brown bur). Bahrain FCT record BH2011-S1-2.1 publishes 297 kcal/100g for white Arabic bread without a fixed loaf weight; UAE/KSA supermarket bags (200-270g) rarely print piece counts online."
+    },
+    "gulf_khubz_large": {
+      "id": "P12",
+      "unitKey": "gulf_khubz_large",
+      "category": "bread_bakery",
+      "unitType": "bread_slice",
+      "quickMultipliers": [
+        0.25,
+        0.5,
+        0.75,
+        1,
+        1.5,
+        2
+      ],
+      "labelArSingular": "رغيف خبز عربي خليجي كبير",
+      "labelArDual": "رغيفان خبز عربي خليجي كبيران",
+      "labelArPlural": "أرغفة خبز عربي خليجي كبيرة",
+      "labelEn": "Gulf Arabic Khubz (Large)",
+      "regionGrams": {
+        "egypt": 90,
+        "gulf": 75,
+        "levant": 80,
+        "maghreb": 100
+      },
+      "handCueAr": "أكبر من كف اليد المفتوح (~22-24 سم)",
+      "handCueEn": "Larger than an open hand span (~22-24 cm diameter)",
+      "source": "Saudi_510g_Bundle_Rule / Carrefour_KSA_2026",
+      "notes": "Standard large Gulf Arabic khubz archetype (75g default). Saudi regulations set a 510g minimum weight per Arabic bread bundle; Carrefour KSA Fonte 6-piece 510g packs yield 85g per loaf, and Saudi nutrition guides note oversized bakery loaves reach 90-100g."
+    },
+    "levant_pita_small": {
+      "id": "P13",
+      "unitKey": "levant_pita_small",
+      "category": "bread_bakery",
+      "unitType": "bread_slice",
+      "quickMultipliers": [
+        0.5,
+        1,
+        1.5,
+        2,
+        3
+      ],
+      "labelArSingular": "رغيف خبز عربي شامي صغير/وسط",
+      "labelArDual": "رغيفان خبز عربي شامي وسط",
+      "labelArPlural": "أرغفة خبز عربي شامي وسط",
+      "labelEn": "Levant Pita / Thin Lebanese Khobz (Medium)",
+      "regionGrams": {
+        "egypt": 57,
+        "gulf": 55,
+        "levant": 57,
+        "maghreb": 60
+      },
+      "handCueAr": "بحجم كف اليد المفتوح (~18 سم، رقيق الجيب)",
+      "handCueEn": "Size of an open hand span (~18 cm thin pocket pita)",
+      "source": "Lebanon_MoET / Spinneys_Lebanon / Shulah_Guide",
+      "notes": "57g thin Lebanese/Levantine pocket pita archetype, consistent with nutrition-guide estimates of 50-60g for a thin Lebanese bread sheet and commercial whole-wheat pitas (Wooden Bakery Lebanon 450g/7-pc = 64g/loaf; Breadko 100% whole wheat pita = 67g). Lebanese Ministry of Economy small regulated bundles weigh 338-380g total (loaf count varies)."
+    },
+    "levant_pita_large": {
+      "id": "P14",
+      "unitKey": "levant_pita_large",
+      "category": "bread_bakery",
+      "unitType": "bread_slice",
+      "quickMultipliers": [
+        0.25,
+        0.5,
+        0.75,
+        1,
+        1.5,
+        2
+      ],
+      "labelArSingular": "رغيف خبز عربي شامي كبير (كماج)",
+      "labelArDual": "رغيفان خبز عربي شامي كبيران",
+      "labelArPlural": "أرغفة خبز عربي شامي كبيرة",
+      "labelEn": "Levant Large Pita / Jordanian Kmaj Loaf",
+      "regionGrams": {
+        "egypt": 90,
+        "gulf": 75,
+        "levant": 80,
+        "maghreb": 100
+      },
+      "handCueAr": "أكبر من كف اليد المفتوح (~22-25 سم، سميك الجيب)",
+      "handCueEn": "Larger than an open hand span (~22-25 cm, fuller pocket)",
+      "source": "Jordan_Kmaj_Recipe_Ref / Lebanon_MoET",
+      "notes": "80g large Levantine pita / Jordanian Kmaj archetype: culinary Kmaj formulations portion 100g raw dough balls that bake down to ~80-85g after oven moisture loss (no official Jordanian government per-loaf weight table was found in available sources). Lebanese medium regulated bundles weigh 780-832g and large bundles 1,015-1,053g."
+    },
+    "markouk_saj_sheet": {
+      "id": "P15",
+      "unitKey": "markouk_saj_sheet",
+      "category": "bread_bakery",
+      "unitType": "bread_slice",
+      "quickMultipliers": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "labelArSingular": "رغيف خبز مرقوق / صاج / شراك",
+      "labelArDual": "رغيفان خبز مرقوق / صاج",
+      "labelArPlural": "أرغفة خبز مرقوق / صاج",
+      "labelEn": "Markouk / Shrak / Saj Thin Flatbread Sheet",
+      "regionGrams": {
+        "egypt": 55,
+        "gulf": 50,
+        "levant": 50,
+        "maghreb": 50
+      },
+      "handCueAr": "ورقة خبز رقيقة وشفافة (0.5-2 مم، تُطوى بحجم راحة اليد)",
+      "handCueEn": "Paper-thin translucent sheet (0.5-2 mm, ~50-65 cm wide, folded to palm size)",
+      "source": "Levant_Culinary_Ref / Bahrain_FCT",
+      "notes": "Unleavened saj-baked Markouk/Shrak measures 50-65 cm wide and 0.5-2 mm thick, with a culinary guide citing ~135 kcal per portion (~50g estimated at ~270 kcal/100g; no official per-sheet gram standard found). In the Gulf, dry crisp Rakak/Regag bread carries higher energy density (372 kcal/100g in Bahrain FCT BH2011-S1-2.6) because of lower moisture, with no published per-sheet weight."
+    },
+    "maghreb_khobz": {
+      "id": "P16",
+      "unitKey": "maghreb_khobz",
+      "category": "bread_bakery",
+      "unitType": "bread_slice",
+      "quickMultipliers": [
+        0.5,
+        1,
+        1.5,
+        2,
+        3,
+        4
+      ],
+      "labelArSingular": "حصة خبز مغاربي (ربع خبزة دائرية)",
+      "labelArDual": "حصتان خبز مغاربي (نصف خبزة)",
+      "labelArPlural": "حصص خبز مغاربي (أرباع خبزة)",
+      "labelEn": "Maghrebi Khobz Serving Wedge (1/4 to 1/3 Round Loaf)",
+      "regionGrams": {
+        "egypt": 75,
+        "gulf": 75,
+        "levant": 75,
+        "maghreb": 75
+      },
+      "handCueAr": "قطعة مثلثة بحجم راحة اليد وسمك 2-3 سم (ربع خبزة الفران)",
+      "handCueEn": "Palm-sized wedge, 2-3 cm thick (torn from a 20-25 cm communal farran loaf)",
+      "source": "Maghreb_Dietary_Audit / Branded_Nutrition_Ref",
+      "notes": "Traditional Moroccan khobz is a dense 20-25 cm round loaf, 2-3 cm thick, torn into pieces to scoop tagine or harira. Because no Moroccan FCT official piece weight appeared in available excerpts, 75g serves as a standardized wedge (~1/3 of a 220g Moroccan baguette); packaged Chaimad Khobz Tajine rolls weigh 100g (250 kcal) and logged Moroccan breakfast portions reach 150g (390 kcal)."
+    },
+    "maghreb_msemen": {
+      "id": "P17",
+      "unitKey": "maghreb_msemen",
+      "category": "bread_bakery",
+      "unitType": "bread_slice",
+      "quickMultipliers": [
+        0.5,
+        1,
+        1.5,
+        2,
+        3
+      ],
+      "labelArSingular": "قطعة مسمن / رغايف",
+      "labelArDual": "قطعتان مسمن / رغايف",
+      "labelArPlural": "قطع مسمن / رغايف",
+      "labelEn": "Maghrebi Msemen / Rghaif Square Flatbread",
+      "regionGrams": {
+        "egypt": 80,
+        "gulf": 80,
+        "levant": 80,
+        "maghreb": 80
+      },
+      "handCueAr": "مربع مورّق بحجم كف اليد المفتوح (~15×15 سم)",
+      "handCueEn": "Layered griddle square roughly the size of an open hand (~15x cm)",
+      "source": "UK_Nutrition_Calculator_Ref / Maghreb_Culinary_Audit",
+      "notes": "Layered wheat-and-semolina griddle bread laminated with oil/butter. No official Maghreb government piece weight was found; a UK nutrition calculator estimates a typical plain square at 80g (248 kcal at 310 kcal/100g, 14g fat/100g), cautioning that real piece size varies by folding. Large café or stuffed Berber variants can be heavier."
+    },
+    "egg": {
+      "id": "P18",
+      "unitKey": "egg",
+      "category": "eggs_protein",
+      "unitType": "countable",
+      "quickMultipliers": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "labelArSingular": "بيضة كاملة (مسلوقة/مقلية)",
+      "labelArDual": "بيضتان كاملتان",
+      "labelArPlural": "بيضات كاملة",
+      "labelEn": "Whole Large Egg (Boiled / Fried)",
+      "regionGrams": {
+        "egypt": 50,
+        "gulf": 50,
+        "levant": 50,
+        "maghreb": 50
+      },
+      "handCueAr": "بحجم بيضة دجاج كبيرة (نصف قبضة اليد تقريباً)",
+      "handCueEn": "One standard large chicken egg (~half a closed fist)",
+      "source": "USDA_FDC_SR_Legacy",
+      "notes": "USDA SR Legacy edible weight: 50g for large raw, hard-boiled (78 kcal, 6.3g protein), or poached (72 kcal) egg, and 46g for fried egg (90 kcal due to evaporation + cooking fat). Caveat: no primary gram weight for smaller Egyptian baladi eggs was found in retail listings; USDA small egg = 38g and medium = 44g."
+    },
+    "egg_white": {
+      "id": "P19",
+      "unitKey": "egg_white",
+      "category": "eggs_protein",
+      "unitType": "countable",
+      "quickMultipliers": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "labelArSingular": "بياض بيضة كبيرة",
+      "labelArDual": "بياض بيضتين كبيرتين",
+      "labelArPlural": "بياض بيض كبير",
+      "labelEn": "Large Egg White",
+      "regionGrams": {
+        "egypt": 33,
+        "gulf": 33,
+        "levant": 33,
+        "maghreb": 33
+      },
+      "handCueAr": "بياض بيضة واحدة (يعادل ملعقتين كبيرتين تقريباً)",
+      "handCueEn": "White of one large egg (~2 tablespoons volume)",
+      "source": "USDA_FDC_SR_Legacy",
+      "notes": "USDA SR Legacy edible weight of one large egg white = 33g (17 kcal, 3.6g protein)."
+    },
+    "taameya_patty": {
+      "id": "P20",
+      "unitKey": "taameya_patty",
+      "category": "legumes_street_food",
+      "unitType": "countable",
+      "quickMultipliers": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "labelArSingular": "قرص طعمية صغير (فلافل)",
+      "labelArDual": "قرصان طعمية صغيران (فلافل)",
+      "labelArPlural": "أقراص طعمية صغيرة (فلافل)",
+      "labelEn": "Small Taameya / Falafel Patty",
+      "regionGrams": {
+        "egypt": 25,
+        "gulf": 25,
+        "levant": 25,
+        "maghreb": 25
+      },
+      "handCueAr": "بحجم 1/4 كف اليد (قرص بقطر ~4.5-5 سم)",
+      "handCueEn": "Size of 1/4 palm (~4.5-5 cm diameter patty)",
+      "source": "CuraFit_Standard / MENA_Diet_Tables",
+      "notes": "No primary NNI per-patty gram table appeared in available records; 25g is CuraFit's standard small Egyptian fava-bean taameya / Levantine falafel patty, calibrated to Arabic diet guides quoting ~57-80 kcal per small patty. Calorie density varies markedly with deep-frying oil absorption."
+    },
+    "taameya_patty_medium": {
+      "id": "P21",
+      "unitKey": "taameya_patty_medium",
+      "category": "legumes_street_food",
+      "unitType": "countable",
+      "quickMultipliers": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "labelArSingular": "قرص طعمية وسط / محشي (فلافل)",
+      "labelArDual": "قرصان طعمية وسط / محشيان",
+      "labelArPlural": "أقراص طعمية وسط / محشية",
+      "labelEn": "Medium / Stuffed Taameya / Falafel Patty",
+      "regionGrams": {
+        "egypt": 40,
+        "gulf": 40,
+        "levant": 40,
+        "maghreb": 40
+      },
+      "handCueAr": "بحجم ثلث إلى نصف راحة اليد (~6-7 سم، سميك أو محشي)",
+      "handCueEn": "One-third to half a palm (~6-7 cm thick or onion-stuffed disc)",
+      "source": "CuraFit_Standard / MENA_Diet_Tables",
+      "notes": "Commercial restaurant or onion/chili-stuffed Egyptian taameya and full-sized Levantine falafel patty (40g CuraFit benchmark; Arabic nutrition guides cite 87-100 kcal for large commercial patties, while Egyptian press commentary warns a 50g street patty can absorb significant frying oil)."
+    },
+    "kofta_finger": {
+      "id": "P22",
+      "unitKey": "kofta_finger",
+      "category": "meat_poultry_fish",
+      "unitType": "countable",
+      "quickMultipliers": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "labelArSingular": "إصبع كفتة مشوي",
+      "labelArDual": "إصبعان كفتة مشويان",
+      "labelArPlural": "أصابع كفتة مشوية",
+      "labelEn": "Grilled Kofta Finger",
+      "regionGrams": {
+        "egypt": 40,
+        "gulf": 45,
+        "levant": 45,
+        "maghreb": 40
+      },
+      "handCueAr": "بحجم إصبعي السبابة والوسطى متلاصقين (~8-10 سم)",
+      "handCueEn": "Size of index and middle fingers side by side (~8-10 cm long)",
+      "source": "CuraFit_Standard / Foodservice_Spec",
+      "notes": "No primary MENA food composition table specifies a cooked single kofta finger weight; 40g (Egypt/Maghreb) and 45g (Gulf/Levant) are CuraFit cooked-meat archetypes (~54g raw mince at 0.74 yield), equal to roughly half of a 100g commercial raw kofta skewer."
+    },
+    "date_piece": {
+      "id": "P23",
+      "unitKey": "date_piece",
+      "category": "fruits_dates",
+      "unitType": "countable",
+      "quickMultipliers": [
+        1,
+        2,
+        3,
+        5,
+        7
+      ],
+      "labelArSingular": "تمرة عادية (منزوعة النوى)",
+      "labelArDual": "تمرتان عاديتان",
+      "labelArPlural": "تمرات عادية",
+      "labelEn": "Regular Date (Pitted Edible Flesh)",
+      "regionGrams": {
+        "egypt": 10,
+        "gulf": 10,
+        "levant": 10,
+        "maghreb": 7
+      },
+      "handCueAr": "بحجم عقلة ونصف من الإبهام (بدون نواة)",
+      "handCueEn": "Size of one thumb tip to first knuckle (pitted flesh)",
+      "source": "USDA_FDC / Saudi_Date_Cultivar_Studies",
+      "notes": "Peer-reviewed Saudi cultivar analyses measure pitted flesh weights of 10.5g (Sagai), 10.6g (Safawi), and 11.1g (Sukkari), supporting the 10g Gulf/Egypt/Levant benchmark; smaller Khalas averages 5.99g and Ajwa 7.18g. Maghreb 7g reflects USDA pitted Deglet Noor (7.1g, 20 kcal). No primary Siwi pitted gram weight was available. Multipliers follow culturally common odd counts [1,2,3,5,7]."
+    },
+    "date_medjool": {
+      "id": "P24",
+      "unitKey": "date_medjool",
+      "category": "fruits_dates",
+      "unitType": "countable",
+      "quickMultipliers": [
+        1,
+        2,
+        3,
+        5,
+        7
+      ],
+      "labelArSingular": "تمرة مجهول كبيرة (منزوعة النوى)",
+      "labelArDual": "تمرتان مجهول كبيرتان",
+      "labelArPlural": "تمرات مجهول كبيرة",
+      "labelEn": "Medjool Date (Pitted Edible Flesh)",
+      "regionGrams": {
+        "egypt": 20,
+        "gulf": 20,
+        "levant": 24,
+        "maghreb": 20
+      },
+      "handCueAr": "بحجم إبهام اليد الكامل (تمرة كبيرة لحمية)",
+      "handCueEn": "Size of a full adult thumb (large fleshy date)",
+      "source": "USDA_FDC_SR_Legacy",
+      "notes": "USDA SR Legacy pitted Medjool date = 24g (66 kcal, 18g carbs, 1.6g fiber; 277 kcal/100g), applied directly to Levant (Jordan Valley/Palestinian jumbo Medjool) while 20g serves as the medium-large retail Medjool standard in Egypt, Gulf, and Maghreb."
+    },
+    "tbsp": {
+      "id": "P25",
+      "unitKey": "tbsp",
+      "category": "spoons_measures",
+      "unitType": "volume_spoon",
+      "quickMultipliers": [
+        0.5,
+        1,
+        1.5,
+        2,
+        3,
+        4
+      ],
+      "labelArSingular": "ملعقة كبيرة",
+      "labelArDual": "ملعقتان كبيرتان",
+      "labelArPlural": "ملاعق كبيرة",
+      "labelEn": "Tablespoon (Generic 15 ml)",
+      "regionGrams": {
+        "egypt": 15,
+        "gulf": 15,
+        "levant": 15,
+        "maghreb": 15
+      },
+      "handCueAr": "بحجم إبهام اليد من الطرف إلى القاعدة (~15 مل)",
+      "handCueEn": "Size of one full thumb from tip to base (~15 ml)",
+      "foodGramsMap": {
+        "oil": 13.5,
+        "tahini": 15,
+        "honey": 21,
+        "cooked_rice": 18,
+        "cooked_foul": 25,
+        "raw_oats": 9,
+        "peanut_butter": 16,
+        "white_cheese": 20
+      },
+      "source": "USDA_FDC / FAO_INFOODS_Density_v2",
+      "notes": "Default water-equivalent 15g; resolve food-specific density via food_grams_map or dedicated unit_keys P26-P33 to prevent calorie errors across dense oils/honey (13.5-21g) vs fluffy oats (9g)."
+    },
+    "tbsp_oil": {
+      "id": "P26",
+      "unitKey": "tbsp_oil",
+      "category": "fats_condiments",
+      "unitType": "volume_spoon",
+      "quickMultipliers": [
+        0.5,
+        1,
+        1.5,
+        2,
+        3
+      ],
+      "labelArSingular": "ملعقة كبيرة زيت (زيتون/نباتي)",
+      "labelArDual": "ملعقتان كبيرتان زيت",
+      "labelArPlural": "ملاعق كبيرة زيت",
+      "labelEn": "Tablespoon of Oil (Olive / Vegetable)",
+      "regionGrams": {
+        "egypt": 13.5,
+        "gulf": 13.5,
+        "levant": 13.5,
+        "maghreb": 13.5
+      },
+      "handCueAr": "بحجم إبهام اليد (ملعقة طعام ممسوحة = ~119 سعرة)",
+      "handCueEn": "Size of one adult thumb (level tbsp = ~119 kcal)",
+      "source": "USDA_FDC_171413 / FAO_INFOODS_Density_v2",
+      "notes": "USDA SR Legacy olive oil (FDC 171413) = 13.5g/tbsp (216g/cup / 16; 119 kcal); FAO/INFOODS v2 oil densities of 0.914-0.927 g/ml across olive, corn, peanut, and soy oils confirm 13.5-13.7g per 14.8 ml tbsp. A free pour from a bottle typically equals ~2 tbsp."
+    },
+    "tbsp_tahini": {
+      "id": "P27",
+      "unitKey": "tbsp_tahini",
+      "category": "fats_condiments",
+      "unitType": "volume_spoon",
+      "quickMultipliers": [
+        0.5,
+        1,
+        1.5,
+        2,
+        3
+      ],
+      "labelArSingular": "ملعقة كبيرة طحينة",
+      "labelArDual": "ملعقتان كبيرتان طحينة",
+      "labelArPlural": "ملاعق كبيرة طحينة",
+      "labelEn": "Tablespoon of Raw Tahini (Sesame Paste)",
+      "regionGrams": {
+        "egypt": 15,
+        "gulf": 15,
+        "levant": 15,
+        "maghreb": 15
+      },
+      "handCueAr": "بحجم إبهام اليد (ملعقة طعام ممسوحة من الطحينة الخام)",
+      "handCueEn": "Size of one adult thumb (level tbsp of pure sesame paste)",
+      "source": "USDA_FDC_170189",
+      "notes": "USDA SR Legacy sesame butter/tahini (FDC 170189) = 15g/tbsp (89 kcal, 8.1g fat, 2.6g protein, 3.2g carbs). Applies to undiluted tahini paste; water/yogurt-thinned restaurant salatet tahina has lower kcal/tbsp."
+    },
+    "tbsp_honey": {
+      "id": "P28",
+      "unitKey": "tbsp_honey",
+      "category": "fats_condiments",
+      "unitType": "volume_spoon",
+      "quickMultipliers": [
+        0.5,
+        1,
+        1.5,
+        2,
+        3
+      ],
+      "labelArSingular": "ملعقة كبيرة عسل أبيض / أسود",
+      "labelArDual": "ملعقتان كبيرتان عسل",
+      "labelArPlural": "ملاعق كبيرة عسل",
+      "labelEn": "Tablespoon of Honey / Molasses",
+      "regionGrams": {
+        "egypt": 21,
+        "gulf": 21,
+        "levant": 21,
+        "maghreb": 21
+      },
+      "handCueAr": "بحجم إبهام اليد (عسل كثيف يملأ الملعقة)",
+      "handCueEn": "Size of one adult thumb (dense viscous spoonful)",
+      "source": "USDA_FDC_169640",
+      "notes": "USDA SR Legacy honey (FDC 169640) = 21g/tbsp (64 kcal, 17.3g carbs); dense date syrup (dibs al-tamr) similarly averages ~20g/tbsp."
+    },
+    "tbsp_cooked_rice": {
+      "id": "P29",
+      "unitKey": "tbsp_cooked_rice",
+      "category": "grains_starches",
+      "unitType": "volume_spoon",
+      "quickMultipliers": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        8,
+        10
+      ],
+      "labelArSingular": "ملعقة كبيرة أرز مطبوخ",
+      "labelArDual": "ملعقتان كبيرتان أرز مطبوخ",
+      "labelArPlural": "ملاعق كبيرة أرز مطبوخ",
+      "labelEn": "Dining Tablespoon of Cooked Rice",
+      "regionGrams": {
+        "egypt": 18,
+        "gulf": 18,
+        "levant": 18,
+        "maghreb": 18
+      },
+      "handCueAr": "ملعقة أكل مملوءة قليلاً (9 ملاعق ≈ كوب واحد بحجم قبضة اليد)",
+      "handCueEn": "Slightly heaped dining spoon (~9 spoons = 1 fist-sized cup / 160g)",
+      "source": "CuraFit_Household_Standard / FAO_INFOODS_Density_v2",
+      "notes": "Resolves level-measuring vs Arab dining-spoon ambiguity: a level 15 ml measuring tbsp of boiled rice weighs ~11g (FAO/INFOODS v2 density = 0.73 g/ml plain, 0.70 with fat), whereas an everyday slightly heaped Arab dining spoon (ma'laqat akl) is standardized at 18g (~9 dining spoons = 162g, matching 1 USDA 158g cup)."
+    },
+    "tbsp_cooked_foul": {
+      "id": "P30",
+      "unitKey": "tbsp_cooked_foul",
+      "category": "legumes_street_food",
+      "unitType": "volume_spoon",
+      "quickMultipliers": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        8
+      ],
+      "labelArSingular": "ملعقة كبيرة فول مدمس",
+      "labelArDual": "ملعقتان كبيرتان فول مدمس",
+      "labelArPlural": "ملاعق كبيرة فول مدمس",
+      "labelEn": "Dining Tablespoon of Cooked Foul Medames",
+      "regionGrams": {
+        "egypt": 25,
+        "gulf": 25,
+        "levant": 25,
+        "maghreb": 25
+      },
+      "handCueAr": "ملعقة أكل هرمية من الفول المدمس (4 ملاعق = 100 جم)",
+      "handCueEn": "Generous dining spoon of stewed fava beans (4 spoons = 100g)",
+      "source": "CuraFit_Household_Standard / USDA_FDC",
+      "notes": "No primary NNI table directly states 25g/tbsp in available excerpts; 25g is CuraFit's heaped dining-spoon household standard for stewed foul (4 spoons = 100g = 110 kcal plain boiled fava beans; Egyptian nutrition articles cite ~100 kcal per 3 generous spoons plain, whereas 5 spoons at 260 kcal reflects oil/tahini-dressed foul). Log added oil and tahini separately."
+    },
+    "tbsp_oats": {
+      "id": "P31",
+      "unitKey": "tbsp_oats",
+      "category": "grains_starches",
+      "unitType": "volume_spoon",
+      "quickMultipliers": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        8,
+        10
+      ],
+      "labelArSingular": "ملعقة كبيرة شوفان نيء",
+      "labelArDual": "ملعقتان كبيرتان شوفان نيء",
+      "labelArPlural": "ملاعق كبيرة شوفان نيء",
+      "labelEn": "Dining Tablespoon of Raw Rolled Oats",
+      "regionGrams": {
+        "egypt": 9,
+        "gulf": 9,
+        "levant": 9,
+        "maghreb": 9
+      },
+      "handCueAr": "ملعقة أكل مملوءة برقائق الشوفان الجاف (~9-10 ملاعق = كوب واحد)",
+      "handCueEn": "Heaped dining spoon of dry rolled oats (~9-10 spoons = 1 cup / 85g)",
+      "source": "CuraFit_Household_Standard / FAO_INFOODS_Density_v2",
+      "notes": "Rolled oats have low bulk density (0.30-0.38 g/ml rolled, 0.41-0.43 g/ml dry oats in FAO/INFOODS v266; 81g per level US cup in USDA), making a level 15 ml measuring tbsp only ~5g, whereas a heaped Arab dining spoon holds ~9g (~34 kcal dry; 5 dining spoons = 45g)."
+    },
+    "tbsp_peanut_butter": {
+      "id": "P32",
+      "unitKey": "tbsp_peanut_butter",
+      "category": "fats_condiments",
+      "unitType": "volume_spoon",
+      "quickMultipliers": [
+        0.5,
+        1,
+        1.5,
+        2,
+        3
+      ],
+      "labelArSingular": "ملعقة كبيرة زبدة فول سوداني",
+      "labelArDual": "ملعقتان كبيرتان زبدة فول سوداني",
+      "labelArPlural": "ملاعق كبيرة زبدة فول سوداني",
+      "labelEn": "Tablespoon of Peanut Butter",
+      "regionGrams": {
+        "egypt": 16,
+        "gulf": 16,
+        "levant": 16,
+        "maghreb": 16
+      },
+      "handCueAr": "بحجم إبهام اليد (ملعقة ممسوحة غير هرمية)",
+      "handCueEn": "Size of one adult thumb (level, non-heaped tbsp)",
+      "source": "USDA_FDC_174294",
+      "notes": "USDA SR Legacy smooth peanut butter (FDC 174294) = 16g/tbsp (2 tbsp = 32g, 188-191 kcal). Warn users that a heavily heaped spoon can approach 2 tbsp (32g)."
+    },
+    "tbsp_white_cheese": {
+      "id": "P33",
+      "unitKey": "tbsp_white_cheese",
+      "category": "dairy_cheese",
+      "unitType": "volume_spoon",
+      "quickMultipliers": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "labelArSingular": "ملعقة كبيرة جبنة بيضاء / قريش / لبنة",
+      "labelArDual": "ملعقتان كبيرتان جبنة بيضاء",
+      "labelArPlural": "ملاعق كبيرة جبنة بيضاء",
+      "labelEn": "Tablespoon of Soft White Cheese / Quraish / Labneh",
+      "regionGrams": {
+        "egypt": 20,
+        "gulf": 20,
+        "levant": 20,
+        "maghreb": 20
+      },
+      "handCueAr": "بحجم ثلثي علبة الكبريت (ملعقة أكل مملوءة جبن طري)",
+      "handCueEn": "Two-thirds of a matchbox (generous dining spoon of soft white cheese)",
+      "source": "CuraFit_Household_Standard",
+      "notes": "FAO/INFOODS v2 does not publish soft white cheese/feta density; 20g is CuraFit's standardized heaped dining-spoon measure for spreadable feta, Domiati, Quraish, and labneh (1.5 spoons = 30g matchbox cheese unit)."
+    },
+    "tsp": {
+      "id": "P34",
+      "unitKey": "tsp",
+      "category": "spoons_measures",
+      "unitType": "volume_spoon",
+      "quickMultipliers": [
+        0.5,
+        1,
+        2,
+        3
+      ],
+      "labelArSingular": "ملعقة صغيرة (شاي)",
+      "labelArDual": "ملعقتان صغيرتان",
+      "labelArPlural": "ملاعق صغيرة",
+      "labelEn": "Teaspoon (5 ml)",
+      "regionGrams": {
+        "egypt": 5,
+        "gulf": 5,
+        "levant": 5,
+        "maghreb": 5
+      },
+      "handCueAr": "بحجم طرف إبهام اليد (من المفصل الأول للطرف ~5 مل)",
+      "handCueEn": "Size of the tip of your thumb (from first knuckle to tip ~5 ml)",
+      "foodGramsMap": {
+        "water_sugar_salt": 5,
+        "oil_ghee": 4.5,
+        "tahini": 5,
+        "peanut_butter": 5,
+        "honey": 7
+      },
+      "source": "USDA_FDC / MENA_Hand_Cue_Guide",
+      "notes": "Standard 5 ml teaspoon equals 5g for tahini, peanut butter, and mustard, 4.5g for olive/vegetable oil (13.5g / 3), and ~7g for honey; thumb-tip cue corresponds to ~5-8g."
+    },
+    "ladle": {
+      "id": "P35",
+      "unitKey": "ladle",
+      "category": "bowls_plates",
+      "unitType": "serving_utensil",
+      "quickMultipliers": [
+        0.5,
+        1,
+        1.5,
+        2,
+        3
+      ],
+      "labelArSingular": "كبشة / مغرفة (فول أو شوربة أو طبيخ)",
+      "labelArDual": "كبشتان / مغرفتان",
+      "labelArPlural": "كبشات / مغارف",
+      "labelEn": "Kitchen Ladle (Foul / Stew / Soup)",
+      "regionGrams": {
+        "egypt": 125,
+        "gulf": 140,
+        "levant": 125,
+        "maghreb": 140
+      },
+      "handCueAr": "نصف كوب كبير إلى ثلثيه (~100-150 جم حسب كثافة الطبق)",
+      "handCueEn": "Half to two-thirds of a standard cup (100-150g depending on dish thickness)",
+      "foodGramsMap": {
+        "clear_broth_soup": 120,
+        "molokhia_vegetable_stew": 125,
+        "lentil_soup_harira": 140,
+        "foul_medames": 150
+      },
+      "source": "CuraFit_Household_Standard / FAO_INFOODS_Density_v2",
+      "notes": "FAO/INFOODS v2 lists broth density at 1.06 g/ml while specific stew densities are absent from the excerpt; 100-150g (default 125g Egypt/Levant, 140g Gulf/Maghreb) reflects standard 120-140 ml home soup/stew ladles."
+    },
+    "cup": {
+      "id": "P36",
+      "unitKey": "cup",
+      "category": "cups_drinks",
+      "unitType": "volume_cup",
+      "quickMultipliers": [
+        0.25,
+        0.5,
+        0.75,
+        1,
+        1.5,
+        2
+      ],
+      "labelArSingular": "كوب قياسي (240-250 مل حليب / عصير)",
+      "labelArDual": "كوبان قياسيان",
+      "labelArPlural": "أكواب قياسية",
+      "labelEn": "Standard Cup (240-250 ml Milk / Juice; Generic Volume)",
+      "regionGrams": {
+        "egypt": 250,
+        "gulf": 250,
+        "levant": 250,
+        "maghreb": 250
+      },
+      "handCueAr": "كوب ماء قياسي (~240-250 مل، بحجم قبضة يد كبيرة)",
+      "handCueEn": "One standard 240-250 ml drinking glass (~size of a large fist)",
+      "foodGramsMap": {
+        "water": 240,
+        "milk": 247,
+        "juice": 250,
+        "cooked_rice": 160,
+        "raw_oats": 85
+      },
+      "source": "FAO_INFOODS_Density_v2 / USDA_FDC",
+      "notes": "FAO/INFOODS Density Database v2.0 verifies liquid cow milk density at 1.03 g/ml (240 ml = 247g; 1% milk cup = 244g) and unsweetened orange/apple juice at 1.04 g/ml (240 ml = 250g). Use food_grams_map or P37/P38 for solid grains."
+    },
+    "cup_cooked_rice": {
+      "id": "P37",
+      "unitKey": "cup_cooked_rice",
+      "category": "grains_starches",
+      "unitType": "volume_cup",
+      "quickMultipliers": [
+        0.25,
+        0.5,
+        0.75,
+        1,
+        1.5,
+        2
+      ],
+      "labelArSingular": "كوب أرز مطبوخ",
+      "labelArDual": "كوبان أرز مطبوخ",
+      "labelArPlural": "أكواب أرز مطبوخ",
+      "labelEn": "Cup of Cooked Rice (240 ml Volume)",
+      "regionGrams": {
+        "egypt": 160,
+        "gulf": 160,
+        "levant": 160,
+        "maghreb": 160
+      },
+      "handCueAr": "بحجم قبضة اليد المضمومة (أو 9 ملاعق أكل أرز)",
+      "handCueEn": "Size of one clenched fist (~9 dining tablespoons)",
+      "source": "USDA_FDC_168878 / FAO_INFOODS_Density_v2",
+      "notes": "Anchored to USDA cooked long-grain white rice = 158g/cup (rounded to 160g; cooked couscous = 157g/cup; cooked chickpeas = 164g/cup). Caveat: tightly packed short-grain white rice (205g/cup) and cooked brown rice (202g/cup) weigh ~25% heavier per cup."
+    },
+    "cup_raw_oats": {
+      "id": "P38",
+      "unitKey": "cup_raw_oats",
+      "category": "grains_starches",
+      "unitType": "volume_cup",
+      "quickMultipliers": [
+        0.25,
+        0.5,
+        0.75,
+        1,
+        1.5
+      ],
+      "labelArSingular": "كوب شوفان نيء (جاف)",
+      "labelArDual": "كوبان شوفان نيء",
+      "labelArPlural": "أكواب شوفان نيء",
+      "labelEn": "Cup of Raw Dry Rolled Oats (240-250 ml)",
+      "regionGrams": {
+        "egypt": 85,
+        "gulf": 85,
+        "levant": 85,
+        "maghreb": 85
+      },
+      "handCueAr": "كوب معياري جاف بحجم قبضة اليد (~9-10 ملاعق أكل شوفان)",
+      "handCueEn": "One standard dry measuring cup (~fist size, 9-10 heaped dining spoons)",
+      "source": "USDA_FDC / FAO_INFOODS_Density_v2",
+      "notes": "USDA dry regular/quick rolled oats = 81g per 237 ml US cup; FAO/INFOODS bulk density (0.30-0.43 g/ml) yields ~85g in a 240-250 ml metric cup (~322 kcal dry)."
+    },
+    "small_plate": {
+      "id": "P39",
+      "unitKey": "small_plate",
+      "category": "bowls_plates",
+      "unitType": "plate",
+      "quickMultipliers": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "labelArSingular": "طبق صغير (سلطة / مزة / حصة جانبية)",
+      "labelArDual": "طبقان صغيران",
+      "labelArPlural": "أطباق صغيرة",
+      "labelEn": "Small Side / Mezze Plate (~15-18 cm)",
+      "regionGrams": {
+        "egypt": 150,
+        "gulf": 200,
+        "levant": 150,
+        "maghreb": 150
+      },
+      "handCueAr": "بحجم قبضة اليد المضمومة من الطعام (قطر الطبق ~16 سم)",
+      "handCueEn": "About one clenched fist of food on a ~16 cm side plate",
+      "source": "Dubai_Food_Atlas_Guide / Levant_Food_Atlas_2023",
+      "notes": "Gulf 200g aligns with the Dubai Food Portion Atlas guide for small Emirati rice/Machboos (~1 cup / 200g). Egypt/Levant/Maghreb 150g are standardized side-plate estimates (exact Table 2 weights in the Levantine Food Atlas were omitted from the available paper excerpt)."
+    },
+    "medium_plate": {
+      "id": "P40",
+      "unitKey": "medium_plate",
+      "category": "bowls_plates",
+      "unitType": "plate",
+      "quickMultipliers": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "labelArSingular": "طبق وسط (وجبة رئيسية قياسية)",
+      "labelArDual": "طبقان وسط",
+      "labelArPlural": "أطباق وسط",
+      "labelEn": "Medium Main Dish Plate (~22-24 cm)",
+      "regionGrams": {
+        "egypt": 250,
+        "gulf": 300,
+        "levant": 250,
+        "maghreb": 275
+      },
+      "handCueAr": "بحجم قبضة ونصف إلى قبضتين من الطعام (طبق قياسي ~24 سم)",
+      "handCueEn": "1.5 to 2 fists of food on a standard 24 cm shallow plate",
+      "source": "Dubai_Food_Atlas_Guide / Levant_Food_Atlas_2023",
+      "notes": "Levant Food Atlas standardizes main dishes on a 24 cm shallow plate; Dubai Portion Atlas guide defines medium Machboos at 1.5 cups (~300g). UAE validation studies found large overestimation errors (+87.7g to +131.9g) on spicy rice platters, so prompt users to cross-check mound depth."
+    },
+    "large_plate": {
+      "id": "P41",
+      "unitKey": "large_plate",
+      "category": "bowls_plates",
+      "unitType": "plate",
+      "quickMultipliers": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "labelArSingular": "طبق كبير (وجبة مشبعة / مطاعم)",
+      "labelArDual": "طبقان كبيران",
+      "labelArPlural": "أطباق كبيرة",
+      "labelEn": "Large Restaurant / Platter Plate (~26-28 cm)",
+      "regionGrams": {
+        "egypt": 350,
+        "gulf": 400,
+        "levant": 350,
+        "maghreb": 380
+      },
+      "handCueAr": "بحجم قبضتين ونصف من الطعام (طبق مطعم كبير ~27 سم)",
+      "handCueEn": "About 2.5 clenched fists of food on a large 27 cm dinner plate",
+      "source": "Dubai_Food_Atlas_Guide / CuraFit_Standard",
+      "notes": "Gulf 400g matches the Dubai Food Portion Atlas guide for large Machboos/Kabsa (~2 cups / 400g); Egypt (350g koshari/fattah), Levant (350g mansaf/maqluba), and Maghreb (380g couscous/tagine) are standardized restaurant-plate estimates."
+    },
+    "tuna_can_small": {
+      "id": "P42",
+      "unitKey": "tuna_can_small",
+      "category": "packaged_canned",
+      "unitType": "packaged_unit",
+      "quickMultipliers": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "labelArSingular": "علبة تونة صغيرة مصفاة (95 جم)",
+      "labelArDual": "علبتان تونة صغيرتان مصفاتان",
+      "labelArPlural": "علب تونة صغيرة مصفاة",
+      "labelEn": "Small Tuna Can, Drained (~140g Net -> 95g Drained)",
+      "regionGrams": {
+        "egypt": 95,
+        "gulf": 95,
+        "levant": 95,
+        "maghreb": 95
+      },
+      "handCueAr": "بحجم راحة اليد المضمومة (عبوة 140 جم صافي بعد التصفية)",
+      "handCueEn": "Size of one palm (140g net retail tin after draining liquid/oil)",
+      "source": "Cannery_Spec_Audit_2026 / Egypt_Retail_2026",
+      "notes": "Standard 140g net retail tuna tins (e.g., Aqua and Alia in Egypt) yield 95-98g drained fish (~70% commercial drained-weight ratio). Always log drained fish weight rather than label net weight."
+    },
+    "tuna_can_medium": {
+      "id": "P43",
+      "unitKey": "tuna_can_medium",
+      "category": "packaged_canned",
+      "unitType": "packaged_unit",
+      "quickMultipliers": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "labelArSingular": "علبة تونة وسط مصفاة (120 جم)",
+      "labelArDual": "علبتان تونة وسط مصفاتان",
+      "labelArPlural": "علب تونة وسط مصفاة",
+      "labelEn": "Medium Tuna Can, Drained (~160-170g Net -> 112-120g Drained)",
+      "regionGrams": {
+        "egypt": 120,
+        "gulf": 120,
+        "levant": 115,
+        "maghreb": 112
+      },
+      "handCueAr": "أكبر قليلاً من راحة اليد (عبوة 170 جم صافي بعد التصفية)",
+      "handCueEn": "Slightly larger than one palm (170g net tin after draining)",
+      "source": "Cannery_Spec_Audit_2026 / MENA_Retail_2026",
+      "notes": "Standard 170g net tuna cans in Egypt/Gulf (e.g., Sunshine Diet/Chili 170g, Treva 170g) yield exactly 120g drained. Maghreb/Mediterranean 160g tins (e.g., Rio Mare) yield 104-112g drained."
+    },
+    "tuna_can": {
+      "id": "P44",
+      "unitKey": "tuna_can",
+      "category": "packaged_canned",
+      "unitType": "packaged_unit",
+      "quickMultipliers": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "labelArSingular": "علبة تونة قياسية مصفاة (130 جم)",
+      "labelArDual": "علبتان تونة قياسيتان مصفاتان",
+      "labelArPlural": "علب تونة قياسية مصفاة",
+      "labelEn": "Standard Tuna Can, Drained (185g Net -> 130g Drained)",
+      "regionGrams": {
+        "egypt": 130,
+        "gulf": 130,
+        "levant": 130,
+        "maghreb": 130
+      },
+      "handCueAr": "بحجم كف اليد (عبوة 185 جم الأكثر انتشاراً بعد التصفية)",
+      "handCueEn": "One full palm portion (dominant 185g net tin after draining)",
+      "sizeGramsMap": {
+        "small_140g_net": 95,
+        "medium_170g_net": 120,
+        "standard_185g_net": 130
+      },
+      "source": "Sunshine_Egypt / Goody_KSA / Cannery_Spec_Audit",
+      "notes": "Dominant MENA supermarket SKU: 185g net solid/chunk tuna (Egypt Sunshine/Al Kamar; Saudi Goody/Al-Alali/Botan) delivers 130g drained edible fish (~70% solid ratio). Use size_grams_map or P42/P43 for 140g/170g tins."
+    },
+    "yogurt_tub": {
+      "id": "P45",
+      "unitKey": "yogurt_tub",
+      "category": "dairy_cheese",
+      "unitType": "packaged_unit",
+      "quickMultipliers": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "labelArSingular": "علبة زبادي / روب عادي",
+      "labelArDual": "علبتان زبادي / روب عادي",
+      "labelArPlural": "علب زبادي / روب عادي",
+      "labelEn": "Standard Plain Yogurt Tub (Regional Retail Size)",
+      "regionGrams": {
+        "egypt": 105,
+        "gulf": 170,
+        "levant": 150,
+        "maghreb": 110
+      },
+      "handCueAr": "عبوة فردية قياسية (مصر والمغرب ~105-110 جم | الخليج ~170 جم)",
+      "handCueEn": "One regional single-serve retail pot (Egypt 105g; Maghreb 110g; Levant 150g; Gulf 170g)",
+      "source": "Juhayna_EG / Almarai_Nadec_KSA / Baladna_JO / CentraleDanone_MA",
+      "notes": "Resolves a 62% regional retail weight gap: Egypt Juhayna standard pot = 105g (Danone large pot = 160g); Gulf Almarai/Nadec/Al Safi = 170g; Levant Baladna/Almarai Jordan = 150g (Alyoum = 200g); Maghreb Centrale Danone Morocco and Algerian yogurt pots = 110g."
+    },
+    "greek_yogurt_tub": {
+      "id": "P46",
+      "unitKey": "greek_yogurt_tub",
+      "category": "dairy_cheese",
+      "unitType": "packaged_unit",
+      "quickMultipliers": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "labelArSingular": "علبة زبادي يوناني",
+      "labelArDual": "علبتان زبادي يوناني",
+      "labelArPlural": "علب زبادي يوناني",
+      "labelEn": "Greek Yogurt Tub (Regional Retail Size)",
+      "regionGrams": {
+        "egypt": 180,
+        "gulf": 160,
+        "levant": 150,
+        "maghreb": 150
+      },
+      "handCueAr": "عبوة زبادي يوناني فردية (~150-180 جم حسب الدولة)",
+      "handCueEn": "One retail Greek yogurt cup (Egypt 180g; Gulf 160g; Levant/Maghreb 150g)",
+      "source": "Juhayna_EG / Nadec_Nada_KSA / Taanayel_LB",
+      "notes": "Egypt Juhayna Greek Yogurt standard tub = 180g (12-15g protein; mini 105g also sold); Gulf Nadec/Nada = 160g (Almarai/Al Safi/Baladna = 150g); Levant Taanayel = 150g (Jordan Kri Kri/Almarai = 170g). Maghreb 150g is an estimated benchmark (no primary Maghreb Greek-yogurt brand SKU weight was available)."
+    },
+    "skewer": {
+      "id": "P47",
+      "unitKey": "skewer",
+      "category": "meat_poultry_fish",
+      "unitType": "countable",
+      "quickMultipliers": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "labelArSingular": "سيخ مشويات (شيش طاووق / كباب)",
+      "labelArDual": "سيخان مشويات",
+      "labelArPlural": "أسياخ مشويات",
+      "labelEn": "Grilled Meat / Shish Tawook Skewer (Cooked Meat Only)",
+      "regionGrams": {
+        "egypt": 100,
+        "gulf": 120,
+        "levant": 120,
+        "maghreb": 100
+      },
+      "handCueAr": "كمية لحم بحجم راحة اليد الكاملة (4-6 مكعبات مشوية)",
+      "handCueEn": "One full palm of cooked meat (4-6 grilled cubes off the skewer)",
+      "source": "UAE_Clinical_Guide / MENA_Recipe_Audit",
+      "notes": "Cooked boneless meat weight per skewer excluding stick and vegetables. Home recipes yield ~55-100g cooked per skewer, while a UAE clinical guide puts a restaurant shish tawook skewer serving at ~150g (230 kcal, 33g protein) and Levantine recipe servings use ~175g raw (~128g cooked)."
+    },
+    "piece": {
+      "id": "P48",
+      "unitKey": "piece",
+      "category": "general_units",
+      "unitType": "countable",
+      "quickMultipliers": [
+        0.5,
+        1,
+        1.5,
+        2,
+        3,
+        4
+      ],
+      "labelArSingular": "قطعة (بحجم راحة اليد / متوسطة)",
+      "labelArDual": "قطعتان",
+      "labelArPlural": "قطع",
+      "labelEn": "Medium Piece (Standard Palm Protein / Generic Unit)",
+      "regionGrams": {
+        "egypt": 85,
+        "gulf": 100,
+        "levant": 90,
+        "maghreb": 90
+      },
+      "handCueAr": "بحجم راحة اليد بدون الأصابع وسمك كف اليد (~85-100 جم بروتين مطبوخ)",
+      "handCueEn": "Size and thickness of a palm without fingers (~85-100g cooked protein)",
+      "foodGramsMap": {
+        "cooked_meat_chicken_palm": 100,
+        "boiled_beef_chunk": 70,
+        "cheese_matchbox": 30,
+        "baklava_oriental_sweet": 35,
+        "medium_whole_fruit": 120
+      },
+      "source": "USDA_3oz_Standard / MENA_Hand_Cue_Guide",
+      "notes": "Default calibrated to a cooked meat/poultry/fish piece: USDA 3 oz serving = 85g, while Gulf/Arabic palm-size hand guides put a cooked palm portion at 100-120g (100g chicken tikka, 110g beef, 120g grilled white fish)."
+    },
+    "cheese_matchbox": {
+      "id": "P49",
+      "unitKey": "cheese_matchbox",
+      "category": "dairy_cheese",
+      "unitType": "countable",
+      "quickMultipliers": [
+        0.5,
+        1,
+        1.5,
+        2,
+        3
+      ],
+      "labelArSingular": "قطعة جبنة بحجم علبة الكبريت",
+      "labelArDual": "قطعتان جبنة بحجم علبة الكبريت",
+      "labelArPlural": "قطع جبنة بحجم علبة الكبريت",
+      "labelEn": "Matchbox-Sized Cheese Piece (30g Exchange)",
+      "regionGrams": {
+        "egypt": 30,
+        "gulf": 30,
+        "levant": 30,
+        "maghreb": 30
+      },
+      "handCueAr": "بحجم علبة الكبريت (~30 جم جبن أبيض أو قريش أو حلوم أو نابلسي)",
+      "handCueEn": "Size of a standard matchbox (~30g / 1 oz white, quraish, or halloumi cheese)",
+      "source": "MENA_Clinical_Dietetics_Standard",
+      "notes": "Standard clinical dietetics visual cue for a 1 oz (28-30g) block of Feta, Domiati, Quraish, Halloumi, Nabulsi, or Akkawi cheese. Note: a larger 50g Egyptian Quraish block (~50 kcal) equals ~1.6 matchbox pieces."
+    },
+    "slice": {
+      "id": "P50",
+      "unitKey": "slice",
+      "category": "general_units",
+      "unitType": "countable",
+      "quickMultipliers": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "labelArSingular": "شريحة (جبن رومي / شيدر / لحوم باردة)",
+      "labelArDual": "شريحتان",
+      "labelArPlural": "شرائح",
+      "labelEn": "Standard Slice (Cheese / Turkey / Cold Cut)",
+      "regionGrams": {
+        "egypt": 30,
+        "gulf": 30,
+        "levant": 30,
+        "maghreb": 30
+      },
+      "handCueAr": "شريحة رفيعة بحجم 1/4 كف إلى نصف كف اليد (~28-30 جم)",
+      "handCueEn": "Thin slice roughly 1/4 to 1/2 palm size (~28-30g / 1 oz)",
+      "source": "USDA_FDC / Egypt_Diet_Tables",
+      "notes": "Standard deli/cheese slice = 28-30g (e.g., 1 slice beef salami = 28g; Egyptian Romy cheese slice is typically listed at ~100 kcal; thin pre-sliced processed cheddar or smoked turkey may weigh ~20g)."
+    },
+    "handful": {
+      "id": "P51",
+      "unitKey": "handful",
+      "category": "nuts_snacks",
+      "unitType": "hand_measure",
+      "quickMultipliers": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "labelArSingular": "حفنة مكسرات (قبضة يد)",
+      "labelArDual": "حفنتان مكسرات",
+      "labelArPlural": "حفنات مكسرات",
+      "labelEn": "Handful of Nuts (~28g / 1 oz)",
+      "regionGrams": {
+        "egypt": 28,
+        "gulf": 28,
+        "levant": 28,
+        "maghreb": 28
+      },
+      "handCueAr": "حفنة تملأ باطن اليد المضمومة (~23 حبة لوز)",
+      "handCueEn": "One cupped handful (~23 almonds / 1 oz)",
+      "source": "USDA_FDC_170569",
+      "notes": "Verified USDA 1 oz (28g) nut portion (~23 almonds = 162-164 kcal). Caveat: an overfilled handful of dense peanuts can reach 42g (+80 kcal)."
+    },
+    "protein_scoop": {
+      "id": "P52",
+      "unitKey": "protein_scoop",
+      "category": "supplements",
+      "unitType": "scoop",
+      "quickMultipliers": [
+        0.5,
+        1,
+        1.5,
+        2
+      ],
+      "labelArSingular": "مكيال (سكوب) بروتين",
+      "labelArDual": "مكيالان (سكوبان) بروتين",
+      "labelArPlural": "مكاييل بروتين",
+      "labelEn": "Protein Powder Scoop (Level 30g)",
+      "regionGrams": {
+        "egypt": 30,
+        "gulf": 30,
+        "levant": 30,
+        "maghreb": 30
+      },
+      "handCueAr": "مكيال قياسي ممسوح (~3 ملاعق طعام مملوءة)",
+      "handCueEn": "One level manufacturer scoop (~3 heaped tablespoons)",
+      "source": "Sports_Nutrition_Standard",
+      "notes": "Standard level whey/protein powder scoop = 30g (~25g protein; always check manufacturer label on mass-gainer scoops)."
+    },
+    "bottle_can_250ml": {
+      "id": "P53",
+      "unitKey": "bottle_can_250ml",
+      "category": "cups_drinks",
+      "unitType": "packaged_unit",
+      "quickMultipliers": [
+        0.5,
+        1,
+        2
+      ],
+      "labelArSingular": "عبوة / كانز صغيرة (250 مل)",
+      "labelArDual": "عبوتان صغيرتان (250 مل)",
+      "labelArPlural": "عبوات صغيرة (250 مل)",
+      "labelEn": "Small Can / Juice Carton / Bottle (250 ml)",
+      "regionGrams": {
+        "egypt": 250,
+        "gulf": 250,
+        "levant": 250,
+        "maghreb": 250
+      },
+      "handCueAr": "عبوة مشروب صغيرة رفيعة (تعادل كوباً واحداً)",
+      "handCueEn": "One small slim can or single juice/ayran pack (= 1 cup)",
+      "source": "MENA_Beverage_Retail_2026 / FAO_INFOODS_Density_v2",
+      "notes": "Standard 250 ml retail beverage SKU across MENA (Pepsi 250 ml can/bottle, Caesar/Vimto juice 250 ml, Almarai milk 250 ml, Taanayel Ayran 250 ml, Aquafina sparkling 250 ml). Sugary juices/milk weigh ~258-265g at 1.03-1.06 g/ml."
+    },
+    "bottle_can": {
+      "id": "P54",
+      "unitKey": "bottle_can",
+      "category": "cups_drinks",
+      "unitType": "packaged_unit",
+      "quickMultipliers": [
+        0.5,
+        1,
+        2
+      ],
+      "labelArSingular": "عبوة / كانز قياسية (330 مل)",
+      "labelArDual": "عبوتان قياسيتان (330 مل)",
+      "labelArPlural": "عبوات قياسية (330 مل)",
+      "labelEn": "Standard Beverage Can / Bottle (330 ml)",
+      "regionGrams": {
+        "egypt": 330,
+        "gulf": 330,
+        "levant": 330,
+        "maghreb": 330
+      },
+      "handCueAr": "عبوة كانز قياسية (كوب وثلث تقريباً)",
+      "handCueEn": "One standard 330 ml beverage can (~1.33 cups)",
+      "source": "MENA_Beverage_Retail_2026",
+      "notes": "Universal MENA 330 ml beverage can/bottle format (soft drinks, drinking Greek yogurt, bottled water). Use size_ml_map or P53 for 250 ml slim cans/cartons."
+    },
+    "clove": {
+      "id": "P55",
+      "unitKey": "clove",
+      "category": "aromatics_produce",
+      "unitType": "countable",
+      "quickMultipliers": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "labelArSingular": "فص ثوم",
+      "labelArDual": "فصان من الثوم",
+      "labelArPlural": "فصوص ثوم",
+      "labelEn": "Garlic Clove (Peeled)",
+      "regionGrams": {
+        "egypt": 3,
+        "gulf": 3,
+        "levant": 3,
+        "maghreb": 3
+      },
+      "handCueAr": "فص ثوم متوسط بحجم ظفر الإبهام (~3 جم)",
+      "handCueEn": "One medium peeled clove roughly the size of a thumbnail (~3g)",
+      "source": "USDA_FDC_169230",
+      "notes": "Verified USDA SR Legacy raw garlic = 3g per clove."
+    }
+  },
+  "regionalOverrides": {
+    "egypt": {
+      "localeNameAr": "مصر",
+      "localeNameEn": "Egypt",
+      "primaryReferenceSources": [
+        "NNI_Egypt_2006",
+        "MoSIT_Egypt_2026",
+        "USDA_FDC",
+        "FAO_INFOODS"
+      ],
+      "defaultBreadUnitKey": "baladi_loaf",
+      "defaultRiceYieldId": "YLD_01",
+      "terminologyAliasesAr": {
+        "baladi_loaf": [
+          "عيش بلدي",
+          "رغيف تموين",
+          "رغيف مدعم"
+        ],
+        "fino_roll_small": [
+          "عيش فينو",
+          "ساندوتش فينو"
+        ],
+        "taameya_patty": [
+          "قرص طعمية",
+          "طعمية"
+        ],
+        "kofta_finger": [
+          "صابع كفتة",
+          "كفتة حاتي"
+        ],
+        "ladle": [
+          "كبشة",
+          "مغرفة"
+        ],
+        "cup": [
+          "كوباية",
+          "مج"
+        ],
+        "yogurt_tub": [
+          "علبة زبادي بلدي/شركات"
+        ],
+        "tilapia_grilled": [
+          "سمك بلطي مشوي بالردة"
+        ]
+      },
+      "unitWeightOverrides": {
+        "mosit_subsidized_baladi_g": 90,
+        "mosit_2026_tourist_baladi_tiers_g": [
+          40,
+          60,
+          80
+        ],
+        "mosit_2026_fino_tiers_g": [
+          30,
+          40,
+          50
+        ],
+        "rich_bake_shami_piece_g": 57,
+        "rich_bake_shami_250g_5pc_avg_g": 50,
+        "rich_bake_wheat_tortilla_450g_5pc_g": 90,
+        "juhayna_regular_yogurt_g": 105,
+        "danone_large_plain_yogurt_g": 160,
+        "juhayna_greek_yogurt_standard_g": 180,
+        "juhayna_greek_yogurt_mini_g": 105,
+        "sunshine_tuna_185g_drained_g": 130,
+        "sunshine_tuna_170g_drained_g": 120,
+        "aqua_tuna_140g_drained_g": 95,
+        "small_egg_usda_reference_g": 38
+      },
+      "notes": "MoSIT subsidized baladi loaf remains fixed at 90g (18 cm diameter, 20 piastres, 5 loaves/day in 2026). Ministerial Directive No. 5 (March 2026) sets commercial tourist baladi at 80/60/40g and fino at 50/40/30g, though September 2026 field inspections documented non-standard 35g fino and oversized loaves. Watch for Rich Bake 90g wheat tortillas (double standard 8-inch wrap) and whole Bolti fish refuse (~35% estimated cooked edible yield from gutted fish, ~26% from un-gutted whole weight). No primary gram weight for Egyptian baladi eggs was found; USDA small egg = 38g."
+    },
+    "gulf": {
+      "localeNameAr": "دول الخليج العربي",
+      "localeNameEn": "Arabian Gulf (GCC)",
+      "primaryReferenceSources": [
+        "SFDA_SFCT_2026",
+        "UAE_Food_Atlas",
+        "Bahrain_FCT",
+        "USDA_FDC",
+        "FAO_INFOODS"
+      ],
+      "defaultBreadUnitKey": "gulf_khubz_small",
+      "defaultRiceYieldId": "YLD_02",
+      "terminologyAliasesAr": {
+        "gulf_khubz_small": [
+          "خبز عربي",
+          "خبز أبيض",
+          "خبز بر"
+        ],
+        "fino_roll_large": [
+          "خبز صامولي",
+          "صمون"
+        ],
+        "markouk_saj_sheet": [
+          "خبز رقاق",
+          "خبز صاج"
+        ],
+        "taameya_patty": [
+          "حبة فلافل"
+        ],
+        "yogurt_tub": [
+          "علبة روب",
+          "علبة زبادي"
+        ],
+        "date_piece": [
+          "حبة تمر خلاص",
+          "حبة تمر سكري",
+          "تمر عجوة"
+        ],
+        "medium_plate": [
+          "صحن كبسة",
+          "صحن مجبوس"
+        ]
+      },
+      "unitWeightOverrides": {
+        "saudi_arabic_bread_bundle_min_g": 510,
+        "fonte_6pc_510g_loaf_g": 85,
+        "shulah_medium_arabic_bread_est_g": 60,
+        "shulah_large_arabic_bread_est_g": 95,
+        "lusine_samoli_roll_200g_4pc_g": 50,
+        "bakery_fresh_samoli_roll_est_g": 75,
+        "fonte_tortilla_8in_250g_6pc_g": 42,
+        "almarai_nadec_alsafi_yogurt_g": 170,
+        "nadec_nada_greek_yogurt_g": 160,
+        "almarai_alsafi_baladna_greek_yogurt_g": 150,
+        "goody_tuna_185g_drained_g": 130,
+        "goody_tuna_90g_mini_est_drained_g": 63,
+        "date_khalas_pitted_g": 6,
+        "date_ajwa_pitted_g": 7,
+        "date_sukkari_safawi_sagai_pitted_g": 11,
+        "date_anbar_pitted_g": 12,
+        "machboos_plate_small_med_large_g": [
+          200,
+          300,
+          400
+        ]
+      },
+      "notes": "SFDA Saudi Food Composition Tables (2026) publish 130 traditional Saudi recipes per 100g edible portion and per full recipe (4-6 adults). Saudi bread bundles require a 510g minimum weight (6-pc Fonte bundle = 85g/loaf). GCC yogurt tubs are significantly larger than Egypt/Maghreb (170g regular; 150-160g Greek). UAE Food Atlas validation found +87.7g to +131.9g overestimation bias on spiced rice dishes (Machboos/Biryani), so pair plate units with cup/fist checks."
+    },
+    "levant": {
+      "localeNameAr": "بلاد الشام (الأردن، لبنان، فلسطين، سوريا)",
+      "localeNameEn": "Levant (Jordan, Lebanon, Palestine, Syria)",
+      "primaryReferenceSources": [
+        "Levant_Palestine_Food_Atlas_2023",
+        "Lebanon_MoET",
+        "USDA_FDC",
+        "FAO_INFOODS"
+      ],
+      "defaultBreadUnitKey": "levant_pita_small",
+      "defaultRiceYieldId": "YLD_02",
+      "terminologyAliasesAr": {
+        "levant_pita_small": [
+          "رغيف خبز لبناني",
+          "خبز عربي رقيق"
+        ],
+        "levant_pita_large": [
+          "رغيف كماج",
+          "خبز عربي كبير",
+          "طابون"
+        ],
+        "markouk_saj_sheet": [
+          "خبز مرقوق",
+          "خبز شراك",
+          "خبز صاج"
+        ],
+        "fino_roll_small": [
+          "خبز حمام",
+          "صمون",
+          "فرنجي"
+        ],
+        "taameya_patty": [
+          "حبة فلافل",
+          "قرص فلافل"
+        ],
+        "yogurt_tub": [
+          "علبة لبن رايب",
+          "علبة لبن"
+        ],
+        "cup": [
+          "كاسة"
+        ],
+        "ladle": [
+          "كبجاية",
+          "مغرفة"
+        ]
+      },
+      "unitWeightOverrides": {
+        "lebanon_small_bundle_range_g": [
+          338,
+          380
+        ],
+        "lebanon_medium_bundle_range_g": [
+          780,
+          832
+        ],
+        "lebanon_large_bundle_range_g": [
+          1015,
+          1053
+        ],
+        "wooden_bakery_ww_pita_450g_7pc_g": 64,
+        "jordan_kmaj_raw_dough_ball_g": 100,
+        "markouk_shrak_sheet_est_g": 50,
+        "taanayel_greek_yogurt_lb_g": 150,
+        "baladna_almarai_yogurt_jo_g": 150,
+        "alyoum_yogurt_jo_g": 200,
+        "almarai_krikri_greek_yogurt_jo_g": 170,
+        "jordan_valley_medjool_pitted_g": 24
+      },
+      "notes": "Lebanese Ministry of Economy regulated bread bundle weights fluctuate with wheat pricing (small 338-380g, medium 780-832g, large 1,015-1,053g; loaf counts vary). Palestinian/Levantine Food Atlas validation (An-Najah University) documented that participants tend to underestimate when reporting grams/ml and overestimate when using household cups/spoons/scoops, underscoring the need to pair unit buttons with hand cues."
+    },
+    "maghreb": {
+      "localeNameAr": "المغرب العربي (المغرب، الجزائر، تونس)",
+      "localeNameEn": "Maghreb (Morocco, Algeria, Tunisia)",
+      "primaryReferenceSources": [
+        "Moroccan_FCT_2020",
+        "USDA_FDC",
+        "FAO_INFOODS"
+      ],
+      "defaultBreadUnitKey": "maghreb_khobz",
+      "defaultRiceYieldId": "YLD_08",
+      "terminologyAliasesAr": {
+        "maghreb_khobz": [
+          "خبز الدار",
+          "خبز الفران",
+          "خبز الطاجين",
+          "مطلوع",
+          "طابونة"
+        ],
+        "fino_roll_large": [
+          "نصف باكيط",
+          "نصف كومير"
+        ],
+        "maghreb_msemen": [
+          "مسمن",
+          "رغايف",
+          "ملوي"
+        ],
+        "yogurt_tub": [
+          "علبة ياغورت",
+          "دانون"
+        ],
+        "date_piece": [
+          "تمرة دقلة نور"
+        ],
+        "date_medjool": [
+          "تمرة مجهول تافيلالت"
+        ],
+        "medium_plate": [
+          "صحن كسكس",
+          "طاجين"
+        ]
+      },
+      "unitWeightOverrides": {
+        "moroccan_khobz_wedge_est_g": 75,
+        "moroccan_khobz_tajine_commercial_roll_g": 100,
+        "moroccan_breakfast_khobz_serving_g": 150,
+        "maghreb_traditional_baguette_whole_g": 220,
+        "maghreb_baguette_half_g": 110,
+        "msemen_plain_square_est_g": 80,
+        "centrale_danone_morocco_yogurt_g": 110,
+        "algeria_fruit_yogurt_pot_g": 110,
+        "mediterranean_tuna_160g_drained_g": 112,
+        "mini_tuna_80g_drained_g": 54,
+        "deglet_noor_pitted_g": 7
+      },
+      "notes": "Maghreb bread differs structurally from Mashreq pocket pita: communal farran khobz is 20-25 cm wide and 2-3 cm thick and eaten in torn wedges (~75g estimated serving; commercial Khobz Tajine roll = 100g; tracked breakfast serving = 150g), while baguettes weigh 220-250g whole. Laminated msemen (~80g estimated piece, 310 kcal/100g) carries substantially higher fat density than plain khobz. Default grain yield shifts to steamed couscous (YLD_08) and dates default to Deglet Noor (7.1g pitted)."
+    }
+  },
   "cookingYields": [
     {
       "id": "YLD_01",
-      "nameEn": "Egyptian Short-Grain White Rice",
-      "nameAr": "أرز مصري أبيض قصير الحبة",
-      "method": "boiled_simmered",
-      "yieldFactor": 2.6,
+      "nameEn": "Egyptian Short-Grain White Rice (Boiled / Steamed)",
+      "nameAr": "أرز مصري أبيض قصير الحبة (مسلوق/مفلفل)",
+      "method": "boiled_steamed",
+      "yieldFactor": 2.8,
       "range": [
-        2.45,
-        2.75
+        2.6,
+        3
       ],
       "rawKcal": 358,
-      "cookedKcal": 138,
-      "source": "USDA_SR_Dry_Cooked_Ratio"
+      "cookedKcal": 128,
+      "planningKeys": [
+        "rice",
+        "egyptian_rice",
+        "short_grain_white_rice"
+      ],
+      "source": "USDA_FDC_168881_168932 / Bognar_2002 / NNI_Egypt",
+      "notes": "USDA short-grain raw white rice = 358 kcal/100g; at 2.8x yield, 358 / 2.8 = 127.9 kcal/100g (USDA FDC 168932 cooked short-grain reports 130 kcal/100g at 68.5% moisture). Bognar 2002 wet-boiled round rice reaches 3.19x, whereas Egyptian mefalfel absorption cooking yields 2.6-3.0x. Log cooking oil/ghee/vermicelli separately."
     },
     {
       "id": "YLD_02",
-      "nameEn": "Basmati Long-Grain White Rice",
-      "nameAr": "أرز بسمتي طويل الحبة",
-      "method": "soaked_boiled_steamed",
+      "nameEn": "Basmati Long-Grain White Rice (Boiled / Steamed, Plain)",
+      "nameAr": "أرز بسمتي أبيض طويل الحبة (مسلوق/على البخار)",
+      "method": "boiled_steamed",
       "yieldFactor": 2.85,
       "range": [
         2.7,
-        3
+        3.1
       ],
       "rawKcal": 365,
       "cookedKcal": 128,
-      "source": "USDA_Yields_Bognar_2002"
+      "planningKeys": [
+        "basmati_rice",
+        "long_grain_white_rice",
+        "kabsa_rice_base"
+      ],
+      "source": "USDA_FDC_SR_20044 / Bognar_2002",
+      "notes": "USDA SR Legacy long-grain white/Basmati rice = 365 kcal/100g raw -> 130 kcal/100g cooked; UK boiled Basmati = 117 kcal/100g and nutrition guides report 121 kcal/100g. At 2.85x yield (Bognar 2002 polished long-grain boiled/stewed = 2.94-2.98x), 365 / 2.85 = 128.1 kcal/100g. Log Kabsa/Mandi ghee/oil separately."
     },
     {
       "id": "YLD_03",
-      "nameEn": "Whole-Grain Brown Rice",
-      "nameAr": "أرز بني كامل الحبة",
-      "method": "boiled_simmered",
-      "yieldFactor": 2.65,
+      "nameEn": "Brown Long-Grain Rice (Boiled / Steamed)",
+      "nameAr": "أرز بني طويل الحبة (مسلوق)",
+      "method": "boiled_steamed",
+      "yieldFactor": 2.95,
       "range": [
-        2.5,
-        2.8
+        2.6,
+        3.1
       ],
       "rawKcal": 367,
-      "cookedKcal": 138,
-      "source": "USDA_FDC_Ratio"
+      "cookedKcal": 123,
+      "planningKeys": [
+        "brown_rice",
+        "whole_grain_rice"
+      ],
+      "source": "USDA_FDC_169703_169704 / Bognar_2002",
+      "notes": "USDA SR Legacy long-grain brown rice: 367 kcal/100g raw (11.8% water) -> 123 kcal/100g cooked (70.3% water); 367 / 2.95 = 124.4 kcal/100g. Bognar 2002 firmer unpolished boiled rice = 2.60x."
     },
     {
       "id": "YLD_04",
-      "nameEn": "Durum Wheat Pasta / Macaroni",
-      "nameAr": "مكرونة قمح ديورم",
-      "method": "boiled_drained",
+      "nameEn": "Pasta / Spaghetti, Durum Wheat (Boiled, Plain)",
+      "nameAr": "مكرونة / سباجيتي (مسلوقة بدون صلصة)",
+      "method": "boiled",
       "yieldFactor": 2.35,
+      "range": [
+        2.1,
+        2.6
+      ],
+      "rawKcal": 371,
+      "cookedKcal": 158,
+      "planningKeys": [
+        "pasta",
+        "spaghetti",
+        "macaroni",
+        "penne"
+      ],
+      "source": "USDA_FDC_169736_169737 / Bognar_2002",
+      "notes": "USDA SR Legacy dry enriched pasta = 371 kcal/100g -> cooked = 158 kcal/100g (371 / 2.35 = 157.9 kcal exact). Bognar 2002 egg-free hard-wheat pasta boiled al dente = 2.10x, egg noodles up to 2.60x. Overboiled soft pasta drops toward 131-146 kcal/100g."
+    },
+    {
+      "id": "YLD_05",
+      "nameEn": "Bulgur Wheat (Boiled / Steamed Pilaf)",
+      "nameAr": "برغل (مسلوق / مفلفل)",
+      "method": "boiled_steamed",
+      "yieldFactor": 3,
+      "range": [
+        2.5,
+        4.1
+      ],
+      "rawKcal": 342,
+      "cookedKcal": 114,
+      "planningKeys": [
+        "bulgur",
+        "burghul"
+      ],
+      "source": "USDA_FDC / MENA_Pilaf_Calibration",
+      "notes": "USDA dry bulgur = 342 kcal/100g. MENA fluffed burghul pilaf uses moderate water (~3.0x yield -> 114 kcal/100g calculated from 342 / 3.0), whereas USDA high-hydration boiled bulgur absorbs ~4.1x water (83 kcal/100g); 3.0x prevents underestimation on Levantine pilaf."
+    },
+    {
+      "id": "YLD_06",
+      "nameEn": "Freekeh, Roasted Green Durum Wheat (Boiled / Steamed)",
+      "nameAr": "فريك أخضر (مسلوق / مفلفل)",
+      "method": "boiled_steamed",
+      "yieldFactor": 2.95,
+      "range": [
+        2.5,
+        3.1
+      ],
+      "rawKcal": 342,
+      "cookedKcal": 115,
+      "planningKeys": [
+        "freekeh",
+        "frikeh"
+      ],
+      "source": "Secondary_Nutrition_Refs / Culinary_Hydration",
+      "notes": "No primary USDA SR Legacy or Bognar 2002 freekeh yield table was available; secondary nutrition compilations report 342-355 kcal/100g dry and 115 kcal/100g cooked (342 / 2.95 = 115.9 kcal/100g; standard cooking simmers in ~2.5x water volume)."
+    },
+    {
+      "id": "YLD_07",
+      "nameEn": "Rolled Oats Porridge (Cooked with Water)",
+      "nameAr": "شوفان مطبوخ بالماء (عصيدة / بوريدج)",
+      "method": "boiled",
+      "yieldFactor": 5.3,
+      "range": [
+        4.1,
+        5.5
+      ],
+      "rawKcal": 379,
+      "cookedKcal": 71,
+      "planningKeys": [
+        "oats",
+        "oatmeal",
+        "porridge"
+      ],
+      "source": "USDA_FDC_173905 / Bognar_2002",
+      "notes": "USDA dry regular/quick rolled oats = 379 kcal/100g -> cooked with water (FDC 173905, 83.6% water) = 71 kcal/100g (379 / 5.3 = 71.5 kcal). Thick porridge yields ~4.1x per Bognar 2002; cooking with milk raises cooked density to ~116 kcal/100g."
+    },
+    {
+      "id": "YLD_08",
+      "nameEn": "Couscous, Durum Semolina (Steamed, Plain)",
+      "nameAr": "كسكس / كسكسي (مطبوخ على البخار بدون سمن)",
+      "method": "steamed",
+      "yieldFactor": 3.3,
+      "range": [
+        2.5,
+        3.4
+      ],
+      "rawKcal": 376,
+      "cookedKcal": 112,
+      "planningKeys": [
+        "couscous",
+        "kouskous"
+      ],
+      "source": "USDA_FDC_169699_169700",
+      "notes": "USDA SR Legacy dry couscous (FDC 169699) = 376 kcal/100g -> cooked (FDC 169700) = 112 kcal/100g (376 / 3.3 = 113.9 kcal/100g). Denser European BLS steamed couscous reports 156 kcal/100g (~2.4x)."
+    },
+    {
+      "id": "YLD_09",
+      "nameEn": "Fava Beans / Foul Medames (Dry to Stewed / Boiled, Drained)",
+      "nameAr": "فول مدمس (جاف إلى مطبوخ/مسلوق مصفى)",
+      "method": "stewed_boiled",
+      "yieldFactor": 3,
+      "range": [
+        2.6,
+        3.15
+      ],
+      "rawKcal": 341,
+      "cookedKcal": 110,
+      "planningKeys": [
+        "foul",
+        "fava_beans",
+        "broad_beans"
+      ],
+      "source": "USDA_FDC_175205 / Bergstrom_1994",
+      "notes": "USDA mature dry fava beans (FDC 175205) = 341 kcal/100g -> boiled drained = 110 kcal/100g (341 / 3.0 = 113.7 kcal, -3.3% due to soluble solids loss into cooking water per Bergstrom 1994). Canned fava beans with liquid are more diluted at 71 kcal/100g."
+    },
+    {
+      "id": "YLD_10",
+      "nameEn": "Red / Yellow Split Lentils (Boiled, Thick)",
+      "nameAr": "عدس أصفر / أحمر مجروش (مسلوق)",
+      "method": "boiled",
+      "yieldFactor": 3.05,
+      "range": [
+        2.8,
+        3.3
+      ],
+      "rawKcal": 358,
+      "cookedKcal": 116,
+      "planningKeys": [
+        "red_lentils",
+        "yellow_lentils",
+        "adas_asfar"
+      ],
+      "source": "USDA_FDC_172421",
+      "notes": "USDA raw pink/red lentils = 358 kcal/100g; USDA SR Legacy cooked reference is generic boiled drained lentils (FDC 172421, 69.6% water) = 116 kcal/100g (358 / 3.05 = 117.4 kcal/100g). Note: Egyptian/Levantine lentil soup (shorbat adas) adds broth water beyond 3.05x."
+    },
+    {
+      "id": "YLD_11",
+      "nameEn": "Brown / Green Whole Lentils (Boiled — Koshari / Mujadara)",
+      "nameAr": "عدس بجبة / بني أو أخضر كامل (مسلوق)",
+      "method": "boiled",
+      "yieldFactor": 2.95,
+      "range": [
+        2.7,
+        3.1
+      ],
+      "rawKcal": 352,
+      "cookedKcal": 116,
+      "planningKeys": [
+        "brown_lentils",
+        "green_lentils",
+        "adas_bgibba"
+      ],
+      "source": "USDA_FDC_172420_172421 / Bergstrom_1994",
+      "notes": "USDA whole raw lentils (FDC 172420) = 352 kcal/100g (676 kcal / 192g) -> boiled drained (FDC 172421) = 116 kcal/100g (352 / 2.95 = 119.3 kcal, -2.8% reflecting minor solids loss during boiling)."
+    },
+    {
+      "id": "YLD_12",
+      "nameEn": "Chickpeas / Garbanzo Beans (Dry to Boiled)",
+      "nameAr": "حمص الشام / حمص حب (جاف إلى مسلوق)",
+      "method": "boiled",
+      "yieldFactor": 2.3,
       "range": [
         2.15,
         2.5
       ],
-      "rawKcal": 371,
-      "cookedKcal": 158,
-      "source": "USDA_Yields_2012"
-    },
-    {
-      "id": "YLD_05",
-      "nameEn": "Whole Rolled Oats (Porridge in Water)",
-      "nameAr": "شوفان كامل الحبة (بالماء)",
-      "method": "simmered_porridge",
-      "yieldFactor": 4.5,
-      "range": [
-        3.8,
-        5.2
+      "rawKcal": 378,
+      "cookedKcal": 164,
+      "planningKeys": [
+        "chickpeas",
+        "garbanzo",
+        "hummus_grains"
       ],
-      "rawKcal": 379,
-      "cookedKcal": 84,
-      "source": "USDA_FDC_SR"
+      "source": "USDA_FDC_173756_173757",
+      "notes": "USDA SR Legacy dry chickpeas (FDC 173756) = 378 kcal/100g (20.47g protein) -> boiled without salt (FDC 173757) = 164 kcal/100g (8.86g protein); calorie ratio (2.30) and protein ratio (2.31) verify 2.30x. Canned drained chickpeas are slightly wetter at 139 kcal/100g."
     },
     {
-      "id": "YLD_06",
-      "nameEn": "Coarse Bulgur",
-      "nameAr": "برغل خشن",
-      "method": "simmered_pilaf",
-      "yieldFactor": 2.7,
-      "range": [
-        2.5,
-        2.9
-      ],
-      "rawKcal": 342,
-      "cookedKcal": 127,
-      "source": "USDA_FDC_Solids_Ratio"
-    },
-    {
-      "id": "YLD_07",
-      "nameEn": "Semolina Couscous",
-      "nameAr": "كسكسي سميد القمح",
-      "method": "steamed_rehydrated",
-      "yieldFactor": 2.45,
+      "id": "YLD_13",
+      "nameEn": "White Beans / Fasolia Beyda (Dry to Boiled)",
+      "nameAr": "فاصوليا بيضاء جافة (مسلوقة بدون صلصة)",
+      "method": "boiled",
+      "yieldFactor": 2.4,
       "range": [
         2.3,
         2.6
       ],
-      "rawKcal": 376,
-      "cookedKcal": 153,
-      "source": "USDA_FDC_CIQUAL"
-    },
-    {
-      "id": "YLD_08",
-      "nameEn": "Green Roasted Freekeh",
-      "nameAr": "فريكة خضراء محمصة",
-      "method": "simmered_pilaf",
-      "yieldFactor": 2.55,
-      "range": [
-        2.4,
-        2.75
-      ],
-      "rawKcal": 345,
-      "cookedKcal": 135,
-      "source": "FAO_Near_East_Solids_Ratio"
-    },
-    {
-      "id": "YLD_09",
-      "nameEn": "Dried Mature Fava Beans",
-      "nameAr": "فول تدميس جاف (مصفى)",
-      "method": "soaked_simmered_drained",
-      "yieldFactor": 2.55,
-      "range": [
-        2.4,
-        2.75
-      ],
-      "rawKcal": 341,
-      "cookedKcal": 134,
-      "source": "NNI_Egypt_USDA_FDC"
-    },
-    {
-      "id": "YLD_10",
-      "nameEn": "Dried Whole Brown / Green Lentils",
-      "nameAr": "عدس بجبة (بني جاف)",
-      "method": "boiled_drained",
-      "yieldFactor": 2.65,
-      "range": [
-        2.5,
-        2.8
-      ],
-      "rawKcal": 352,
-      "cookedKcal": 133,
-      "source": "FAO_Pulses_Bognar_2002"
-    },
-    {
-      "id": "YLD_11",
-      "nameEn": "Dried Split Red / Yellow Lentils",
-      "nameAr": "عدس أصفر مجروش",
-      "method": "boiled_soft",
-      "yieldFactor": 2.85,
-      "range": [
-        2.65,
-        3.1
-      ],
-      "rawKcal": 358,
-      "cookedKcal": 126,
-      "source": "FAO_Pulses_Bognar_2002"
-    },
-    {
-      "id": "YLD_12",
-      "nameEn": "Dried Chickpeas",
-      "nameAr": "حمص الشام جاف",
-      "method": "soaked_boiled_drained",
-      "yieldFactor": 2.4,
-      "range": [
-        2.25,
-        2.55
-      ],
-      "rawKcal": 378,
-      "cookedKcal": 164,
-      "source": "USDA_FDC_Ratio"
-    },
-    {
-      "id": "YLD_13",
-      "nameEn": "Dried White Beans (Fasolia)",
-      "nameAr": "فاصوليا بيضاء جافة",
-      "method": "soaked_boiled_drained",
-      "yieldFactor": 2.45,
-      "range": [
-        2.35,
-        2.6
-      ],
       "rawKcal": 333,
       "cookedKcal": 139,
-      "source": "Bognar_2002_USDA_FDC"
+      "planningKeys": [
+        "white_beans",
+        "fasolia_beyda",
+        "cannellini"
+      ],
+      "source": "USDA_FDC / Bognar_2002",
+      "notes": "USDA dry mature white beans = 333 kcal/100g -> boiled drained = 139 kcal/100g (333 / 2.40 = 138.8 kcal exact). Aligns with Bognar 2002 Table 20 boiled dry white/red beans = 2.50x."
     },
     {
       "id": "YLD_14",
-      "nameEn": "Dried Red Kidney Beans",
-      "nameAr": "فاصوليا حمراء جافة",
-      "method": "soaked_boiled_drained",
-      "yieldFactor": 2.45,
+      "nameEn": "Red Kidney Beans (Dry to Boiled)",
+      "nameAr": "فاصوليا حمراء جافة (مسلوقة)",
+      "method": "boiled",
+      "yieldFactor": 2.55,
       "range": [
-        2.35,
-        2.6
+        2.4,
+        2.7
       ],
-      "rawKcal": 333,
+      "rawKcal": 337,
       "cookedKcal": 127,
-      "source": "Bognar_2002_USDA_FDC"
+      "planningKeys": [
+        "kidney_beans",
+        "red_beans",
+        "fasolia_hamra"
+      ],
+      "source": "USDA_FDC / Bognar_2002",
+      "notes": "USDA dry red kidney beans = 337 kcal/100g -> boiled drained without salt = 127 kcal/100g (225 kcal / 177g cup; Bognar 2002 boiled dry beans = 2.50x)."
     },
     {
       "id": "YLD_15",
-      "nameEn": "Chicken Breast, Boneless Skinless (Grilled)",
-      "nameAr": "صدر دجاج بدون جلد (مشوي)",
-      "method": "dry_heat_grilled",
-      "yieldFactor": 0.72,
+      "nameEn": "Chicken Breast, Boneless Skinless (Grilled / Dry Roasted)",
+      "nameAr": "صدور دجاج مخلية بدون جلد (مشوية / جريل / بالفرن)",
+      "method": "grilled",
+      "yieldFactor": 0.73,
       "range": [
-        0.68,
-        0.75
+        0.7,
+        0.78
       ],
       "rawKcal": 120,
       "cookedKcal": 165,
-      "source": "USDA_Cooking_Yields_2012"
+      "planningKeys": [
+        "chicken_breast",
+        "chicken_breast_grilled",
+        "shish_tawook_breast"
+      ],
+      "source": "USDA_FDC_171077_171477",
+      "notes": "USDA boneless skinless raw breast (FDC 171077) = 120 kcal/100g (22.5g protein, 73.9% water) -> dry roasted/grilled (FDC 171477) = 165 kcal/100g (31.0g protein, 65.3% water); 120 / 0.73 = 164.4 kcal and 22.5 / 0.73 = 30.8g protein. Lightly grilled high-moisture breast can report 151 kcal/100g (~0.78 yield)."
     },
     {
       "id": "YLD_16",
-      "nameEn": "Chicken Breast, Boneless Skinless (Boiled)",
-      "nameAr": "صدر دجاج بدون جلد (مسلوق)",
-      "method": "moist_heat_poached",
-      "yieldFactor": 0.76,
+      "nameEn": "Chicken Breast, Boneless Skinless (Boiled / Poached)",
+      "nameAr": "صدور دجاج مخلية بدون جلد (مسلوقة)",
+      "method": "boiled",
+      "yieldFactor": 0.79,
       "range": [
-        0.73,
-        0.79
+        0.75,
+        0.82
       ],
       "rawKcal": 120,
-      "cookedKcal": 158,
-      "source": "USDA_Cooking_Yields_2012"
+      "cookedKcal": 151,
+      "planningKeys": [
+        "chicken_breast_boiled",
+        "chicken_breast_poached"
+      ],
+      "source": "USDA_FDC_171077_171478",
+      "notes": "Moist-heat boiling retains more water (68.3% vs 65.3% dry-roasted): USDA stewed/boiled meat-only breast (FDC 171478) = 151 kcal/100g (29.0g protein); 120 / 0.79 = 151.9 kcal/100g."
     },
     {
       "id": "YLD_17",
-      "nameEn": "Chicken Thigh, Boneless Skinless",
-      "nameAr": "ورك دجاج مخلي بدون جلد",
-      "method": "grilled_roasted",
-      "yieldFactor": 0.7,
+      "nameEn": "Chicken Thigh, Boneless Skinless (Roasted / Grilled)",
+      "nameAr": "أوراك دجاج مخلية بدون جلد (مشوية / بالفرن)",
+      "method": "roasted_grilled",
+      "yieldFactor": 0.74,
       "range": [
-        0.66,
-        0.74
+        0.68,
+        0.78
       ],
       "rawKcal": 121,
       "cookedKcal": 179,
-      "source": "USDA_Cooking_Yields_2012"
+      "planningKeys": [
+        "chicken_thigh",
+        "chicken_thigh_roasted",
+        "chicken_thigh_grilled"
+      ],
+      "source": "USDA_FDC_173627_172388",
+      "notes": "USDA skinless raw thigh (FDC 173627) = 121 kcal/100g (149g raw thigh, 4.1g fat) -> roasted meat-only thigh (FDC 172388) = 179 kcal/100g (116g roasted thigh = 0.78 weight ratio, 8.2g fat; dry grilling averages ~0.72-0.78). Note: USDA FDC 172388 reflects roasting with skin removed after cooking, adding rendered skin fat; bone-in leg quarters yield 0.45 cooked edible meat per lb AP."
     },
     {
       "id": "YLD_18",
-      "nameEn": "Lean Beef Retail Cuts (Grilled)",
-      "nameAr": "لحم بقري صافي قليل الدهن (مشوي)",
-      "method": "dry_heat_broiled_grilled",
-      "yieldFactor": 0.71,
+      "nameEn": "Lean Beef, Top Round (Grilled / Broiled)",
+      "nameAr": "لحم بقري قليل الدهن / وش فخدة (مشوي / ستيك)",
+      "method": "grilled",
+      "yieldFactor": 0.72,
       "range": [
-        0.67,
-        0.75
+        0.65,
+        0.78
       ],
-      "rawKcal": 143,
-      "cookedKcal": 201,
-      "source": "USDA_Cooking_Yields_2012"
+      "rawKcal": 135,
+      "cookedKcal": 185,
+      "planningKeys": [
+        "beef_lean",
+        "beef_steak_grilled",
+        "beef_kebab"
+      ],
+      "source": "USDA_FDC / Bognar_2002 / USDA_FBG",
+      "notes": "USDA separable lean top round steak (1/8-in trim, all grades) = 135 kcal/100g raw -> 185 kcal/100g broiled (135 / 0.72 = 187.5 kcal). Confirmed by Bognar 2002 Table 4 medium oven-roasted/grilled beef = 0.72 (+/-0.05; rare 0.78, well-done 0.62) and USDA Food Buying Guide boneless top round = 0.70154."
     },
     {
       "id": "YLD_19",
-      "nameEn": "Lean Beef Cubes (Stewed)",
-      "nameAr": "مكعبات لحم بقري صافي (مسلوق)",
-      "method": "moist_heat_braised_drained",
+      "nameEn": "Lean Beef, Top Round / Stew Cut (Stewed / Braised / Boiled)",
+      "nameAr": "لحم بقري قليل الدهن مكعبات (مسلوق / كباب حلة / طاجن)",
+      "method": "stewed",
       "yieldFactor": 0.65,
       "range": [
-        0.62,
-        0.68
+        0.6,
+        0.72
       ],
-      "rawKcal": 140,
-      "cookedKcal": 215,
-      "source": "USDA_Yields_Bognar_2002"
+      "rawKcal": 135,
+      "cookedKcal": 199,
+      "planningKeys": [
+        "beef_stewed",
+        "beef_boiled",
+        "kebab_halla",
+        "tagine_beef"
+      ],
+      "source": "USDA_FDC / Bognar_2002",
+      "notes": "Prolonged moist simmering (85-95 C) shrinks beef more than medium grilling: Bognar 2002 Table 4 well-done pot-roast/stewed beef = 0.65 (+/-0.04) and boiled beef = 0.60 (+/-0.03). USDA separable lean braised top round = 199 kcal/100g (simmered shank = 201 kcal)."
     },
     {
       "id": "YLD_20",
-      "nameEn": "White Fish Fillet (Tilapia/Hammour)",
-      "nameAr": "فيليه سمك أبيض (بلطي / هامور)",
-      "method": "baked_grilled",
-      "yieldFactor": 0.78,
+      "nameEn": "Minced Beef / Grilled Kofta (90% Lean / 10% Fat)",
+      "nameAr": "لحم بقري مفروم / كفتة مشوية (90% صافي / 10% دهن)",
+      "method": "grilled",
+      "yieldFactor": 0.74,
       "range": [
-        0.74,
-        0.82
+        0.68,
+        0.78
       ],
-      "rawKcal": 96,
-      "cookedKcal": 123,
-      "source": "USDA_Yields_Bognar_2002"
+      "rawKcal": 176,
+      "cookedKcal": 217,
+      "planningKeys": [
+        "minced_beef",
+        "ground_beef",
+        "kofta",
+        "burger_patty"
+      ],
+      "source": "USDA_FDC_174031",
+      "notes": "USDA 90/10 raw ground beef = 176 kcal/100g (10g fat) -> broiled patty (FDC 174031) = 217 kcal/100g (26.1g protein, 11.8g fat, 61.2% water). Because Bognar Table 7 and USDA Cooking Yields numeric tables were unavailable in excerpts, 0.74 is derived from USDA raw-to-broiled composition; cooked kcal sits ~9% below 176 / 0.74 because melted fat drips off on the grill."
     },
     {
       "id": "YLD_21",
-      "nameEn": "Peeled Raw Shrimp / Prawns",
-      "nameAr": "جمبري مقشر",
-      "method": "boiled_grilled",
-      "yieldFactor": 0.75,
+      "nameEn": "Lamb Leg, Boneless Separable Lean (Roasted / Grilled)",
+      "nameAr": "لحم ضاني / خروف قليل الدهن (مشوي / بالفرن)",
+      "method": "roasted_grilled",
+      "yieldFactor": 0.68,
       "range": [
-        0.71,
-        0.79
+        0.57,
+        0.76
       ],
-      "rawKcal": 85,
-      "cookedKcal": 113,
-      "source": "USDA_Cooking_Yields_2012"
+      "rawKcal": 128,
+      "cookedKcal": 191,
+      "planningKeys": [
+        "lamb",
+        "lamb_lean",
+        "mutton_lean"
+      ],
+      "source": "USDA_FDC / Bognar_2002",
+      "notes": "USDA separable lean lamb leg (1/4-in trim) = 128 kcal/100g raw -> 191 kcal/100g roasted (128 / 0.68 = 188.2 kcal). Bognar 2002 Table 8 boneless roast lamb spans 0.76 (70-80 C) to 0.57 (>90 C well-done)."
     },
     {
       "id": "YLD_22",
-      "nameEn": "Potatoes, Peeled (Boiled)",
-      "nameAr": "بطاطس مقشرة (مسلوقة)",
-      "method": "boiled_drained",
-      "yieldFactor": 0.98,
+      "nameEn": "Lamb Leg, Lean & Fat 1/8-in Trim (Roasted / Mandi / Mechoui)",
+      "nameAr": "لحم ضاني بالدهن — مندي / مشوي خليجي ومغاربي",
+      "method": "roasted_grilled",
+      "yieldFactor": 0.66,
       "range": [
-        0.95,
-        1.02
+        0.55,
+        0.75
       ],
-      "rawKcal": 77,
-      "cookedKcal": 79,
-      "source": "USDA_Yields_Bognar_2002"
+      "rawKcal": 209,
+      "cookedKcal": 242,
+      "planningKeys": [
+        "lamb_fatty",
+        "mandi_lamb",
+        "mechoui_lamb"
+      ],
+      "source": "USDA_FDC / Bognar_2002",
+      "notes": "Traditional Gulf Mandi/Haneeth and Maghrebi Mechoui retain surface fat: USDA 1/8-in fat lamb leg = 209 kcal raw -> 242 kcal roasted (1/4-in trim: 230 raw -> 258 cooked). Fat rendering keeps cooked kcal well below pure-moisture concentration (Bognar edible yield with bone = 0.48-0.66)."
     },
     {
       "id": "YLD_23",
-      "nameEn": "Potatoes, Whole/Wedges (Baked)",
-      "nameAr": "بطاطس (مشوية بالفرن)",
-      "method": "dry_heat_baked",
-      "yieldFactor": 0.8,
+      "nameEn": "Beef Liver (Pan-Seared / Grilled, Dry Basis)",
+      "nameAr": "كبدة بقري (مشوية / تشويح بدون زيت مضاف)",
+      "method": "pan_seared_grilled",
+      "yieldFactor": 0.75,
       "range": [
-        0.76,
-        0.84
+        0.7,
+        0.8
+      ],
+      "rawKcal": 135,
+      "cookedKcal": 175,
+      "planningKeys": [
+        "beef_liver",
+        "kebda",
+        "kebda_eskandarani"
+      ],
+      "source": "USDA_FDC_168627",
+      "notes": "USDA raw beef liver = 135 kcal/100g (20g protein) -> pan-fried (FDC 168627) = 175 kcal/100g (26.5g protein, 61.8% water); braised liver reaches 191 kcal/100g (~0.70 yield). Because Bognar Table 11 and USDA Yield Table numeric data for liver were unavailable in excerpts, 0.75 is derived from USDA raw-to-cooked protein/energy concentration (135 / 0.75 = 180 kcal). Log Alexandrian liver cooking oil separately."
+    },
+    {
+      "id": "YLD_24",
+      "nameEn": "Tilapia / Bolti Fillet (Grilled / Dry Heat)",
+      "nameAr": "سمك بلطي فيليه (مشوي / بالفرن بدون زيت)",
+      "method": "grilled",
+      "yieldFactor": 0.75,
+      "range": [
+        0.72,
+        0.78
+      ],
+      "rawKcal": 96,
+      "cookedKcal": 128,
+      "planningKeys": [
+        "tilapia",
+        "bolti_fillet",
+        "white_fish_grilled"
+      ],
+      "source": "USDA_FDC_175176_175177",
+      "notes": "Exact USDA SR Legacy match: 1 raw tilapia fillet (116g, 96 kcal/100g) -> 1 dry-heat cooked fillet (87g, 128 kcal/100g); 87 / 116 = 0.750 and 96 / 0.75 = 128.0 kcal/100g exact."
+    },
+    {
+      "id": "YLD_25",
+      "nameEn": "Whole Tilapia / Bolti (Grilled, As-Purchased to Cooked Edible Flesh)",
+      "nameAr": "سمك بلطي كامل مشوي بالردة (صافي اللحم من الوزن الكامل)",
+      "method": "grilled_whole_edible",
+      "yieldFactor": 0.35,
+      "range": [
+        0.26,
+        0.42
+      ],
+      "rawKcal": 45,
+      "cookedKcal": 128,
+      "planningKeys": [
+        "whole_tilapia",
+        "bolti_whole_grilled"
+      ],
+      "source": "FAO_Fisheries / Tilapia_Dressing_Studies / USDA_FDC",
+      "notes": "Mechanical fillet/mince yield from whole un-gutted Nile tilapia is 30-34% raw edible flesh, which after 0.75 grilling shrinkage leaves ~0.25-0.26 cooked meat from un-gutted weight; for gutted market Bolti hand-picked off the bone, estimated cooked edible yield is ~0.35 (range 0.26-0.42; raw_kcal_per_100g = 45 reflects whole AP weight -> 128 kcal/100g cooked flesh)."
+    },
+    {
+      "id": "YLD_26",
+      "nameEn": "Shrimp / Prawns, Peeled (Boiled / Steamed)",
+      "nameAr": "جمبري مقشر (مسلوق / على البخار)",
+      "method": "boiled",
+      "yieldFactor": 0.82,
+      "range": [
+        0.75,
+        0.86
+      ],
+      "rawKcal": 85,
+      "cookedKcal": 99,
+      "planningKeys": [
+        "shrimp_boiled",
+        "prawns_boiled",
+        "gambari_maslouq"
+      ],
+      "source": "USDA_FDC_175180",
+      "notes": "USDA mixed-species raw peeled shrimp = 85 kcal/100g (farm-raised can be 71 kcal) -> moist cooked shrimp (FDC 175180, 74.4% water) = 99 kcal/100g (84 kcal / 85g). If starting from raw shell-on shrimp, peeling removes ~40% shell refuse first (2.5 lb shell-on -> 1.5 lb peeled)."
+    },
+    {
+      "id": "YLD_27",
+      "nameEn": "Shrimp / Prawns, Peeled (Grilled)",
+      "nameAr": "جمبري مقشر (مشوي)",
+      "method": "grilled",
+      "yieldFactor": 0.72,
+      "range": [
+        0.68,
+        0.76
+      ],
+      "rawKcal": 85,
+      "cookedKcal": 119,
+      "planningKeys": [
+        "shrimp_grilled",
+        "prawns_grilled",
+        "gambari_mashwi"
+      ],
+      "source": "USDA_FDC_171971",
+      "notes": "Dry-heat grilling evaporates more moisture than boiling: USDA cooked shrimp (FDC 171971, 71.5% water) = 119 kcal/100g (179 kcal / 150g); 85 / 0.72 = 118.1 kcal/100g."
+    },
+    {
+      "id": "YLD_28",
+      "nameEn": "White Potatoes, Peeled (Boiled)",
+      "nameAr": "بطاطس مقشرة (مسلوقة)",
+      "method": "boiled",
+      "yieldFactor": 0.98,
+      "range": [
+        0.94,
+        1.01
       ],
       "rawKcal": 77,
-      "cookedKcal": 96,
-      "source": "USDA_Cooking_Yields_2012"
+      "cookedKcal": 86,
+      "planningKeys": [
+        "potato_boiled",
+        "batates_maslouqa"
+      ],
+      "source": "Bognar_2002 / USDA_FDC_170026_170440",
+      "notes": "Bognar 2002 (n=272) measures peeled raw-to-boiled potato weight yield at 1.00 (+/-0.01; steamed = 0.98). USDA lists raw flesh-and-skin (FDC 170026) at 77 kcal/100g (79.2% water) and peeled boiled (FDC 170440) at 86 kcal/100g (77.5% water), with the +9 kcal/100g gap driven by skin removal and slight moisture difference."
+    },
+    {
+      "id": "YLD_29",
+      "nameEn": "White Potatoes (Oven-Baked / Air-Fried Oil-Free)",
+      "nameAr": "بطاطس بالقشر أو مكعبات (مشوية بالفرن بدون زيت)",
+      "method": "baked",
+      "yieldFactor": 0.82,
+      "range": [
+        0.78,
+        0.86
+      ],
+      "rawKcal": 77,
+      "cookedKcal": 93,
+      "planningKeys": [
+        "potato_baked",
+        "potato_roasted",
+        "batates_forn"
+      ],
+      "source": "USDA_FDC_170026_170093",
+      "notes": "Exact USDA SR Legacy raw-to-baked match: medium raw potato with skin (213g, 77 kcal/100g) -> medium baked with skin (173g, 93 kcal/100g); 173 / 213 = 0.812 and 77 / 0.82 = 93.9 kcal/100g."
+    },
+    {
+      "id": "YLD_30",
+      "nameEn": "Sweet Potatoes / Batata (Oven-Baked)",
+      "nameAr": "بطاطا حلوة (مشوية بالفرن / عربة)",
+      "method": "baked",
+      "yieldFactor": 0.86,
+      "range": [
+        0.8,
+        0.92
+      ],
+      "rawKcal": 86,
+      "cookedKcal": 90,
+      "planningKeys": [
+        "sweet_potato",
+        "batata_helwa"
+      ],
+      "source": "USDA_FDC_168482_168483",
+      "notes": "USDA SR Legacy medium raw sweet potato (FDC 168482: 133g, 86 kcal/100g, 77.3% water) -> medium baked in skin (FDC 168483: 114g, 90 kcal/100g, 75.8% water); 114 / 133 = 0.857222. Heavily caramelized street-cart roasted Egyptian batata loses slightly more moisture (~0.80 yield)."
+    },
+    {
+      "id": "YLD_31",
+      "nameEn": "Mixed Vegetables (Steamed, Oil-Free)",
+      "nameAr": "خضار مشكل — بسلة وجزر وفاصوليا وبروكلي (على البخار / سوتيه بدون زيت)",
+      "method": "steamed",
+      "yieldFactor": 0.98,
+      "range": [
+        0.92,
+        1.04
+      ],
+      "rawKcal": 72,
+      "cookedKcal": 73,
+      "planningKeys": [
+        "mixed_vegetables_steamed",
+        "saute_vegetables"
+      ],
+      "source": "Bognar_2002 / USDA_FDC_170471",
+      "notes": "Bognar 2002 Table 19 steamed vegetables stay near 1.00 (broccoli steamed 1.04, cauliflower steamed 0.95, flower vegetables steamed 1.00). USDA frozen mixed vegetables unprepared (FDC 170471) = 72 kcal/100g; 73 kcal/100g is calculated from 72 / 0.98 because USDA SR Legacy does not publish a separate steamed entry."
+    },
+    {
+      "id": "YLD_32",
+      "nameEn": "Mixed Starchy/Green Vegetables (Boiled / Stewed, Oil-Free)",
+      "nameAr": "خضار مشكل — بسلة وجزر وفاصوليا (مسلوق / مطبوخ ني في ني بدون زيت)",
+      "method": "stewed_boiled",
+      "yieldFactor": 1.05,
+      "range": [
+        0.92,
+        1.13
+      ],
+      "rawKcal": 72,
+      "cookedKcal": 65,
+      "planningKeys": [
+        "mixed_vegetables_stewed",
+        "mixed_vegetables_boiled"
+      ],
+      "source": "USDA_FDC_170471 / Bognar_2002",
+      "notes": "USDA frozen mixed vegetables (peas, carrots, green beans, corn): 72 kcal raw -> 65 kcal boiled drained without salt (60 kcal with salt), reflecting mild water uptake and soluble sugar leaching. Bognar 2002 Table 19 stewed broccoli = 1.02, stewed pumpkin/squash = 1.13154. Log added tomato sauce/ghee in Egyptian tabikh separately."
+    },
+    {
+      "id": "YLD_33",
+      "nameEn": "Watery Fruiting Vegetables — Zucchini / Eggplant / Peppers (Stewed, Oil-Free)",
+      "nameAr": "خضار مائي مطبوخ — كوسة / باذنجان / فلفل / تورلي (بدون زيت)",
+      "method": "stewed",
+      "yieldFactor": 0.76,
+      "range": [
+        0.73,
+        0.8
+      ],
+      "rawKcal": 20,
+      "cookedKcal": 26,
+      "planningKeys": [
+        "fruiting_vegetables_stewed",
+        "torly_zucchini_eggplant"
+      ],
+      "source": "Bognar_2002_Table_19 / USDA_FDC",
+      "notes": "High-water fruiting vegetables shrink markedly during stewing: Bognar 2002 Table 19 measures fruit vegetables stew = 0.76 (zucchini stew 0.73, paprika stew 0.74, eggplant stew 0.80). Composite raw baseline (~20 kcal/100g, e.g., raw zucchini 17 kcal, raw tomato 18 kcal) concentrates to ~26 kcal/100g cooked oil-free (20 / 0.76 = 26.3)."
     }
   ],
   "yieldByPlanningKey": {
-    "rice": 2.6,
+    "rice": 2.8,
     "basmati": 2.85,
-    "brownrice": 2.65,
+    "brownrice": 2.95,
     "pasta": 2.35,
-    "oats": 4.5,
-    "bulgur": 2.7,
-    "couscous": 2.45,
-    "freekeh": 2.55,
+    "oats": 5.3,
+    "bulgur": 3,
+    "couscous": 3.3,
+    "freekeh": 2.95,
     "quinoa": 2.6,
-    "fava": 2.55,
-    "lentils": 2.65,
-    "chickpeas": 2.4,
-    "whitebeans": 2.45,
-    "kidney": 2.45,
+    "fava": 3,
+    "lentils": 2.95,
+    "chickpeas": 2.3,
+    "whitebeans": 2.4,
+    "kidney": 2.55,
     "soybeans": 2.3,
-    "chicken": 2.45,
-    "chickenthigh": 0.72,
-    "beef": 0.76,
-    "lamb": 0.7,
-    "turkey": 2.45,
-    "liver": 0.65,
-    "fish": 0.78,
-    "seabass": 0.78,
+    "chicken": 0.73,
+    "chickenthigh": 0.74,
+    "beef": 0.72,
+    "lamb": 0.68,
+    "turkey": 0.73,
+    "liver": 0.75,
+    "fish": 0.75,
+    "seabass": 0.75,
     "salmon": 0.75,
-    "shrimp": 0.98,
-    "potato": 0.9,
-    "sweetpotato": 0.88,
-    "zucchini": 0.9,
+    "shrimp": 0.82,
+    "potato": 0.98,
+    "sweetpotato": 0.86,
+    "zucchini": 0.76,
     "okra": 0.9,
     "peas": 0.92,
     "greenbeans": 0.9,
     "spinach": 0.85,
-    "eggplant": 0.85,
+    "eggplant": 0.76,
     "broccoli": 0.92,
     "cauliflower": 0.92,
     "taro": 0.9,
     "beetroot": 0.9,
     "pumpkin": 0.88,
-    "mushrooms": 0.8
+    "mushrooms": 0.8,
+    "egyptian_rice": 2.8,
+    "short_grain_white_rice": 2.8,
+    "basmati_rice": 2.85,
+    "long_grain_white_rice": 2.85,
+    "kabsa_rice_base": 2.85,
+    "brown_rice": 2.95,
+    "whole_grain_rice": 2.95,
+    "spaghetti": 2.35,
+    "macaroni": 2.35,
+    "penne": 2.35,
+    "burghul": 3,
+    "frikeh": 2.95,
+    "oatmeal": 5.3,
+    "porridge": 5.3,
+    "kouskous": 3.3,
+    "foul": 3,
+    "fava_beans": 3,
+    "broad_beans": 3,
+    "red_lentils": 3.05,
+    "yellow_lentils": 3.05,
+    "adas_asfar": 3.05,
+    "brown_lentils": 2.95,
+    "green_lentils": 2.95,
+    "adas_bgibba": 2.95,
+    "garbanzo": 2.3,
+    "hummus_grains": 2.3,
+    "white_beans": 2.4,
+    "fasolia_beyda": 2.4,
+    "cannellini": 2.4,
+    "kidney_beans": 2.55,
+    "red_beans": 2.55,
+    "fasolia_hamra": 2.55,
+    "chicken_breast": 0.73,
+    "chicken_breast_grilled": 0.73,
+    "shish_tawook_breast": 0.73,
+    "chicken_breast_boiled": 0.79,
+    "chicken_breast_poached": 0.79,
+    "chicken_thigh": 0.74,
+    "chicken_thigh_roasted": 0.74,
+    "chicken_thigh_grilled": 0.74,
+    "beef_lean": 0.72,
+    "beef_steak_grilled": 0.72,
+    "beef_kebab": 0.72,
+    "beef_stewed": 0.65,
+    "beef_boiled": 0.65,
+    "kebab_halla": 0.65,
+    "tagine_beef": 0.65,
+    "minced_beef": 0.74,
+    "ground_beef": 0.74,
+    "kofta": 0.74,
+    "burger_patty": 0.74,
+    "lamb_lean": 0.68,
+    "mutton_lean": 0.68,
+    "lamb_fatty": 0.66,
+    "mandi_lamb": 0.66,
+    "mechoui_lamb": 0.66,
+    "beef_liver": 0.75,
+    "kebda": 0.75,
+    "kebda_eskandarani": 0.75,
+    "tilapia": 0.75,
+    "bolti_fillet": 0.75,
+    "white_fish_grilled": 0.75,
+    "whole_tilapia": 0.35,
+    "bolti_whole_grilled": 0.35,
+    "shrimp_boiled": 0.82,
+    "prawns_boiled": 0.82,
+    "gambari_maslouq": 0.82,
+    "shrimp_grilled": 0.72,
+    "prawns_grilled": 0.72,
+    "gambari_mashwi": 0.72,
+    "potato_boiled": 0.98,
+    "batates_maslouqa": 0.98,
+    "potato_baked": 0.82,
+    "potato_roasted": 0.82,
+    "batates_forn": 0.82,
+    "sweet_potato": 0.86,
+    "batata_helwa": 0.86,
+    "mixed_vegetables_steamed": 0.98,
+    "saute_vegetables": 0.98,
+    "mixed_vegetables_stewed": 1.05,
+    "mixed_vegetables_boiled": 1.05,
+    "fruiting_vegetables_stewed": 0.76,
+    "torly_zucchini_eggplant": 0.76,
+    "chickenboiled": 0.79,
+    "pepper": 0.76
+  },
+  "yieldDetailsByPlanningKey": {
+    "rice": {
+      "yieldId": "YLD_01",
+      "yieldFactor": 2.8,
+      "range": [
+        2.6,
+        3
+      ],
+      "method": "boiled_steamed",
+      "rawKcal": 358,
+      "cookedKcal": 128
+    },
+    "egyptian_rice": {
+      "yieldId": "YLD_01",
+      "yieldFactor": 2.8,
+      "range": [
+        2.6,
+        3
+      ],
+      "method": "boiled_steamed",
+      "rawKcal": 358,
+      "cookedKcal": 128
+    },
+    "short_grain_white_rice": {
+      "yieldId": "YLD_01",
+      "yieldFactor": 2.8,
+      "range": [
+        2.6,
+        3
+      ],
+      "method": "boiled_steamed",
+      "rawKcal": 358,
+      "cookedKcal": 128
+    },
+    "basmati_rice": {
+      "yieldId": "YLD_02",
+      "yieldFactor": 2.85,
+      "range": [
+        2.7,
+        3.1
+      ],
+      "method": "boiled_steamed",
+      "rawKcal": 365,
+      "cookedKcal": 128
+    },
+    "long_grain_white_rice": {
+      "yieldId": "YLD_02",
+      "yieldFactor": 2.85,
+      "range": [
+        2.7,
+        3.1
+      ],
+      "method": "boiled_steamed",
+      "rawKcal": 365,
+      "cookedKcal": 128
+    },
+    "kabsa_rice_base": {
+      "yieldId": "YLD_02",
+      "yieldFactor": 2.85,
+      "range": [
+        2.7,
+        3.1
+      ],
+      "method": "boiled_steamed",
+      "rawKcal": 365,
+      "cookedKcal": 128
+    },
+    "brown_rice": {
+      "yieldId": "YLD_03",
+      "yieldFactor": 2.95,
+      "range": [
+        2.6,
+        3.1
+      ],
+      "method": "boiled_steamed",
+      "rawKcal": 367,
+      "cookedKcal": 123
+    },
+    "whole_grain_rice": {
+      "yieldId": "YLD_03",
+      "yieldFactor": 2.95,
+      "range": [
+        2.6,
+        3.1
+      ],
+      "method": "boiled_steamed",
+      "rawKcal": 367,
+      "cookedKcal": 123
+    },
+    "pasta": {
+      "yieldId": "YLD_04",
+      "yieldFactor": 2.35,
+      "range": [
+        2.1,
+        2.6
+      ],
+      "method": "boiled",
+      "rawKcal": 371,
+      "cookedKcal": 158
+    },
+    "spaghetti": {
+      "yieldId": "YLD_04",
+      "yieldFactor": 2.35,
+      "range": [
+        2.1,
+        2.6
+      ],
+      "method": "boiled",
+      "rawKcal": 371,
+      "cookedKcal": 158
+    },
+    "macaroni": {
+      "yieldId": "YLD_04",
+      "yieldFactor": 2.35,
+      "range": [
+        2.1,
+        2.6
+      ],
+      "method": "boiled",
+      "rawKcal": 371,
+      "cookedKcal": 158
+    },
+    "penne": {
+      "yieldId": "YLD_04",
+      "yieldFactor": 2.35,
+      "range": [
+        2.1,
+        2.6
+      ],
+      "method": "boiled",
+      "rawKcal": 371,
+      "cookedKcal": 158
+    },
+    "bulgur": {
+      "yieldId": "YLD_05",
+      "yieldFactor": 3,
+      "range": [
+        2.5,
+        4.1
+      ],
+      "method": "boiled_steamed",
+      "rawKcal": 342,
+      "cookedKcal": 114
+    },
+    "burghul": {
+      "yieldId": "YLD_05",
+      "yieldFactor": 3,
+      "range": [
+        2.5,
+        4.1
+      ],
+      "method": "boiled_steamed",
+      "rawKcal": 342,
+      "cookedKcal": 114
+    },
+    "freekeh": {
+      "yieldId": "YLD_06",
+      "yieldFactor": 2.95,
+      "range": [
+        2.5,
+        3.1
+      ],
+      "method": "boiled_steamed",
+      "rawKcal": 342,
+      "cookedKcal": 115
+    },
+    "frikeh": {
+      "yieldId": "YLD_06",
+      "yieldFactor": 2.95,
+      "range": [
+        2.5,
+        3.1
+      ],
+      "method": "boiled_steamed",
+      "rawKcal": 342,
+      "cookedKcal": 115
+    },
+    "oats": {
+      "yieldId": "YLD_07",
+      "yieldFactor": 5.3,
+      "range": [
+        4.1,
+        5.5
+      ],
+      "method": "boiled",
+      "rawKcal": 379,
+      "cookedKcal": 71
+    },
+    "oatmeal": {
+      "yieldId": "YLD_07",
+      "yieldFactor": 5.3,
+      "range": [
+        4.1,
+        5.5
+      ],
+      "method": "boiled",
+      "rawKcal": 379,
+      "cookedKcal": 71
+    },
+    "porridge": {
+      "yieldId": "YLD_07",
+      "yieldFactor": 5.3,
+      "range": [
+        4.1,
+        5.5
+      ],
+      "method": "boiled",
+      "rawKcal": 379,
+      "cookedKcal": 71
+    },
+    "couscous": {
+      "yieldId": "YLD_08",
+      "yieldFactor": 3.3,
+      "range": [
+        2.5,
+        3.4
+      ],
+      "method": "steamed",
+      "rawKcal": 376,
+      "cookedKcal": 112
+    },
+    "kouskous": {
+      "yieldId": "YLD_08",
+      "yieldFactor": 3.3,
+      "range": [
+        2.5,
+        3.4
+      ],
+      "method": "steamed",
+      "rawKcal": 376,
+      "cookedKcal": 112
+    },
+    "foul": {
+      "yieldId": "YLD_09",
+      "yieldFactor": 3,
+      "range": [
+        2.6,
+        3.15
+      ],
+      "method": "stewed_boiled",
+      "rawKcal": 341,
+      "cookedKcal": 110
+    },
+    "fava_beans": {
+      "yieldId": "YLD_09",
+      "yieldFactor": 3,
+      "range": [
+        2.6,
+        3.15
+      ],
+      "method": "stewed_boiled",
+      "rawKcal": 341,
+      "cookedKcal": 110
+    },
+    "broad_beans": {
+      "yieldId": "YLD_09",
+      "yieldFactor": 3,
+      "range": [
+        2.6,
+        3.15
+      ],
+      "method": "stewed_boiled",
+      "rawKcal": 341,
+      "cookedKcal": 110
+    },
+    "red_lentils": {
+      "yieldId": "YLD_10",
+      "yieldFactor": 3.05,
+      "range": [
+        2.8,
+        3.3
+      ],
+      "method": "boiled",
+      "rawKcal": 358,
+      "cookedKcal": 116
+    },
+    "yellow_lentils": {
+      "yieldId": "YLD_10",
+      "yieldFactor": 3.05,
+      "range": [
+        2.8,
+        3.3
+      ],
+      "method": "boiled",
+      "rawKcal": 358,
+      "cookedKcal": 116
+    },
+    "adas_asfar": {
+      "yieldId": "YLD_10",
+      "yieldFactor": 3.05,
+      "range": [
+        2.8,
+        3.3
+      ],
+      "method": "boiled",
+      "rawKcal": 358,
+      "cookedKcal": 116
+    },
+    "brown_lentils": {
+      "yieldId": "YLD_11",
+      "yieldFactor": 2.95,
+      "range": [
+        2.7,
+        3.1
+      ],
+      "method": "boiled",
+      "rawKcal": 352,
+      "cookedKcal": 116
+    },
+    "green_lentils": {
+      "yieldId": "YLD_11",
+      "yieldFactor": 2.95,
+      "range": [
+        2.7,
+        3.1
+      ],
+      "method": "boiled",
+      "rawKcal": 352,
+      "cookedKcal": 116
+    },
+    "adas_bgibba": {
+      "yieldId": "YLD_11",
+      "yieldFactor": 2.95,
+      "range": [
+        2.7,
+        3.1
+      ],
+      "method": "boiled",
+      "rawKcal": 352,
+      "cookedKcal": 116
+    },
+    "chickpeas": {
+      "yieldId": "YLD_12",
+      "yieldFactor": 2.3,
+      "range": [
+        2.15,
+        2.5
+      ],
+      "method": "boiled",
+      "rawKcal": 378,
+      "cookedKcal": 164
+    },
+    "garbanzo": {
+      "yieldId": "YLD_12",
+      "yieldFactor": 2.3,
+      "range": [
+        2.15,
+        2.5
+      ],
+      "method": "boiled",
+      "rawKcal": 378,
+      "cookedKcal": 164
+    },
+    "hummus_grains": {
+      "yieldId": "YLD_12",
+      "yieldFactor": 2.3,
+      "range": [
+        2.15,
+        2.5
+      ],
+      "method": "boiled",
+      "rawKcal": 378,
+      "cookedKcal": 164
+    },
+    "white_beans": {
+      "yieldId": "YLD_13",
+      "yieldFactor": 2.4,
+      "range": [
+        2.3,
+        2.6
+      ],
+      "method": "boiled",
+      "rawKcal": 333,
+      "cookedKcal": 139
+    },
+    "fasolia_beyda": {
+      "yieldId": "YLD_13",
+      "yieldFactor": 2.4,
+      "range": [
+        2.3,
+        2.6
+      ],
+      "method": "boiled",
+      "rawKcal": 333,
+      "cookedKcal": 139
+    },
+    "cannellini": {
+      "yieldId": "YLD_13",
+      "yieldFactor": 2.4,
+      "range": [
+        2.3,
+        2.6
+      ],
+      "method": "boiled",
+      "rawKcal": 333,
+      "cookedKcal": 139
+    },
+    "kidney_beans": {
+      "yieldId": "YLD_14",
+      "yieldFactor": 2.55,
+      "range": [
+        2.4,
+        2.7
+      ],
+      "method": "boiled",
+      "rawKcal": 337,
+      "cookedKcal": 127
+    },
+    "red_beans": {
+      "yieldId": "YLD_14",
+      "yieldFactor": 2.55,
+      "range": [
+        2.4,
+        2.7
+      ],
+      "method": "boiled",
+      "rawKcal": 337,
+      "cookedKcal": 127
+    },
+    "fasolia_hamra": {
+      "yieldId": "YLD_14",
+      "yieldFactor": 2.55,
+      "range": [
+        2.4,
+        2.7
+      ],
+      "method": "boiled",
+      "rawKcal": 337,
+      "cookedKcal": 127
+    },
+    "chicken_breast": {
+      "yieldId": "YLD_15",
+      "yieldFactor": 0.73,
+      "range": [
+        0.7,
+        0.78
+      ],
+      "method": "grilled",
+      "rawKcal": 120,
+      "cookedKcal": 165
+    },
+    "chicken_breast_grilled": {
+      "yieldId": "YLD_15",
+      "yieldFactor": 0.73,
+      "range": [
+        0.7,
+        0.78
+      ],
+      "method": "grilled",
+      "rawKcal": 120,
+      "cookedKcal": 165
+    },
+    "shish_tawook_breast": {
+      "yieldId": "YLD_15",
+      "yieldFactor": 0.73,
+      "range": [
+        0.7,
+        0.78
+      ],
+      "method": "grilled",
+      "rawKcal": 120,
+      "cookedKcal": 165
+    },
+    "chicken_breast_boiled": {
+      "yieldId": "YLD_16",
+      "yieldFactor": 0.79,
+      "range": [
+        0.75,
+        0.82
+      ],
+      "method": "boiled",
+      "rawKcal": 120,
+      "cookedKcal": 151
+    },
+    "chicken_breast_poached": {
+      "yieldId": "YLD_16",
+      "yieldFactor": 0.79,
+      "range": [
+        0.75,
+        0.82
+      ],
+      "method": "boiled",
+      "rawKcal": 120,
+      "cookedKcal": 151
+    },
+    "chicken_thigh": {
+      "yieldId": "YLD_17",
+      "yieldFactor": 0.74,
+      "range": [
+        0.68,
+        0.78
+      ],
+      "method": "roasted_grilled",
+      "rawKcal": 121,
+      "cookedKcal": 179
+    },
+    "chicken_thigh_roasted": {
+      "yieldId": "YLD_17",
+      "yieldFactor": 0.74,
+      "range": [
+        0.68,
+        0.78
+      ],
+      "method": "roasted_grilled",
+      "rawKcal": 121,
+      "cookedKcal": 179
+    },
+    "chicken_thigh_grilled": {
+      "yieldId": "YLD_17",
+      "yieldFactor": 0.74,
+      "range": [
+        0.68,
+        0.78
+      ],
+      "method": "roasted_grilled",
+      "rawKcal": 121,
+      "cookedKcal": 179
+    },
+    "beef_lean": {
+      "yieldId": "YLD_18",
+      "yieldFactor": 0.72,
+      "range": [
+        0.65,
+        0.78
+      ],
+      "method": "grilled",
+      "rawKcal": 135,
+      "cookedKcal": 185
+    },
+    "beef_steak_grilled": {
+      "yieldId": "YLD_18",
+      "yieldFactor": 0.72,
+      "range": [
+        0.65,
+        0.78
+      ],
+      "method": "grilled",
+      "rawKcal": 135,
+      "cookedKcal": 185
+    },
+    "beef_kebab": {
+      "yieldId": "YLD_18",
+      "yieldFactor": 0.72,
+      "range": [
+        0.65,
+        0.78
+      ],
+      "method": "grilled",
+      "rawKcal": 135,
+      "cookedKcal": 185
+    },
+    "beef_stewed": {
+      "yieldId": "YLD_19",
+      "yieldFactor": 0.65,
+      "range": [
+        0.6,
+        0.72
+      ],
+      "method": "stewed",
+      "rawKcal": 135,
+      "cookedKcal": 199
+    },
+    "beef_boiled": {
+      "yieldId": "YLD_19",
+      "yieldFactor": 0.65,
+      "range": [
+        0.6,
+        0.72
+      ],
+      "method": "stewed",
+      "rawKcal": 135,
+      "cookedKcal": 199
+    },
+    "kebab_halla": {
+      "yieldId": "YLD_19",
+      "yieldFactor": 0.65,
+      "range": [
+        0.6,
+        0.72
+      ],
+      "method": "stewed",
+      "rawKcal": 135,
+      "cookedKcal": 199
+    },
+    "tagine_beef": {
+      "yieldId": "YLD_19",
+      "yieldFactor": 0.65,
+      "range": [
+        0.6,
+        0.72
+      ],
+      "method": "stewed",
+      "rawKcal": 135,
+      "cookedKcal": 199
+    },
+    "minced_beef": {
+      "yieldId": "YLD_20",
+      "yieldFactor": 0.74,
+      "range": [
+        0.68,
+        0.78
+      ],
+      "method": "grilled",
+      "rawKcal": 176,
+      "cookedKcal": 217
+    },
+    "ground_beef": {
+      "yieldId": "YLD_20",
+      "yieldFactor": 0.74,
+      "range": [
+        0.68,
+        0.78
+      ],
+      "method": "grilled",
+      "rawKcal": 176,
+      "cookedKcal": 217
+    },
+    "kofta": {
+      "yieldId": "YLD_20",
+      "yieldFactor": 0.74,
+      "range": [
+        0.68,
+        0.78
+      ],
+      "method": "grilled",
+      "rawKcal": 176,
+      "cookedKcal": 217
+    },
+    "burger_patty": {
+      "yieldId": "YLD_20",
+      "yieldFactor": 0.74,
+      "range": [
+        0.68,
+        0.78
+      ],
+      "method": "grilled",
+      "rawKcal": 176,
+      "cookedKcal": 217
+    },
+    "lamb": {
+      "yieldId": "YLD_21",
+      "yieldFactor": 0.68,
+      "range": [
+        0.57,
+        0.76
+      ],
+      "method": "roasted_grilled",
+      "rawKcal": 128,
+      "cookedKcal": 191
+    },
+    "lamb_lean": {
+      "yieldId": "YLD_21",
+      "yieldFactor": 0.68,
+      "range": [
+        0.57,
+        0.76
+      ],
+      "method": "roasted_grilled",
+      "rawKcal": 128,
+      "cookedKcal": 191
+    },
+    "mutton_lean": {
+      "yieldId": "YLD_21",
+      "yieldFactor": 0.68,
+      "range": [
+        0.57,
+        0.76
+      ],
+      "method": "roasted_grilled",
+      "rawKcal": 128,
+      "cookedKcal": 191
+    },
+    "lamb_fatty": {
+      "yieldId": "YLD_22",
+      "yieldFactor": 0.66,
+      "range": [
+        0.55,
+        0.75
+      ],
+      "method": "roasted_grilled",
+      "rawKcal": 209,
+      "cookedKcal": 242
+    },
+    "mandi_lamb": {
+      "yieldId": "YLD_22",
+      "yieldFactor": 0.66,
+      "range": [
+        0.55,
+        0.75
+      ],
+      "method": "roasted_grilled",
+      "rawKcal": 209,
+      "cookedKcal": 242
+    },
+    "mechoui_lamb": {
+      "yieldId": "YLD_22",
+      "yieldFactor": 0.66,
+      "range": [
+        0.55,
+        0.75
+      ],
+      "method": "roasted_grilled",
+      "rawKcal": 209,
+      "cookedKcal": 242
+    },
+    "beef_liver": {
+      "yieldId": "YLD_23",
+      "yieldFactor": 0.75,
+      "range": [
+        0.7,
+        0.8
+      ],
+      "method": "pan_seared_grilled",
+      "rawKcal": 135,
+      "cookedKcal": 175
+    },
+    "kebda": {
+      "yieldId": "YLD_23",
+      "yieldFactor": 0.75,
+      "range": [
+        0.7,
+        0.8
+      ],
+      "method": "pan_seared_grilled",
+      "rawKcal": 135,
+      "cookedKcal": 175
+    },
+    "kebda_eskandarani": {
+      "yieldId": "YLD_23",
+      "yieldFactor": 0.75,
+      "range": [
+        0.7,
+        0.8
+      ],
+      "method": "pan_seared_grilled",
+      "rawKcal": 135,
+      "cookedKcal": 175
+    },
+    "tilapia": {
+      "yieldId": "YLD_24",
+      "yieldFactor": 0.75,
+      "range": [
+        0.72,
+        0.78
+      ],
+      "method": "grilled",
+      "rawKcal": 96,
+      "cookedKcal": 128
+    },
+    "bolti_fillet": {
+      "yieldId": "YLD_24",
+      "yieldFactor": 0.75,
+      "range": [
+        0.72,
+        0.78
+      ],
+      "method": "grilled",
+      "rawKcal": 96,
+      "cookedKcal": 128
+    },
+    "white_fish_grilled": {
+      "yieldId": "YLD_24",
+      "yieldFactor": 0.75,
+      "range": [
+        0.72,
+        0.78
+      ],
+      "method": "grilled",
+      "rawKcal": 96,
+      "cookedKcal": 128
+    },
+    "whole_tilapia": {
+      "yieldId": "YLD_25",
+      "yieldFactor": 0.35,
+      "range": [
+        0.26,
+        0.42
+      ],
+      "method": "grilled_whole_edible",
+      "rawKcal": 45,
+      "cookedKcal": 128
+    },
+    "bolti_whole_grilled": {
+      "yieldId": "YLD_25",
+      "yieldFactor": 0.35,
+      "range": [
+        0.26,
+        0.42
+      ],
+      "method": "grilled_whole_edible",
+      "rawKcal": 45,
+      "cookedKcal": 128
+    },
+    "shrimp_boiled": {
+      "yieldId": "YLD_26",
+      "yieldFactor": 0.82,
+      "range": [
+        0.75,
+        0.86
+      ],
+      "method": "boiled",
+      "rawKcal": 85,
+      "cookedKcal": 99
+    },
+    "prawns_boiled": {
+      "yieldId": "YLD_26",
+      "yieldFactor": 0.82,
+      "range": [
+        0.75,
+        0.86
+      ],
+      "method": "boiled",
+      "rawKcal": 85,
+      "cookedKcal": 99
+    },
+    "gambari_maslouq": {
+      "yieldId": "YLD_26",
+      "yieldFactor": 0.82,
+      "range": [
+        0.75,
+        0.86
+      ],
+      "method": "boiled",
+      "rawKcal": 85,
+      "cookedKcal": 99
+    },
+    "shrimp_grilled": {
+      "yieldId": "YLD_27",
+      "yieldFactor": 0.72,
+      "range": [
+        0.68,
+        0.76
+      ],
+      "method": "grilled",
+      "rawKcal": 85,
+      "cookedKcal": 119
+    },
+    "prawns_grilled": {
+      "yieldId": "YLD_27",
+      "yieldFactor": 0.72,
+      "range": [
+        0.68,
+        0.76
+      ],
+      "method": "grilled",
+      "rawKcal": 85,
+      "cookedKcal": 119
+    },
+    "gambari_mashwi": {
+      "yieldId": "YLD_27",
+      "yieldFactor": 0.72,
+      "range": [
+        0.68,
+        0.76
+      ],
+      "method": "grilled",
+      "rawKcal": 85,
+      "cookedKcal": 119
+    },
+    "potato_boiled": {
+      "yieldId": "YLD_28",
+      "yieldFactor": 0.98,
+      "range": [
+        0.94,
+        1.01
+      ],
+      "method": "boiled",
+      "rawKcal": 77,
+      "cookedKcal": 86
+    },
+    "batates_maslouqa": {
+      "yieldId": "YLD_28",
+      "yieldFactor": 0.98,
+      "range": [
+        0.94,
+        1.01
+      ],
+      "method": "boiled",
+      "rawKcal": 77,
+      "cookedKcal": 86
+    },
+    "potato_baked": {
+      "yieldId": "YLD_29",
+      "yieldFactor": 0.82,
+      "range": [
+        0.78,
+        0.86
+      ],
+      "method": "baked",
+      "rawKcal": 77,
+      "cookedKcal": 93
+    },
+    "potato_roasted": {
+      "yieldId": "YLD_29",
+      "yieldFactor": 0.82,
+      "range": [
+        0.78,
+        0.86
+      ],
+      "method": "baked",
+      "rawKcal": 77,
+      "cookedKcal": 93
+    },
+    "batates_forn": {
+      "yieldId": "YLD_29",
+      "yieldFactor": 0.82,
+      "range": [
+        0.78,
+        0.86
+      ],
+      "method": "baked",
+      "rawKcal": 77,
+      "cookedKcal": 93
+    },
+    "sweet_potato": {
+      "yieldId": "YLD_30",
+      "yieldFactor": 0.86,
+      "range": [
+        0.8,
+        0.92
+      ],
+      "method": "baked",
+      "rawKcal": 86,
+      "cookedKcal": 90
+    },
+    "batata_helwa": {
+      "yieldId": "YLD_30",
+      "yieldFactor": 0.86,
+      "range": [
+        0.8,
+        0.92
+      ],
+      "method": "baked",
+      "rawKcal": 86,
+      "cookedKcal": 90
+    },
+    "mixed_vegetables_steamed": {
+      "yieldId": "YLD_31",
+      "yieldFactor": 0.98,
+      "range": [
+        0.92,
+        1.04
+      ],
+      "method": "steamed",
+      "rawKcal": 72,
+      "cookedKcal": 73
+    },
+    "saute_vegetables": {
+      "yieldId": "YLD_31",
+      "yieldFactor": 0.98,
+      "range": [
+        0.92,
+        1.04
+      ],
+      "method": "steamed",
+      "rawKcal": 72,
+      "cookedKcal": 73
+    },
+    "mixed_vegetables_stewed": {
+      "yieldId": "YLD_32",
+      "yieldFactor": 1.05,
+      "range": [
+        0.92,
+        1.13
+      ],
+      "method": "stewed_boiled",
+      "rawKcal": 72,
+      "cookedKcal": 65
+    },
+    "mixed_vegetables_boiled": {
+      "yieldId": "YLD_32",
+      "yieldFactor": 1.05,
+      "range": [
+        0.92,
+        1.13
+      ],
+      "method": "stewed_boiled",
+      "rawKcal": 72,
+      "cookedKcal": 65
+    },
+    "fruiting_vegetables_stewed": {
+      "yieldId": "YLD_33",
+      "yieldFactor": 0.76,
+      "range": [
+        0.73,
+        0.8
+      ],
+      "method": "stewed",
+      "rawKcal": 20,
+      "cookedKcal": 26
+    },
+    "torly_zucchini_eggplant": {
+      "yieldId": "YLD_33",
+      "yieldFactor": 0.76,
+      "range": [
+        0.73,
+        0.8
+      ],
+      "method": "stewed",
+      "rawKcal": 20,
+      "cookedKcal": 26
+    },
+    "basmati": {
+      "yieldId": "YLD_02",
+      "yieldFactor": 2.85,
+      "range": [
+        2.7,
+        3.1
+      ],
+      "method": "boiled_steamed",
+      "rawKcal": 365,
+      "cookedKcal": 128
+    },
+    "brownrice": {
+      "yieldId": "YLD_03",
+      "yieldFactor": 2.95,
+      "range": [
+        2.6,
+        3.1
+      ],
+      "method": "boiled_steamed",
+      "rawKcal": 367,
+      "cookedKcal": 123
+    },
+    "fava": {
+      "yieldId": "YLD_09",
+      "yieldFactor": 3,
+      "range": [
+        2.6,
+        3.15
+      ],
+      "method": "stewed_boiled",
+      "rawKcal": 341,
+      "cookedKcal": 110
+    },
+    "lentils": {
+      "yieldId": "YLD_11",
+      "yieldFactor": 2.95,
+      "range": [
+        2.7,
+        3.1
+      ],
+      "method": "boiled",
+      "rawKcal": 352,
+      "cookedKcal": 116
+    },
+    "whitebeans": {
+      "yieldId": "YLD_13",
+      "yieldFactor": 2.4,
+      "range": [
+        2.3,
+        2.6
+      ],
+      "method": "boiled",
+      "rawKcal": 333,
+      "cookedKcal": 139
+    },
+    "kidney": {
+      "yieldId": "YLD_14",
+      "yieldFactor": 2.55,
+      "range": [
+        2.4,
+        2.7
+      ],
+      "method": "boiled",
+      "rawKcal": 337,
+      "cookedKcal": 127
+    },
+    "chicken": {
+      "yieldId": "YLD_15",
+      "yieldFactor": 0.73,
+      "range": [
+        0.7,
+        0.78
+      ],
+      "method": "grilled",
+      "rawKcal": 120,
+      "cookedKcal": 165
+    },
+    "chickenboiled": {
+      "yieldId": "YLD_16",
+      "yieldFactor": 0.79,
+      "range": [
+        0.75,
+        0.82
+      ],
+      "method": "boiled",
+      "rawKcal": 120,
+      "cookedKcal": 151
+    },
+    "chickenthigh": {
+      "yieldId": "YLD_17",
+      "yieldFactor": 0.74,
+      "range": [
+        0.68,
+        0.78
+      ],
+      "method": "roasted_grilled",
+      "rawKcal": 121,
+      "cookedKcal": 179
+    },
+    "beef": {
+      "yieldId": "YLD_18",
+      "yieldFactor": 0.72,
+      "range": [
+        0.65,
+        0.78
+      ],
+      "method": "grilled",
+      "rawKcal": 135,
+      "cookedKcal": 185
+    },
+    "liver": {
+      "yieldId": "YLD_23",
+      "yieldFactor": 0.75,
+      "range": [
+        0.7,
+        0.8
+      ],
+      "method": "pan_seared_grilled",
+      "rawKcal": 135,
+      "cookedKcal": 175
+    },
+    "fish": {
+      "yieldId": "YLD_24",
+      "yieldFactor": 0.75,
+      "range": [
+        0.72,
+        0.78
+      ],
+      "method": "grilled",
+      "rawKcal": 96,
+      "cookedKcal": 128
+    },
+    "seabass": {
+      "yieldId": "YLD_24",
+      "yieldFactor": 0.75,
+      "range": [
+        0.72,
+        0.78
+      ],
+      "method": "grilled",
+      "rawKcal": 96,
+      "cookedKcal": 128
+    },
+    "turkey": {
+      "yieldId": "YLD_15",
+      "yieldFactor": 0.73,
+      "range": [
+        0.7,
+        0.78
+      ],
+      "method": "grilled",
+      "rawKcal": 120,
+      "cookedKcal": 165
+    },
+    "shrimp": {
+      "yieldId": "YLD_26",
+      "yieldFactor": 0.82,
+      "range": [
+        0.75,
+        0.86
+      ],
+      "method": "boiled",
+      "rawKcal": 85,
+      "cookedKcal": 99
+    },
+    "potato": {
+      "yieldId": "YLD_28",
+      "yieldFactor": 0.98,
+      "range": [
+        0.94,
+        1.01
+      ],
+      "method": "boiled",
+      "rawKcal": 77,
+      "cookedKcal": 86
+    },
+    "sweetpotato": {
+      "yieldId": "YLD_30",
+      "yieldFactor": 0.86,
+      "range": [
+        0.8,
+        0.92
+      ],
+      "method": "baked",
+      "rawKcal": 86,
+      "cookedKcal": 90
+    },
+    "zucchini": {
+      "yieldId": "YLD_33",
+      "yieldFactor": 0.76,
+      "range": [
+        0.73,
+        0.8
+      ],
+      "method": "stewed",
+      "rawKcal": 20,
+      "cookedKcal": 26
+    },
+    "eggplant": {
+      "yieldId": "YLD_33",
+      "yieldFactor": 0.76,
+      "range": [
+        0.73,
+        0.8
+      ],
+      "method": "stewed",
+      "rawKcal": 20,
+      "cookedKcal": 26
+    },
+    "pepper": {
+      "yieldId": "YLD_33",
+      "yieldFactor": 0.76,
+      "range": [
+        0.73,
+        0.8
+      ],
+      "method": "stewed",
+      "rawKcal": 20,
+      "cookedKcal": 26
+    }
   },
   "portionByPlanningKey": {
     "bread": {

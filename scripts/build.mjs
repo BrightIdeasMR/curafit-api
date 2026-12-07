@@ -81,6 +81,63 @@ const slimRuntimeJsonPlugin={
    }));
    return {contents:JSON.stringify(slim),loader:'json'};
   });
+  b.onLoad({filter:/[\\/]data[\\/]food-portions-registry\.json$/},async args=>{
+   const raw=JSON.parse(await readFile(args.path,'utf8'));
+   for(const p of (raw.portionRegistry||[])){
+    delete p.notes;
+    delete p.source;
+   }
+   for(const a of (raw.portionArchetypes||[])){
+    delete a.notes;
+    delete a.source;
+   }
+   for(const y of (raw.cookingYields||[])){
+    delete y.notes;
+    delete y.source;
+   }
+   for(const r of Object.values(raw.regionalOverrides||{})){
+    delete r.notes;
+   }
+   return {contents:JSON.stringify(raw),loader:'json'};
+  });
+  b.onLoad({filter:/[\\/]data[\\/]clinical-nutrition-matrix-v6\.json$/},async args=>{
+   const raw=JSON.parse(await readFile(args.path,'utf8'));
+   const slimConditions={};
+   for(const [k,c] of Object.entries(raw.conditions||{})){
+    slimConditions[k]={
+     key:c.key,
+     displayName:c.displayName,
+     category:c.category,
+     hardContraindicatedFoodKeys:c.hardContraindicatedFoodKeys,
+     softLimitFoodKeys:c.softLimitFoodKeys,
+     preferredFoodKeys:c.preferredFoodKeys,
+     planningContraindicatedKeys:c.planningContraindicatedKeys,
+     dailyNutrientBounds:c.dailyNutrientBounds,
+     blockedDiets:c.blockedDiets,
+     cautionDiets:c.cautionDiets,
+     recommendedDiets:c.recommendedDiets,
+     mealFrequencyRule:c.mealFrequencyRule?{
+      meals_per_day_min:c.mealFrequencyRule.meals_per_day_min,
+      meals_per_day_max:c.mealFrequencyRule.meals_per_day_max,
+      max_fasting_hours:c.mealFrequencyRule.max_fasting_hours,
+      pre_sleep_cutoff_hours:c.mealFrequencyRule.pre_sleep_cutoff_hours
+     }:null
+    };
+   }
+   const slim={
+    schemaVersion:raw.schemaVersion,
+    conditions:slimConditions,
+    lifeStageModifiers:raw.lifeStageModifiers,
+    highAcuityTriggers:(raw.highAcuityTriggers||[]).map(t=>({
+     triggerId:t.triggerId,
+     triggerType:t.triggerType,
+     requiresSpecialistReview:t.requiresSpecialistReview,
+     selfGuidedPlanAllowed:t.selfGuidedPlanAllowed,
+     specialistReferral:t.specialistReferral
+    }))
+   };
+   return {contents:JSON.stringify(slim),loader:'json'};
+  });
  }
 };
 

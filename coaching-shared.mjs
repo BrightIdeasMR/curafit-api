@@ -312,12 +312,17 @@ export function dateForLog(date, now = Date.now(), timeZone = 'Africa/Cairo') {
 }
 
 export const DIETARY_CHRONIC_CONDITIONS = Object.freeze(new Set([
-  'diabetes', 'diabetes_t1', 'diabetes_t2', 'hypertension', 'cholesterol', 'celiac', 'ibs', 'gout', 'kidney'
+  'diabetes', 'diabetes_t1', 'diabetes_t2', 'hypertension', 'cholesterol', 'celiac', 'ibs', 'gout', 'kidney',
+  'h_pylori_gastritis', 'gerd', 'kidney_stones', 'gallbladder', 'hyperthyroid'
 ]));
+export const EXTENDED_CLINICAL_CONDITIONS = Object.freeze([
+  'h_pylori_gastritis', 'gerd', 'kidney_stones', 'gallbladder', 'hyperthyroid', 'osteoporosis'
+]);
 export const SUPPORTED_WELLNESS_CONDITIONS = Object.freeze(new Set([
   'hypertension', 'insulin_resistance', 'pcos', 'ibs', 'cholesterol', 'gout', 'anemia',
   'vitamin_d_deficiency', 'lactose_intolerance', 'favism', 'fatty_liver',
-  'diabetes', 'diabetes_t1', 'diabetes_t2', 'hypothyroid', 'celiac', 'kidney'
+  'diabetes', 'diabetes_t1', 'diabetes_t2', 'hypothyroid', 'celiac', 'kidney',
+  'h_pylori_gastritis', 'gerd', 'kidney_stones', 'gallbladder', 'hyperthyroid', 'osteoporosis'
 ]));
 export const MATERNAL_STATUSES = Object.freeze(new Set([
   'none', 'pregnant_t1', 'pregnant_t2', 'pregnant_t3', 'pregnant', 'breastfeeding', 'postpartum_early', 'postpartum_rebuilding'
@@ -395,7 +400,8 @@ export function hasConflictingDiabetesConditions(diseases = []) {
 export function hasMultiConditionClinicalReview(diseases = [], maternalStatus = 'none') {
   const set = new Set(Array.isArray(diseases) ? diseases : []);
   if (set.has('kidney') && set.has('diabetes_t1')) return true;
-  if (isPregnantStatus(maternalStatus) && (set.has('kidney') || set.has('diabetes_t1'))) return true;
+  if (set.has('kidney') && (set.has('hyperthyroid') || set.has('kidney_stones') || set.has('gout') || set.has('osteoporosis'))) return true;
+  if (isPregnantStatus(maternalStatus) && (set.has('kidney') || set.has('diabetes_t1') || set.has('hyperthyroid'))) return true;
   let dietaryCount = 0;
   for (const cond of set) {
     if (DIETARY_CHRONIC_CONDITIONS.has(cond)) dietaryCount++;

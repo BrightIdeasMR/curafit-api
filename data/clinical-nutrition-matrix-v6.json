@@ -1,0 +1,3006 @@
+{
+  "schemaVersion": "2026.12-clinical-matrix-v6",
+  "metadata": {
+    "asOfDate": "2026-12-07",
+    "platform": "CuraFit",
+    "clinicalScope": "Deterministic medical nutrition therapy rule matrix covering 22 chronic, GI, and metabolic conditions, 3 life-stage interaction modifiers (pregnancy, lactation, senior_70_plus), and 15 high-acuity specialist-review gates.",
+    "curafitDietTaxonomy": [
+      "balanced",
+      "high_protein",
+      "low_carb",
+      "intermittent_fasting",
+      "mediterranean",
+      "dash",
+      "keto",
+      "vegetarian",
+      "vegan"
+    ],
+    "deterministicMergeRules": {
+      "hard_contraindicated_food_keys": "SET_UNION across all active conditions and life stages; supersedes preferred_food_keys and soft_limit_food_keys.",
+      "soft_limit_food_keys": "SET_UNION minus hard_contraindicated_food_keys; supersedes preferred_food_keys on collision.",
+      "preferred_food_keys": "SET_UNION minus (hard_contraindicated_food_keys UNION soft_limit_food_keys).",
+      "blocked_diets": "SET_UNION across all active conditions and life stages; supersedes recommended_diets and caution_diets.",
+      "upper_bounds_aggregation": "MIN(non-null values) for protein_g_per_kg_max, sodium_mg_max, potassium_mg_max, phosphorus_mg_max, sat_fat_pct_max, added_sugar_g_max, fat_pct_max, max_fat_per_meal_g, caffeine_mg_max, water_cap_ml.",
+      "lower_bounds_aggregation": "MAX(non-null values) for protein_g_per_kg_min, fiber_g_min, calcium_mg_min, iron_mg_min_female, water_bonus_ml.",
+      "automatic_conflict_escalation": [
+        "IF merged protein_g_per_kg_min > merged protein_g_per_kg_max THEN set requires_specialist_review = true (e.g., kidney + hyperthyroid or kidney + senior_70_plus_frailty).",
+        "IF merged water_cap_ml IS NOT NULL AND merged water_bonus_ml > 0 THEN set requires_specialist_review = true and enforce water_cap_ml until physician clearance (e.g., kidney + kidney_stones or kidney + gout).",
+        "IF merged calcium_mg_min > 1000 AND kidney IS ACTIVE THEN set requires_specialist_review = true (KDOQI total calcium ceiling 800-1,000 mg vs osteoporosis/celiac 1,200 mg).",
+        "IF count(active restrictive GI/allergen/organ conditions) >= 3 THEN set requires_specialist_review = true."
+      ]
+    },
+    "clinicalGovernanceNotice": "Rule matrix is a clinical decision-support specification for structured meal filtering and specialist triage; it does not replace physician diagnosis, pharmacotherapy, or individualized medical nutrition therapy by a registered dietitian."
+  },
+  "conditions": {
+    "h_pylori_gastritis": {
+      "key": "h_pylori_gastritis",
+      "displayName": "Helicobacter pylori Infection, Gastritis & Peptic Ulcer Disease",
+      "category": "new_2026_v6",
+      "hardContraindicatedFoodKeys": [
+        "alcohol",
+        "spicy_chili_shatta",
+        "hot_peppers_cayenne",
+        "coffee_caffeinated",
+        "espresso_turkish_coffee",
+        "black_tea_and_green_tea_caffeinated",
+        "energy_drinks",
+        "carbonated_sodas",
+        "citrus_fruits_and_juices",
+        "tomato_sauce_and_paste",
+        "vinegar_and_pickles_torshi",
+        "hibiscus_karkadeh_concentrated",
+        "deep_fried_foods",
+        "salted_fish_feseekh_ringa",
+        "processed_cured_meats_basterma_sausage",
+        "heavy_cream_qishta_ghee_samna",
+        "chocolate_dark_and_milk",
+        "peppermint_concentrated",
+        "raw_garlic_raw_onion_excess"
+      ],
+      "softLimitFoodKeys": [
+        "decaf_coffee_and_decaf_tea",
+        "full_fat_domiati_roumi_cheese",
+        "fatty_red_meat",
+        "raw_cruciferous_vegetables",
+        "black_pepper_heavy_spices",
+        "dairy_within_2h_of_tetracycline",
+        "very_hot_or_iced_beverages"
+      ],
+      "preferredFoodKeys": [
+        "low_fat_plain_yogurt_zabadi",
+        "low_fat_kefir_rayeb",
+        "oats_oatmeal",
+        "ripe_banana",
+        "boiled_poached_skinless_chicken",
+        "steamed_white_fish",
+        "egg_whites_soft_boiled_eggs",
+        "unsalted_low_fat_karish_cheese",
+        "boiled_potato_and_sweet_potato",
+        "cooked_carrots_and_zucchini",
+        "steamed_broccoli_mild_cooked",
+        "soft_cooked_white_or_brown_rice",
+        "peeled_pear_and_unsweetened_applesauce",
+        "ripe_papaya",
+        "mild_chamomile_tea"
+      ],
+      "planningContraindicatedKeys": [
+        "tomato",
+        "tomatocooked",
+        "orange",
+        "pepper",
+        "garlic",
+        "onion",
+        "falafel",
+        "shawarma_beef",
+        "shawarma_chicken",
+        "feta"
+      ],
+      "dailyNutrientBounds": {
+        "protein_g_per_kg_min": 1,
+        "protein_g_per_kg_max": 1.4,
+        "sodium_mg_max": 2000,
+        "potassium_mg_max": null,
+        "phosphorus_mg_max": null,
+        "sat_fat_pct_max": 10,
+        "added_sugar_g_max": 25,
+        "fat_pct_max": 25,
+        "max_fat_per_meal_g": 10,
+        "fiber_g_min": 25,
+        "caffeine_mg_max": 0,
+        "calcium_mg_min": 1000,
+        "iron_mg_min_female": 18,
+        "water_bonus_ml": 0,
+        "water_cap_ml": null
+      },
+      "additionalClinicalTargets": {
+        "vitamin_c_dietary_source": "Include gentle non-citrus Vitamin C sources (ripe papaya, steamed broccoli, cooked mild peppers) to support mucosal healing and adjunctive eradication tolerance without acid irritation.",
+        "screen_micronutrients": "Screen serum ferritin/CBC and Vitamin B12; Maastricht VI Statement 13 recommends H. pylori eradication in unexplained iron deficiency anemia and Vitamin B12 deficiency."
+      },
+      "blockedDiets": [
+        "keto",
+        "intermittent_fasting"
+      ],
+      "cautionDiets": [
+        "low_carb",
+        "high_protein",
+        "vegan"
+      ],
+      "recommendedDiets": [
+        "balanced",
+        "mediterranean"
+      ],
+      "mealFrequencyRule": {
+        "meals_per_day_min": 4,
+        "meals_per_day_max": 5,
+        "pattern": "Small, frequent, low-fat, mild meals every 3 to 4 hours; avoid prolonged fasting and avoid large gastric-distending meals.",
+        "max_fasting_hours": 10,
+        "pre_sleep_cutoff_hours": 3,
+        "rationale": "Peptic ulcer epigastric pain typically worsens 1-3 hours post-meal and at night when unbuffered gastric acid contacts injured mucosa, while high-fat meals delay gastric emptying."
+      },
+      "timingAlerts": [
+        {
+          "alert_id": "hp_ppi_timing",
+          "rule": "Take proton pump inhibitor (PPI) 30-60 minutes before a meal (typically breakfast and dinner during BQT).",
+          "separation_hours": 0.5,
+          "clinical_basis": "Maximizes parietal cell H+/K+-ATPase inhibition per ACG GERD guidance and gastroenterologist BQT protocols."
+        },
+        {
+          "alert_id": "hp_tetracycline_divalent_cation_spacing",
+          "rule": "During bismuth quadruple therapy (BQT), take tetracycline on an empty stomach separated by at least 2 hours from milk, yogurt/zabadi, cheese, calcium, iron, magnesium, and antacids; swallow with 150-240 mL plain water while upright.",
+          "separation_hours": 2,
+          "clinical_basis": "Divalent/trivalent cations chelate tetracycline in the GI lumen, cutting antibiotic absorption by 50-90% (gastroenterology BQT & clinical pharmacology guides)."
+        },
+        {
+          "alert_id": "hp_metronidazole_alcohol_ban",
+          "rule": "Maintain strict zero alcohol during metronidazole therapy and for at least 48 hours after the final dose; take metronidazole with a small low-fat meal to reduce nausea.",
+          "separation_hours": 48,
+          "clinical_basis": "Prevents disulfiram-like reactions and improves gastrointestinal tolerability."
+        },
+        {
+          "alert_id": "hp_probiotic_antibiotic_spacing",
+          "rule": "If consuming probiotic yogurt/kefir or bacterial probiotic supplements (Lactobacillus/Bifidobacterium) as adjuncts, separate from oral antibiotic doses (standard clinical practice is >=2 hours, though neither ACG 2024 nor Maastricht VI defines a fixed hour cutoff); yeast Saccharomyces boulardii is unaffected by antibacterials.",
+          "separation_hours": 2,
+          "clinical_basis": "Maastricht VI Statements 6-7 note select probiotics can reduce antibiotic-related GI side effects during H. pylori eradication."
+        },
+        {
+          "alert_id": "hp_bedtime_cutoff",
+          "rule": "Finish final meal 3-4 hours before lying down for sleep.",
+          "separation_hours": 3,
+          "clinical_basis": "Aligned with NHS gastritis and NIDDK reflux guidance to limit nocturnal epigastric pain."
+        }
+      ],
+      "lifeStageInteractions": {
+        "pregnancy": "Tetracycline is contraindicated in pregnancy (permanent fetal tooth staining and bone-growth effects); coordinate safe pregnancy-compatible ulcer care with OB/GI, enforce 5-6 small mild meals, and meet 27 mg/d iron.",
+        "lactation": "Verify breastfeeding-compatible eradication medications with physician; maintain hydration (+700 mL) and mild non-acidic meals.",
+        "senior_70_plus": "Maintain protein floor at 1.0-1.2 g/kg/d6; review NSAID/aspirin gastropathy (Maastricht VI Statement 919), screen B12/iron malabsorption, and refer alarm symptoms urgently for endoscopy."
+      },
+      "evidenceNuancesAndCaveats": "Probiotic guidelines diverge: ACG 2024 Rec 12 judges North American evidence insufficient to suggest probiotics improve H. pylori eradication efficacy or tolerability (conditional, low quality), whereas Maastricht VI 2022 Statements 6-7 and the prospective observational Hp-EuReg European registry (n=36,699; Am J Gastroenterol 2025) report associations between adjunct probiotics (Bifidobacterium, S. boulardii, Lactobacillus) and reduced antibiotic side effects or higher effectiveness. CuraFit boosts low-fat probiotic yogurt/kefir strictly as gentle adjuncts (spaced from tetracycline), never as a replacement for antibiotic eradication. Concentrated hibiscus tea (karkadeh, pH ~2-3) is hard-excluded due to mucosal acid irritation.",
+      "scopeAndThresholdFixes": "New v6 condition aligned with ACG 2024 H. pylori treatment guideline (bismuth quadruple therapy [BQT] drug-nutrient timing), Maastricht VI/Florence 2022 probiotic consensus nuance, and WCRF/AICR gastric mucosal salt-carcinogenesis restrictions."
+    },
+    "gerd": {
+      "key": "gerd",
+      "displayName": "Gastroesophageal Reflux Disease (GERD)",
+      "category": "new_2026_v6",
+      "hardContraindicatedFoodKeys": [
+        "deep_fried_foods",
+        "fried_taameya_falafel",
+        "tomato_sauce_koshary_salsa",
+        "citrus_fruits_and_juices",
+        "hibiscus_karkadeh_tea",
+        "chocolate_dark_and_milk",
+        "peppermint_and_spearmint_naanaa",
+        "spicy_chili_shatta",
+        "alcohol",
+        "carbonated_sodas_sparkling_drinks",
+        "energy_drinks",
+        "espresso_turkish_coffee",
+        "full_fat_heavy_cream_ghee_samna",
+        "raw_onion_raw_garlic_large_portions",
+        "vinegar_and_pickles_torshi"
+      ],
+      "softLimitFoodKeys": [
+        "coffee_filtered_weak",
+        "black_tea_strong",
+        "full_fat_cheese_roumi_domiati",
+        "fatty_red_meat_lamb",
+        "pastries_feteer_meshaltet",
+        "butter_margarine",
+        "black_pepper"
+      ],
+      "preferredFoodKeys": [
+        "oats_oatmeal",
+        "ripe_banana",
+        "melon_cantaloupe",
+        "peeled_pear_and_apple",
+        "ripe_papaya",
+        "skinless_grilled_poached_chicken",
+        "baked_steamed_white_fish",
+        "egg_whites",
+        "low_fat_plain_yogurt_zabadi",
+        "unsalted_low_fat_karish_cheese",
+        "skim_milk_or_almond_milk",
+        "cooked_green_beans_carrots_zucchini",
+        "boiled_potato_and_barley",
+        "fresh_ginger_small_amount",
+        "chamomile_fennel_tea"
+      ],
+      "planningContraindicatedKeys": [
+        "tomato",
+        "tomatocooked",
+        "orange",
+        "falafel",
+        "garlic",
+        "onion",
+        "lamb",
+        "shawarma_beef",
+        "feta"
+      ],
+      "dailyNutrientBounds": {
+        "protein_g_per_kg_min": 0.8,
+        "protein_g_per_kg_max": 1.5,
+        "sodium_mg_max": 2300,
+        "potassium_mg_max": null,
+        "phosphorus_mg_max": null,
+        "sat_fat_pct_max": 10,
+        "added_sugar_g_max": 25,
+        "fat_pct_max": 25,
+        "max_fat_per_meal_g": 10,
+        "fiber_g_min": 28,
+        "caffeine_mg_max": 100,
+        "calcium_mg_min": 1000,
+        "iron_mg_min_female": 18,
+        "water_bonus_ml": 0,
+        "water_cap_ml": null
+      },
+      "additionalClinicalTargets": {
+        "weight_loss_if_overweight": "ACG 2022 Strong Recommendation (moderate evidence); an observational cohort cited by ACG documented a 40% reduction in frequent GERD symptoms among women reducing BMI by >=3.5 kg/m224.",
+        "positional_measures": "Elevate head of bed (ACG 2022 conditional rec; clinical guides specify 6-8 inches and left-side sleeping to lower nocturnal reflux)."
+      },
+      "blockedDiets": [
+        "keto",
+        "intermittent_fasting"
+      ],
+      "cautionDiets": [
+        "low_carb",
+        "high_protein"
+      ],
+      "recommendedDiets": [
+        "balanced",
+        "mediterranean"
+      ],
+      "mealFrequencyRule": {
+        "meals_per_day_min": 4,
+        "meals_per_day_max": 5,
+        "pattern": "4-5 small, lower-fat meals spaced evenly; avoid large volume meals and late dinners.",
+        "max_fasting_hours": 12,
+        "pre_sleep_cutoff_hours": 3,
+        "rationale": "Smaller, lower-fat meals prevent gastric distension and delayed gastric emptying, while avoiding meals 2-3 hours before bedtime reduces supine acid reflux."
+      },
+      "timingAlerts": [
+        {
+          "alert_id": "gerd_pre_sleep_cutoff",
+          "rule": "Avoid all meals and caloric snacks within 2-3 hours of bedtime/lying flat; remain upright after eating.",
+          "separation_hours": 3,
+          "clinical_basis": "ACG 2022 GERD Guideline conditional recommendation (low evidence) to reduce nocturnal esophageal acid exposure."
+        },
+        {
+          "alert_id": "gerd_ppi_pre_meal",
+          "rule": "Administer PPI 30-60 minutes before a meal rather than at bedtime.",
+          "separation_hours": 0.5,
+          "clinical_basis": "ACG 2022 Strong Recommendation (moderate evidence) for GERD symptom control and erosive esophagitis healing."
+        },
+        {
+          "alert_id": "gerd_liquid_volume_spacing",
+          "rule": "Avoid large beverage boluses during meals; clinical dietetic guidance suggests sipping beverages primarily 30 minutes before or 60 minutes after meals to minimize gastric distension.",
+          "separation_hours": 0.5,
+          "clinical_basis": "Behavioral volume-control practice from clinical reflux nutrition therapy (not a formally graded ACG recommendation)."
+        }
+      ],
+      "lifeStageInteractions": {
+        "pregnancy": "Affects ~two-thirds (66%) of pregnant women across any trimester; enforce 5 small low-fat meals, 2-3h pre-sleep cutoff, head elevation, and left-lateral sleeping; ACG 2022 notes sucralfate is reserved specifically for pregnancy when typical GERD medications are limited.",
+        "lactation": "Maintain 4-5 small non-acidic meals with +700 mL water sipped between meals.",
+        "senior_70_plus": "Increase protein floor to 1.0-1.2 g/kg/d via lean low-fat proteins; refer dysphagia/alarm symptoms immediately for endoscopy; note ACG 2022 Table 2 recommends against raising B12 intake or routine B12 testing solely for PPI use absent other risk factors."
+      },
+      "evidenceNuancesAndCaveats": "ACG 2022 explicitly notes lifestyle evidence is generally weak and grades trigger-food avoidance and the 2-3h bedtime cutoff as conditional recommendations (low evidence) because individual triggers vary; CuraFit applies conservative initial trigger exclusion while supporting individualized tolerance testing. Enteric-coated peppermint oil used in IBS is contraindicated in comorbid GERD due to LES relaxation. Hibiscus tea (karkadeh, pH ~2-3) is excluded due to high acidity aggravating reflux.",
+      "scopeAndThresholdFixes": "New v6 condition implementing ACG 2022 GERD lifestyle, weight-loss, meal-timing, trigger-avoidance, and PPI administration recommendations with Egyptian acid-trigger localization."
+    },
+    "kidney_stones": {
+      "key": "kidney_stones",
+      "displayName": "Nephrolithiasis (Calcium Oxalate & Uric Acid Kidney Stones)",
+      "category": "new_2026_v6",
+      "hardContraindicatedFoodKeys": [
+        "spinach",
+        "molokhia_jews_mallow_corchorus",
+        "swiss_chard_salq",
+        "purslane_regla",
+        "vine_leaves_fresh_waraq_enab",
+        "beetroot_and_beet_greens",
+        "rhubarb",
+        "star_fruit_carambola",
+        "tahini_and_sesame_seeds",
+        "almonds_and_almond_butter",
+        "peanuts_and_peanut_butter",
+        "cashews_and_hazelnuts",
+        "okra_bamia",
+        "dark_chocolate_and_cocoa_powder",
+        "wheat_bran",
+        "organ_meats_liver_kebda_kidneys",
+        "anchovies_sardines_herring_ringa",
+        "salted_fish_feseekh",
+        "pickles_torshi",
+        "sugar_sweetened_sodas_hfcs",
+        "high_dose_vitamin_c_supplements"
+      ],
+      "softLimitFoodKeys": [
+        "black_tea_strong_shai",
+        "fava_beans_foul_medames",
+        "sweet_potato",
+        "potatoes_with_skin",
+        "lentils_and_dried_beans",
+        "dried_figs",
+        "red_meat_beef_lamb",
+        "shellfish",
+        "green_beans_and_celery",
+        "heavy_turmeric_cinnamon_cumin_powders",
+        "instant_coffee"
+      ],
+      "preferredFoodKeys": [
+        "plain_water_high_volume",
+        "fresh_lemon_and_lime_water_citrate",
+        "low_fat_milk_and_plain_yogurt_zabadi",
+        "unsalted_karish_cheese",
+        "cabbage_and_cauliflower",
+        "cucumber_and_lettuce",
+        "zucchini_kousa",
+        "eggplant_aubergine",
+        "bell_peppers",
+        "apples_pears_grapes_melons",
+        "oranges_and_citrus_citrate",
+        "white_rice_and_oats",
+        "eggs_moderate_portion",
+        "moderate_poultry_white_fish"
+      ],
+      "planningContraindicatedKeys": [
+        "spinach",
+        "beetroot",
+        "okra",
+        "tahini",
+        "almonds",
+        "peanuts",
+        "peanutbutter",
+        "cashews",
+        "liver",
+        "feta"
+      ],
+      "dailyNutrientBounds": {
+        "protein_g_per_kg_min": 0.8,
+        "protein_g_per_kg_max": 1,
+        "sodium_mg_max": 2000,
+        "potassium_mg_max": null,
+        "phosphorus_mg_max": null,
+        "sat_fat_pct_max": 10,
+        "added_sugar_g_max": 25,
+        "fat_pct_max": 30,
+        "max_fat_per_meal_g": 20,
+        "fiber_g_min": 25,
+        "caffeine_mg_max": 200,
+        "calcium_mg_min": 1000,
+        "iron_mg_min_female": 18,
+        "water_bonus_ml": 1000,
+        "water_cap_ml": null
+      },
+      "additionalClinicalTargets": {
+        "dietary_calcium_target_mg": "1,000-1,200 mg/day strictly from FOOD sources (do NOT restrict dietary calcium; avoid unnecessary standalone calcium supplements, linked to 20% higher stone risk in older women in observational data cited by AUA).",
+        "dietary_oxalate_target_mg": "Low-oxalate target <50-100 mg/day (Harvard T.H. Chan School of Public Health Oxalate Table standard).",
+        "urine_volume_target_L": 2.5,
+        "vitamin_c_supplement_guidance": "Avoid chronic high-dose supplemental Vitamin C tablets (prospective male cohort linked ~1,000 mg/d supplemental ascorbic acid to increased stone incidence; whole fruits/vegetables are safe)."
+      },
+      "blockedDiets": [
+        "high_protein",
+        "keto",
+        "intermittent_fasting"
+      ],
+      "cautionDiets": [
+        "low_carb",
+        "vegan"
+      ],
+      "recommendedDiets": [
+        "dash",
+        "balanced",
+        "mediterranean"
+      ],
+      "mealFrequencyRule": {
+        "meals_per_day_min": 3,
+        "meals_per_day_max": 4,
+        "pattern": "3 balanced meals (optional 1 snack) paired with circadian hydration distributed evenly across waking hours and evening.",
+        "max_fasting_hours": 12,
+        "pre_sleep_cutoff_hours": null,
+        "rationale": "Circadian drinking prevents nocturnal urinary supersaturation, while pairing dietary calcium with meals binds oxalate in the gut lumen."
+      },
+      "timingAlerts": [
+        {
+          "alert_id": "ks_calcium_with_meals",
+          "rule": "Consume dietary calcium (yogurt, milk, unsalted karish cheese, fortified foods) WITH meals—especially any meal containing moderate-oxalate plant foods.",
+          "separation_hours": 0,
+          "clinical_basis": "Intestinal calcium binds dietary oxalate into insoluble fecal calcium oxalate prior to colonic absorption; AUA cites a 5-year RCT in hypercalciuric men where normal calcium (1,200 mg) combined with reduced sodium and animal protein lowered recurrent CaOx stones by 51% vs a 400 mg low-calcium diet."
+        },
+        {
+          "alert_id": "ks_circadian_hydration",
+          "rule": "Distribute 2.5-3.0 L/day of fluid (predominantly plain water and unsweetened lemon/lime water) evenly across waking hours and evening to achieve >=2.5 L urine output.",
+          "separation_hours": 2,
+          "clinical_basis": "AUA Statement 8 (Standard, Grade B: >=2.5 L urine/d) and EAU Urolithiasis circadian drinking standard (2.5-3.0 L/d fluid)."
+        },
+        {
+          "alert_id": "ks_black_tea_limit",
+          "rule": "Limit brewed black tea (shai) to maximum 1 cup (240 mL)/day, ideally with a splash of milk if consumed.",
+          "separation_hours": null,
+          "clinical_basis": "Clinical oxalate tables report 4-17 mg oxalate/cup of black tea (7 mg in Harvard table, higher soluble oxalate than green tea/coffee) and recommend a 1-cup/day limit."
+        },
+        {
+          "alert_id": "ks_avoid_vit_c_megadoses",
+          "rule": "Avoid high-dose supplemental ascorbic acid/Vitamin C tablets (e.g., >=500-1,000 mg/day) and unmonitored Vitamin D megadoses.",
+          "separation_hours": null,
+          "clinical_basis": "Ascorbic acid metabolizes to endogenous oxalate; EAU guidance advises CaOx stone formers to avoid excessive supplemental Vitamin C60."
+        }
+      ],
+      "lifeStageInteractions": {
+        "pregnancy": "Maintain 2.5-3.0 L/day hydration and 1,000 mg dietary calcium; avoid excess sodium; refer to urology/OB if symptomatic nephrolithiasis or hydronephrosis occurs.",
+        "lactation": "High fluid synergy (add lactation +700 mL demand; target ~3.1-3.5 L/day total fluids) and 1,000-1,200 mg dietary calcium.",
+        "senior_70_plus": "Balance EAU animal-protein cap (0.8-1.0 g/kg) with senior muscle floor (1.0-1.2 g/kg) by deriving extra protein from dairy and low-oxalate plant proteins rather than non-dairy meat; escalate if comorbid CKD/HF limits fluids."
+      },
+      "evidenceNuancesAndCaveats": "Critical Egyptian localization: Abdel-Moemin's local assays found Egyptian-grown molokhia (Corchorus olitorius), Swiss chard, purslane, and fresh vine leaves contain 100-900 mg oxalate/100 g fresh weight, while okra, fava beans (foul), and sweet potatoes contain 26-99 mg/100 g, and tahini measures ~340 mg/100 g in the Harvard table; boiling/blanching spinach cuts soluble oxalate ~40-60%, yet very-high-oxalate items remain hard-excluded for CaOx stone formers. While AUA cites observational data linking coffee and tea to lower stone risk via fluid volume, strong brewed black tea is soft-limited to 1 cup/day due to soluble oxalate. Suspected primary hyperoxaluria (urinary oxalate >75 mg/d without bowel disease) or cystinuria requires specialist urology/nephrology care.",
+      "scopeAndThresholdFixes": "New v6 condition grounded in AUA Medical Management of Kidney Stones Statements 8-12, EAU Urolithiasis Guidelines, Harvard Oxalate Database, and Egyptian vegetable oxalate assays (molokhia, vine leaves, tahini, okra)."
+    },
+    "gallbladder": {
+      "key": "gallbladder",
+      "displayName": "Cholelithiasis, Biliary Dyskinesia & Post-Cholecystectomy Low-Fat Phase",
+      "category": "new_2026_v6",
+      "hardContraindicatedFoodKeys": [
+        "deep_fried_foods",
+        "fried_taameya_falafel",
+        "ghee_samna_baladi_and_nabati",
+        "butter_and_lard",
+        "heavy_cream_qishta",
+        "full_fat_cheese_roumi_domiati_cheddar",
+        "pastries_feteer_meshaltet_croissants",
+        "fatty_red_meat_lamb_ribs_duck",
+        "processed_meats_sausage_salami_luncheon",
+        "creamy_sauces_mayonnaise_alfredo",
+        "full_fat_ice_cream_cheesecake",
+        "fast_food_burgers_pizza",
+        "fish_canned_in_oil",
+        "alcohol"
+      ],
+      "softLimitFoodKeys": [
+        "avocado_large_portions",
+        "nuts_and_seeds_large_portions",
+        "olive_oil_above_1_tsp_per_meal",
+        "whole_eggs_yolks_excess",
+        "oily_fish_mackerel_sardines_during_flare",
+        "refined_white_bread_pastries",
+        "sugar_sweetened_beverages",
+        "large_coffee_boluses_post_op",
+        "very_large_raw_salads_post_op"
+      ],
+      "preferredFoodKeys": [
+        "oats_oatmeal_and_barley",
+        "skinless_chicken_and_turkey_breast",
+        "steamed_baked_white_fish_tilapia_cod",
+        "egg_whites",
+        "skim_milk_and_zero_fat_yogurt_zabadi",
+        "low_fat_karish_or_cottage_cheese",
+        "boiled_potatoes_and_carrots",
+        "cooked_zucchini_squash_green_beans",
+        "ripe_banana_and_peeled_applesauce",
+        "whole_grains_brown_rice_bulgur",
+        "lentils_and_beans_gradual_reintroduction",
+        "measured_olive_oil_1_tsp_per_meal",
+        "vitamin_c_rich_fruits_and_peppers",
+        "psyllium_soluble_fiber_post_op"
+      ],
+      "planningContraindicatedKeys": [
+        "falafel",
+        "lamb",
+        "shawarma_beef",
+        "shawarma_chicken",
+        "mozzarella",
+        "feta",
+        "wholemilk",
+        "friedegg",
+        "peanutbutter",
+        "tahini",
+        "cashews",
+        "walnuts",
+        "almonds",
+        "peanuts",
+        "avocado"
+      ],
+      "dailyNutrientBounds": {
+        "protein_g_per_kg_min": 0.8,
+        "protein_g_per_kg_max": 1.4,
+        "sodium_mg_max": 2300,
+        "potassium_mg_max": null,
+        "phosphorus_mg_max": null,
+        "sat_fat_pct_max": 7,
+        "added_sugar_g_max": 25,
+        "fat_pct_max": 25,
+        "max_fat_per_meal_g": 10,
+        "fiber_g_min": 30,
+        "caffeine_mg_max": 200,
+        "calcium_mg_min": 1000,
+        "iron_mg_min_female": 18,
+        "water_bonus_ml": 250,
+        "water_cap_ml": null
+      },
+      "additionalClinicalTargets": {
+        "minimum_daily_fat_g_vlcd_floor": 7,
+        "safe_weight_loss_rate_kg_per_week_max": 1,
+        "rapid_weight_loss_danger_threshold_kg_per_week": 1.5,
+        "acute_post_op_week_1_2_fat_per_serving_g": 3
+      },
+      "blockedDiets": [
+        "keto",
+        "intermittent_fasting",
+        "low_carb"
+      ],
+      "cautionDiets": [
+        "high_protein"
+      ],
+      "recommendedDiets": [
+        "balanced",
+        "mediterranean",
+        "vegetarian",
+        "dash"
+      ],
+      "mealFrequencyRule": {
+        "meals_per_day_min": 4,
+        "meals_per_day_max": 6,
+        "pattern": "4-6 small, low-fat meals every 3-4 hours; never skip breakfast or undergo prolonged fasting.",
+        "max_fasting_hours": 10,
+        "pre_sleep_cutoff_hours": 2,
+        "rationale": "Regular small meals with modest unsaturated fat sustain gentle gallbladder emptying to prevent bile stasis without provoking intense biliary colic, and limit post-cholecystectomy diarrhea from continuous hepatic bile flow."
+      },
+      "timingAlerts": [
+        {
+          "alert_id": "gb_no_prolonged_fasting",
+          "rule": "Eat breakfast regularly and avoid prolonged overnight/daytime fasting (>10-12 hours).",
+          "separation_hours": null,
+          "clinical_basis": "EASL 2016 notes prolonged overnight fasting reduces gallbladder emptying and promotes cholesterol stone formation."
+        },
+        {
+          "alert_id": "gb_gradual_weight_loss_cap",
+          "rule": "Limit weight loss to 0.5-1.0 kg/week (hard alert above 1.5 kg/week or VLCD <800 kcal/day).",
+          "separation_hours": null,
+          "clinical_basis": "EASL 2016 notes rapid weight loss (>1.5 kg/week) or VLCD (<800 kcal/d) increases symptomatic gallstones and cholecystectomy risk 3-fold vs low-calorie diets."
+        },
+        {
+          "alert_id": "gb_post_op_reintroduction",
+          "rule": "Post-cholecystectomy: use soft low-fat meals (<=3 g fat/serving, <=10 g/meal) during weeks 1-2, then reintroduce 1 richer unsaturated-fat food at a time over subsequent weeks; refer to physician if watery diarrhea persists beyond a few weeks (possible bile-acid diarrhea).",
+          "separation_hours": null,
+          "clinical_basis": "Follows NHS and post-cholecystectomy clinical discharge guidance; persistent post-op diarrhea may respond to medical bile-acid sequestrants rather than further dietary restriction."
+        }
+      ],
+      "lifeStageInteractions": {
+        "pregnancy": "Enforce 5-6 small moderate-to-low-fat meals with zero weight-loss deficit and adequate healthy fats (never fat-free) to support fetal growth while limiting biliary colic.",
+        "lactation": "Maintain adequate lactation calories (+300-500 kcal) with fat distributed evenly across 5-6 meals (<=10 g/meal if symptomatic) and +700 mL hydration.",
+        "senior_70_plus": "Raise protein floor to 1.0-1.2 g/kg/d via lean low-fat dairy, white fish, skinless poultry, and egg whites."
+      },
+      "evidenceNuancesAndCaveats": "Two key clinical caveats prevent counterproductive over-restriction: (1) Zero-fat diets raise new stone risk because at least ~7 g/day fat is needed to trigger regular gallbladder emptying; (2) Lifelong strict low-fat eating is NOT required after cholecystectomy—NHS and EASL-aligned clinical guidance encourage gradual transition back to a balanced Mediterranean diet within weeks to months. Urgent medical evaluation is mandatory for fever, jaundice, or severe persistent RUQ pain.",
+      "scopeAndThresholdFixes": "New v6 condition grounded in EASL 2016 Gallstones CPG, NICE 2014 / NHS gallstone dietary guidance, and staged post-cholecystectomy low-fat transition protocols."
+    },
+    "hyperthyroid": {
+      "key": "hyperthyroid",
+      "displayName": "Hyperthyroidism & Graves' Disease Nutritional Support",
+      "category": "new_2026_v6",
+      "hardContraindicatedFoodKeys": [
+        "seaweed_kelp_dulse_nori_wakame",
+        "iodine_supplements_and_kelp_tablets",
+        "energy_drinks_and_preworkout_stimulants",
+        "espresso_strong_turkish_coffee_excess",
+        "alcohol",
+        "very_low_calorie_crash_diets"
+      ],
+      "softLimitFoodKeys": [
+        "high_iodine_marine_shellfish_excess",
+        "black_tea_and_regular_coffee",
+        "caffeinated_sodas",
+        "dark_chocolate_caffeine",
+        "excess_iodized_salt_processed_foods",
+        "spicy_foods_if_diarrhea_or_heat_intolerance",
+        "high_insoluble_fiber_bran_if_hyperdefecation"
+      ],
+      "preferredFoodKeys": [
+        "lean_poultry_and_beef",
+        "egg_whites_and_whole_eggs_moderate",
+        "low_fat_milk_and_plain_yogurt_zabadi",
+        "karish_cheese_calcium_protein",
+        "cruciferous_vegetables_broccoli_cabbage_cauliflower_kale",
+        "oats_and_brown_rice",
+        "berries_and_ripe_bananas",
+        "unsalted_nuts_walnuts_brazil_nuts_1_to_2_max",
+        "olive_oil_and_avocado",
+        "lentils_and_chickpeas",
+        "calcium_fortified_plant_milks",
+        "decaf_herbal_teas_chamomile"
+      ],
+      "planningContraindicatedKeys": [
+        "shrimp"
+      ],
+      "dailyNutrientBounds": {
+        "protein_g_per_kg_min": 1.2,
+        "protein_g_per_kg_max": 1.5,
+        "sodium_mg_max": 2300,
+        "potassium_mg_max": null,
+        "phosphorus_mg_max": null,
+        "sat_fat_pct_max": 10,
+        "added_sugar_g_max": 25,
+        "fat_pct_max": 30,
+        "max_fat_per_meal_g": 25,
+        "fiber_g_min": 25,
+        "caffeine_mg_max": 100,
+        "calcium_mg_min": 1200,
+        "iron_mg_min_female": 18,
+        "water_bonus_ml": 500,
+        "water_cap_ml": null
+      },
+      "additionalClinicalTargets": {
+        "tdee_adjustment_note": "Untreated overt hyperthyroidism accelerates metabolism (nutrition tracking estimates report ~20-30% higher RMR); block caloric deficit until euthyroid status is restored.",
+        "iodine_guidance": "Strictly avoid pharmacologic/excess iodine (seaweed, kelp, iodine supplements) which can trigger or worsen thyrotoxicosis; complete elimination of culinary iodized salt is unnecessary unless specifically ordered by an endocrinologist before RAI-13178.",
+        "vitamin_d_iu_min": 800,
+        "selenium_orbitopathy_note": "Dietary selenium RDA 55 mcg/d (WHO UL 400 mcg/d84); the GRASS RCT found NO benefit of selenium add-on for Graves' hyperthyroidism itself, whereas ATA/ETA consensus suggests selenium selenite 100 mcg twice daily x 6 months specifically for mild active Graves' eye disease in low-selenium settings."
+      },
+      "blockedDiets": [
+        "intermittent_fasting",
+        "keto"
+      ],
+      "cautionDiets": [
+        "low_carb",
+        "vegan"
+      ],
+      "recommendedDiets": [
+        "high_protein",
+        "balanced",
+        "mediterranean"
+      ],
+      "mealFrequencyRule": {
+        "meals_per_day_min": 4,
+        "meals_per_day_max": 5,
+        "pattern": "3 protein- and calcium-rich main meals plus 1-2 nutrient-dense snacks to offset hypermetabolic energy demand and muscle catabolism.",
+        "max_fasting_hours": 10,
+        "pre_sleep_cutoff_hours": null,
+        "rationale": "Frequent protein-replete feeding counteracts accelerated skeletal muscle breakdown until antithyroid therapy restores euthyroidism."
+      },
+      "timingAlerts": [
+        {
+          "alert_id": "hyper_pre_rai_low_iodine_gate",
+          "rule": "If scheduled for radioactive iodine (RAI-131) therapy, transition to a physician-directed temporary Low-Iodine Diet (avoiding seafood, seaweed, iodized salt, and iodine-rich supplements) per endocrinology schedule.",
+          "separation_hours": null,
+          "clinical_basis": "Controls intrathyroidal iodine prior to RAI ablation per ATA clinical practice."
+        },
+        {
+          "alert_id": "hyper_stimulant_avoidance",
+          "rule": "Avoid caffeine and stimulants while palpitations, tachycardia, tremor, or insomnia are active; keep exercise gentle until resting heart rate is controlled.",
+          "separation_hours": null,
+          "clinical_basis": "Mitigates beta-adrenergic jitteriness, palpitations, and arrhythmia risk in thyrotoxicosis."
+        },
+        {
+          "alert_id": "hyper_post_treatment_cholesterol_recheck",
+          "rule": "Once biochemical euthyroidism is restored, recalibrate energy intake downward and recheck lipids (a 2020 meta-analysis summarized in clinical reviews found total cholesterol rose ~44.5 mg/dL and LDL-C ~31.1 mg/dL post-treatment).",
+          "separation_hours": null,
+          "clinical_basis": "Untreated hyperthyroidism artificially depresses serum cholesterol; normalization often reveals underlying dyslipidemia."
+        }
+      ],
+      "lifeStageInteractions": {
+        "pregnancy": "HIGH ACUITY: Overt hyperthyroidism is a high-risk pregnancy requiring endocrinology + MFM management; radioactive iodine is contraindicated.",
+        "lactation": "Coordinate antithyroid drug safety and any radiopharmaceutical breastfeeding interruption via shared decision-making per ATA 2026; maintain high protein, calcium, and +700 mL hydration.",
+        "senior_70_plus": "High risk of atrial fibrillation and accelerated bone loss; strict caffeine limit, calcium 1,200 mg/d, Vitamin D 800-1,000 IU/d, and protein 1.2-1.5 g/kg/d17."
+      },
+      "evidenceNuancesAndCaveats": "No diet cures Graves' hyperthyroidism; nutrition is strictly supportive alongside medical therapy (antithyroid drugs, RAI, or surgery). Avoid pharmacologic iodine loads (kelp, seaweed, supplements), which can exacerbate autonomous hormone production, without unnecessarily banning routine culinary iodized salt unless ordered pre-RAI. The GRASS RCT refuted routine selenium supplementation for Graves' hyperthyroidism remission itself, reserving selenium strictly for mild active Graves' orbitopathy per ATA/ETA consensus.",
+      "scopeAndThresholdFixes": "New v6 condition aligned with ATA 2016 Hyperthyroidism Guidelines, ATA 2026 Thyroid-in-Pregnancy Guidelines, ATA/ETA Graves' Orbitopathy consensus, and GRASS selenium RCT findings."
+    },
+    "osteoporosis": {
+      "key": "osteoporosis",
+      "displayName": "Osteopenia & Osteoporosis",
+      "category": "new_2026_v6",
+      "hardContraindicatedFoodKeys": [
+        "dark_colas_phosphoric_acid",
+        "excess_alcohol",
+        "energy_drinks_high_caffeine",
+        "salted_fish_feseekh_ringa",
+        "pickles_torshi_high_sodium",
+        "ultra_processed_high_sodium_snacks"
+      ],
+      "softLimitFoodKeys": [
+        "coffee_and_tea_excess_above_2_cups",
+        "high_oxalate_spinach_paired_as_sole_calcium_source",
+        "wheat_bran_simultaneous_with_calcium_meal",
+        "high_sodium_sports_drinks",
+        "domiati_roumi_very_high_salt_cheese",
+        "sugar_sweetened_beverages"
+      ],
+      "preferredFoodKeys": [
+        "low_fat_milk_and_plain_yogurt_zabadi",
+        "unsalted_karish_and_cottage_cheese",
+        "canned_sardines_and_salmon_with_soft_bones",
+        "calcium_set_tofu",
+        "calcium_fortified_soy_or_almond_milk",
+        "bok_choy_broccoli_kale_collard_greens",
+        "sesame_seeds_and_tahini_moderate",
+        "almonds_and_dried_figs",
+        "fatty_fish_vitamin_d_salmon_mackerel",
+        "eggs_whole_vitamin_d_and_protein",
+        "lean_poultry_and_fish",
+        "oranges_and_apricots",
+        "fermented_dairy_kefir_and_vitamin_k_greens"
+      ],
+      "planningContraindicatedKeys": [
+        "feta"
+      ],
+      "dailyNutrientBounds": {
+        "protein_g_per_kg_min": 1,
+        "protein_g_per_kg_max": 1.5,
+        "sodium_mg_max": 2000,
+        "potassium_mg_max": null,
+        "phosphorus_mg_max": null,
+        "sat_fat_pct_max": 10,
+        "added_sugar_g_max": 25,
+        "fat_pct_max": 35,
+        "max_fat_per_meal_g": 25,
+        "fiber_g_min": 25,
+        "caffeine_mg_max": 200,
+        "calcium_mg_min": 1200,
+        "iron_mg_min_female": 18,
+        "water_bonus_ml": 0,
+        "water_cap_ml": null
+      },
+      "additionalClinicalTargets": {
+        "protein_per_main_meal_g_min": 25,
+        "vitamin_d_iu_daily": "800-1,000 IU/day for adults >=50y (target serum 25(OH)D >=30 to <=50 ng/mL per BHOF 2022; daily lower-dose preferred over intermittent high-dose boluses per Endocrine Society 2024 Rec 1193).",
+        "calcium_max_single_dose_mg": 500,
+        "calcium_sex_age_nuance": "1,000 mg/day for adults 19-50 and men 50-70; 1,200 mg/day for women >=51 and men >=71 (BHOF 2022 / IOM).",
+        "exercise_co_prescription": "Regular weight-bearing, muscle-strengthening, posture, and balance exercise to lower fall and fracture risk (BHOF 2022)."
+      },
+      "blockedDiets": [
+        "keto",
+        "intermittent_fasting"
+      ],
+      "cautionDiets": [
+        "vegan",
+        "low_carb"
+      ],
+      "recommendedDiets": [
+        "mediterranean",
+        "balanced",
+        "high_protein",
+        "dash"
+      ],
+      "mealFrequencyRule": {
+        "meals_per_day_min": 3,
+        "meals_per_day_max": 4,
+        "pattern": "3 evenly distributed main meals (each delivering >=20-25 g high-quality protein and <=500 mg dietary calcium) plus 1 calcium-rich snack.",
+        "max_fasting_hours": 12,
+        "pre_sleep_cutoff_hours": null,
+        "rationale": "Intestinal calcium absorption plateaus above ~500 mg per dose, and bone collagen/muscle synthesis benefits from >=20-25 g protein per main meal (ESCEO/IOF)."
+      },
+      "timingAlerts": [
+        {
+          "alert_id": "osteo_bisphosphonate_fasting_upright",
+          "rule": "Take oral bisphosphonates (alendronate, risedronate) upon waking with 6-8 oz (180-240 mL) PLAIN water ONLY; remain upright (sitting/standing) and fast from all food, beverages, calcium, and other medications for at least 30 minutes.",
+          "separation_hours": 0.5,
+          "clinical_basis": "FDA/DailyMed prescribing information: prevents erosive esophagitis and preserves oral absorption (contraindicated if unable to stay upright 30 min or severe renal impairment CrCl <30-35 mL/min)."
+        },
+        {
+          "alert_id": "osteo_calcium_divided_dosing",
+          "rule": "Divide calcium intake/supplements into doses of <=500 mg elemental calcium per sitting; take calcium carbonate WITH meals whereas calcium citrate absorbs equally well with or without food.",
+          "separation_hours": 3,
+          "clinical_basis": "Doses >500 mg at once are poorly absorbed; calcium carbonate requires meal-stimulated gastric acid (IOF & clinical pharmacology guides)."
+        },
+        {
+          "alert_id": "osteo_calcium_vs_iron_and_lt4",
+          "rule": "Space calcium supplements >=2 hours from iron supplements and >=4 hours from levothyroxine.",
+          "separation_hours": 2,
+          "clinical_basis": "Prevents competitive iron inhibition and 20-25% LT4 absorption loss."
+        }
+      ],
+      "lifeStageInteractions": {
+        "pregnancy": "Pregnancy-associated osteoporosis requires specialist endocrinology/MFM care; bisphosphonates are not used in pregnancy; ensure >=1,000-1,200 mg dietary calcium and empiric daily Vitamin D12.",
+        "lactation": "Maintain >=1,000-1,200 mg dietary calcium, Vitamin D, and >=1.1 g/kg protein across balanced meals.",
+        "senior_70_plus": "Aligns directly with ESPEN 2022/PROT-AGE/BHOF: protein 1.0-1.2 g/kg/d (25-35 g/meal), calcium 1,200 mg/d (both sexes >=71), daily lower-dose Vitamin D 800-1,000 IU/d, iron floor drops to 8-8.7 mg/d6."
+      },
+      "evidenceNuancesAndCaveats": "Spinach provides calcium (99 mg/100 g) but has poor intestinal bioavailability due to high oxalate content; prioritize dairy, soft-boned sardines/salmon, calcium-set tofu, bok choy, kale, broccoli, and fortified milks. Note renal contraindication for oral bisphosphonates (CrCl <30 mL/min risedronate, <35 mL/min alendronate) and calcium-ceiling conflict if comorbid CKD is present.",
+      "scopeAndThresholdFixes": "New v6 condition grounded in BHOF (formerly NOF) 2022 Clinician's Guide, ESCEO/IOF Protein & Bone Health Consensus, Endocrine Society 2024 Vitamin D Guideline, and FDA oral bisphosphonate administration rules."
+    },
+    "kidney": {
+      "key": "kidney",
+      "displayName": "Chronic Kidney Disease (CKD Stages 3-5 Non-Dialysis)",
+      "category": "existing_verified_fixed",
+      "hardContraindicatedFoodKeys": [
+        "inorganic_phosphate_additives_phosphoric_acid_sodium_phosphate",
+        "dark_colas_and_phosphate_enhanced_beverages",
+        "processed_cheese_triangles_and_spreads",
+        "potassium_chloride_salt_substitutes",
+        "salted_fish_feseekh_ringa_melouha",
+        "pickles_torshi",
+        "processed_cured_meats_basterma_sausage_luncheon",
+        "bouillon_stock_cubes_msg_seasoning_mixes",
+        "instant_noodles_and_canned_high_sodium_soups",
+        "high_dose_protein_powders_and_creatine",
+        "unregulated_herbal_kidney_supplements",
+        "domiati_roumi_mish_high_salt_aged_cheeses"
+      ],
+      "softLimitFoodKeys": [
+        "bananas_oranges_avocado_dried_fruits",
+        "potatoes_unleached_and_sweet_potatoes",
+        "tomato_paste_and_tomato_sauce",
+        "molokhia_jews_mallow_high_potassium",
+        "cooked_spinach_and_pumpkin",
+        "whole_dairy_milk_yogurt_high_phosphorus",
+        "whole_eggs_limit_yolk_phosphorus",
+        "nuts_seeds_and_tahini_moderate_portions",
+        "dark_chocolate_and_wheat_bran",
+        "canned_fish_with_bones_high_phosphorus"
+      ],
+      "preferredFoodKeys": [
+        "egg_whites_low_phosphorus_hbv_protein",
+        "fresh_unprocessed_skinless_poultry_measured",
+        "fresh_white_fish_measured",
+        "cabbage_cauliflower_cucumber_lettuce",
+        "zucchini_kousa_eggplant_green_beans_peppers",
+        "carrots_onions_garlic_fresh_herbs_lemon",
+        "apples_pears_grapes_berries_pineapple_peaches",
+        "white_rice_couscous_sourdough_bread",
+        "extra_virgin_olive_oil_energy_dense",
+        "plant_proteins_lentils_beans_controlled_portions_leached",
+        "double_boiled_leached_vegetables"
+      ],
+      "planningContraindicatedKeys": [
+        "feta",
+        "mozzarella",
+        "shrimp",
+        "liver",
+        "tuna",
+        "salmon",
+        "tahini",
+        "peanutbutter",
+        "peanuts",
+        "almonds",
+        "cashews",
+        "walnuts",
+        "dates",
+        "spinach",
+        "avocado",
+        "whitebeans",
+        "falafel",
+        "bread",
+        "shawarma_chicken",
+        "shawarma_beef",
+        "tabbouleh",
+        "fattoush",
+        "babaghanouj"
+      ],
+      "dailyNutrientBounds": {
+        "protein_g_per_kg_min": 0.6,
+        "protein_g_per_kg_max": 0.8,
+        "sodium_mg_max": 2000,
+        "potassium_mg_max": 2000,
+        "phosphorus_mg_max": 800,
+        "sat_fat_pct_max": 7,
+        "added_sugar_g_max": 25,
+        "fat_pct_max": 35,
+        "max_fat_per_meal_g": 25,
+        "fiber_g_min": 25,
+        "caffeine_mg_max": 200,
+        "calcium_mg_min": 800,
+        "iron_mg_min_female": 18,
+        "water_bonus_ml": 0,
+        "water_cap_ml": 1500
+      },
+      "additionalClinicalTargets": {
+        "energy_kcal_per_kg": "25-35 kcal/kg/day (KDOQI 2020 Statement 3.1.1 Grade 1C) to prevent protein-energy wasting (PEW) while restricting protein.",
+        "calcium_total_mg_max": 1000,
+        "ckd_stage_stratification": {
+          "stage_3a_normokalemic_normovolemic": "Protein ~0.8 g/kg/d (avoid >1.3); Na <2,000 mg/d; K+ and P individualized to serum labs (prioritize cutting inorganic additives first); NO routine fluid restriction if urine output normal.",
+          "stage_3b_to_5_non_dialysis": "Protein 0.6-0.8 g/kg/d (0.8 with diabetes per ADA 2026 Rec 11.3/KDIGO 2024); Na <2,000 mg/d; K+ 2,000-3,000 mg/d if serum K+ >5.0 mEq/L; P <=800-1,000 mg/d; fluid cap 1,000-1,500 mL/d ONLY if oliguria/edema/fluid overload; Stage 4-5 (eGFR <30) mandates nephrology & renal dietitian referral.",
+          "stage_5d_dialysis": "OUT OF self-guided SCOPE -> Routes immediately to high_acuity_triggers (dialysis): protein INCREASES to 1.0-1.2 g/kg/d (KDOQI 2020) and fluid set to urine output + 1,000 mL."
+        }
+      },
+      "blockedDiets": [
+        "high_protein",
+        "keto",
+        "dash",
+        "intermittent_fasting"
+      ],
+      "cautionDiets": [
+        "low_carb",
+        "vegan"
+      ],
+      "recommendedDiets": [
+        "balanced",
+        "mediterranean",
+        "vegetarian"
+      ],
+      "mealFrequencyRule": {
+        "meals_per_day_min": 3,
+        "meals_per_day_max": 4,
+        "pattern": "3 energy-adequate, protein-measured meals (plus 1 low-P/low-K energy snack if poor appetite/PEW risk) to hit 25-35 kcal/kg/d without exceeding 0.8 g/kg protein.",
+        "max_fasting_hours": 12,
+        "pre_sleep_cutoff_hours": null,
+        "rationale": "Adequate non-protein energy prevents muscle catabolism (PEW) during protein moderation and avoids fasting-related dehydration/AKI."
+      },
+      "timingAlerts": [
+        {
+          "alert_id": "ckd_phosphate_binder_with_meals",
+          "rule": "If prescribed phosphate binders (calcium carbonate, sevelamer, lanthanum), take WITH every phosphorus-containing meal and snack.",
+          "separation_hours": 0,
+          "clinical_basis": "Phosphate binders act in the GI lumen to chelate ingested phosphorus before absorption."
+        },
+        {
+          "alert_id": "ckd_vegetable_potassium_leaching",
+          "rule": "When serum K+ >5.0 mEq/L, soak cut high-potassium vegetables in previously boiled water and discard cooking water.",
+          "separation_hours": null,
+          "clinical_basis": "KDIGO 2024 notes soaking cut vegetables in boiled water can halve potassium content in some foods while preserving plant intake."
+        },
+        {
+          "alert_id": "ckd_dialysis_specialist_gate",
+          "rule": "IMMEDIATELY trigger requires_specialist_review if user reports dialysis (HD/PD), eGFR <30 mL/min/1.73m2, UACR >=300 mg/g, serum K+ >5.5 mEq/L, edema/oliguria, or unintended weight loss.",
+          "separation_hours": null,
+          "clinical_basis": "KDIGO 2024 Chapters 3 & 5 mandate accredited renal dietitian and nephrologist care."
+        }
+      ],
+      "lifeStageInteractions": {
+        "pregnancy": "HIGH ACUITY: Pregnancy with CKD requires mandatory MFM + nephrology + renal RD team (KDIGO 2024 states specialist team sets targets in pregnancy/transplant/nephrotic syndrome).",
+        "lactation": "HIGH ACUITY: Specialist renal dietitian required to balance lactation protein/fluid/mineral demands with residual eGFR.",
+        "senior_70_plus": "CRITICAL KDIGO 2024 PP 3.3.1.5 / PROT-AGE OVERRIDE: In frail or sarcopenic older adults with CKD, consider HIGHER protein (1.0-1.2 g/kg/d) to prevent PEW/sarcopenia rather than strict restriction; escalate eGFR <30 + age >=70 to specialist review."
+      },
+      "evidenceNuancesAndCaveats": "KDIGO 2024 and KDOQI 2020 discourage blanket bans on nutrient-dense fresh plant foods when serum K+/P are normal because plant phosphorus is less bioavailable and plant foods deliver fiber and alkali; CuraFit therefore hard-excludes ultra-processed inorganic phosphate additives and KCl salt substitutes first, while enforcing the 2,000 mg K+ / 800 mg P / 1,500 mL water ceilings as safety guardrails for Stage 3b-5 or abnormal labs. Very-low-protein diets (0.3-0.4 g/kg + ketoacid analogs) must NEVER be auto-prescribed.",
+      "scopeAndThresholdFixes": "Verified & fixed to KDIGO 2024 CKD Guideline and KDOQI 2020 Nutrition Update: fixed protein to 0.6-0.8 g/kg/d non-dialysis (avoid >1.3 g/kg), sodium <2,000 mg/d, hard-excluded inorganic phosphate additives (~90% bioavailable) and KCl salt substitutes, retained conditional lab-guided K+/P/fluid safety guardrails while embracing plant-forward KDIGO 2024 PP 3.3.1, and routed dialysis/Stage 5D & eGFR <30 to high_acuity_triggers."
+    },
+    "diabetes_t1": {
+      "key": "diabetes_t1",
+      "displayName": "Type 1 Diabetes Mellitus (T1DM)",
+      "category": "existing_verified_fixed",
+      "hardContraindicatedFoodKeys": [
+        "sugar_sweetened_beverages_sodas_regular",
+        "sweetened_fruit_juices_and_nectars",
+        "energy_drinks_sugary",
+        "eastern_syrup_pastries_konafa_basbousa_baklava",
+        "candy_and_refined_sugar_confections",
+        "industrial_trans_fats_samna_nabati",
+        "alcohol_on_empty_stomach",
+        "high_fructose_corn_syrup"
+      ],
+      "softLimitFoodKeys": [
+        "refined_white_bread_fino",
+        "white_rice_and_koshary_large_carb_portions",
+        "deep_fried_high_fat_carb_meals_pizza_fries",
+        "processed_red_meats_sausage_basterma",
+        "full_fat_cheese_butter_ghee",
+        "sweetened_yogurt_and_flavored_coffees",
+        "dried_fruits_dates_large_portions"
+      ],
+      "preferredFoodKeys": [
+        "whole_grain_baladi_bread_measured",
+        "oats_barley_quinoa_bulgur",
+        "lentils_chickpeas_fava_beans_foul_low_gi",
+        "non_starchy_vegetables_leafy_greens_broccoli_zucchini",
+        "berries_apples_pears_oranges_whole_fruit",
+        "fatty_fish_salmon_sardines_mackerel",
+        "skinless_poultry_and_eggs",
+        "extra_virgin_olive_oil_avocado_walnuts",
+        "plain_low_fat_yogurt_zabadi_and_karish_cheese",
+        "chia_and_flax_seeds",
+        "plain_water_and_unsweetened_beverages"
+      ],
+      "planningContraindicatedKeys": [
+        "honey",
+        "dates"
+      ],
+      "dailyNutrientBounds": {
+        "protein_g_per_kg_min": 0.8,
+        "protein_g_per_kg_max": 1.5,
+        "sodium_mg_max": 2300,
+        "potassium_mg_max": null,
+        "phosphorus_mg_max": null,
+        "sat_fat_pct_max": 7,
+        "added_sugar_g_max": 15,
+        "fat_pct_max": 35,
+        "max_fat_per_meal_g": 25,
+        "fiber_g_min": 28,
+        "caffeine_mg_max": 300,
+        "calcium_mg_min": 1000,
+        "iron_mg_min_female": 18,
+        "water_bonus_ml": 0,
+        "water_cap_ml": null
+      },
+      "additionalClinicalTargets": {
+        "carb_counting_precision": "Display exact total grams of carbohydrate, fiber, protein, and fat per meal to support prandial insulin dosing (ADA 2026).",
+        "hypoglycemia_rescue_exception": "Physician-prescribed fast-acting rescue carbohydrates used to treat documented hypoglycemia are exempt from added_sugar_g_max.",
+        "fiber_density_target": ">=14 g fiber per 1,000 kcal (ADA 2026 Rec 5.24, Grade B).",
+        "autoimmune_comorbidity_awareness": "Elevated autoimmune overlap with celiac disease and Graves'/Hashimoto's thyroiditis."
+      },
+      "blockedDiets": [
+        "keto",
+        "intermittent_fasting"
+      ],
+      "cautionDiets": [
+        "low_carb",
+        "vegan"
+      ],
+      "recommendedDiets": [
+        "balanced",
+        "mediterranean",
+        "dash"
+      ],
+      "mealFrequencyRule": {
+        "meals_per_day_min": 3,
+        "meals_per_day_max": 5,
+        "pattern": "3 carb-counted main meals (plus 1-2 structured snacks matched to insulin regimen and physical activity); avoid meal skipping after bolus insulin.",
+        "max_fasting_hours": 12,
+        "pre_sleep_cutoff_hours": null,
+        "rationale": "Predictable carbohydrate distribution aligned with insulin dosing reduces severe hypoglycemia and DKA risk; prolonged fasting classifies T1D as High Risk per IDF-DAR/ADA 2026."
+      },
+      "timingAlerts": [
+        {
+          "alert_id": "t1d_high_fat_protein_delayed_hyperglycemia",
+          "rule": "Meals high in fat (>25 g/meal) or large protein loads alter gastric emptying and postprandial glycemic trajectories; discuss insulin dosing adjustments for high-fat/high-protein meals with your diabetes care team.",
+          "separation_hours": null,
+          "clinical_basis": "ADA 2026 highlights carbohydrate counting alongside understanding the postprandial glycemic impact of protein and fat."
+        },
+        {
+          "alert_id": "t1d_alcohol_hypoglycemia_warning",
+          "rule": "Avoid excessive alcohol (<=1 drink/d women, <=2/d men), never drink without food, monitor overnight glucose/CGM for hypoglycemia, and strictly avoid excess alcohol especially if taking adjunct SGLT2 inhibitors.",
+          "separation_hours": null,
+          "clinical_basis": "ADA 2026 flags alcohol as both a hypoglycemia hazard and a DKA/euglycemic DKA trigger."
+        },
+        {
+          "alert_id": "t1d_ramadan_fasting_risk_gate",
+          "rule": "Require pre-Ramadan / pre-fasting physician risk stratification (IDF-DAR Table 5.4) and ketone monitoring plan; T1DM is classified High Risk for fasting.",
+          "separation_hours": null,
+          "clinical_basis": "ADA 2025/2026 and IDF-DAR Practical Guidelines classify T1DM as high probability of harm during fasting."
+        },
+        {
+          "alert_id": "t1d_sglt2i_dka_alert",
+          "rule": "If taking off-label SGLT2 inhibitors, strictly avoid very-low-carb/keto diets and fasting, and check blood ketones during illness even if glucose <200 mg/dL (euglycemic DKA).",
+          "separation_hours": null,
+          "clinical_basis": "ADA 2026 reports 5-17x higher DKA risk in T1D on SGLT2 inhibitors, often presenting as euglycemic DKA (<200 mg/dL)."
+        }
+      ],
+      "lifeStageInteractions": {
+        "pregnancy": "HIGH ACUITY: Mandatory MFM + endocrinology care; up to 2% of pre-existing diabetes pregnancies suffer DKA (mostly T1D, occurring at lower glucose thresholds); ensure adequate complex carbohydrates (45-64% kcal ACOG range, zero keto), protein >=1.1 g/kg, iron 27 mg/d.",
+        "lactation": "Prevent post-nursing hypoglycemia with balanced carb-protein intake (+300 kcal, +700 mL fluids) and strictly block keto/fasting.",
+        "senior_70_plus": "Raise protein floor to 1.0-1.2 g/kg/d (ADA 2026 Section 13: >=0.8 g/kg minimum, higher if sarcopenic); prioritize hypoglycemia prevention over tight glycemic targets."
+      },
+      "evidenceNuancesAndCaveats": "ADA 2026 added a dedicated subsection on obesity pharmacotherapy/surgery in T1D and confirms no single ideal macronutrient ratio fits all individuals; however, strict ketogenic diets and unsupervised fasting remain unsafe for self-guided prescription in insulin-dependent T1D. ADA 2025/2026 also advises people at risk of DKA to avoid cannabis due to hyperemesis-precipitated DKA.",
+      "scopeAndThresholdFixes": "Verified & fixed to ADA Standards of Care 2025/2026, ADA/EASD 2021 T1D Consensus, and IDF-DAR Fasting Guidelines: strictly blocked keto and intermittent_fasting (severe hypoglycemia & DKA/euglycemic DKA risk), enforced >=14 g/1,000 kcal fiber, <2,300 mg Na, <=7% SFA, and consistent meal carbohydrate counting."
+    },
+    "diabetes_t2": {
+      "key": "diabetes_t2",
+      "displayName": "Type 2 Diabetes Mellitus (T2DM)",
+      "category": "existing_verified_fixed",
+      "hardContraindicatedFoodKeys": [
+        "sugar_sweetened_beverages_sodas",
+        "sweetened_fruit_juices_and_qamar_el_din_sugary",
+        "energy_drinks_sugary",
+        "eastern_syrup_pastries_konafa_basbousa_zalabya",
+        "high_fructose_corn_syrup",
+        "industrial_trans_fats_samna_nabati",
+        "ultra_processed_sugary_cereals_and_pastries"
+      ],
+      "softLimitFoodKeys": [
+        "refined_white_bread_fino_and_white_rice",
+        "large_koshary_macaroni_portions",
+        "potatoes_mashed_or_fried",
+        "processed_red_meats_basterma_sausage",
+        "full_fat_cheese_butter_ghee_cream",
+        "dried_fruits_dates_raisins_excess",
+        "alcohol_especially_on_sglt2i_or_insulin",
+        "non_nutritive_sweeteners_long_term_excess"
+      ],
+      "preferredFoodKeys": [
+        "non_starchy_vegetables_leafy_greens_broccoli_okra_zucchini",
+        "lentils_chickpeas_fava_beans_foul_medames_unsalted",
+        "whole_grain_baladi_bread_moderate",
+        "oats_barley_quinoa_freekeh_bulgur",
+        "extra_virgin_olive_oil_and_walnuts",
+        "fatty_fish_salmon_sardines_mackerel",
+        "skinless_poultry_and_eggs",
+        "plain_low_fat_yogurt_zabadi_and_karish_cheese",
+        "berries_apples_pears_guava_whole_fruit",
+        "chia_seeds_and_ground_flaxseed",
+        "plain_water_unsweetened_tea_coffee"
+      ],
+      "planningContraindicatedKeys": [
+        "honey",
+        "dates"
+      ],
+      "dailyNutrientBounds": {
+        "protein_g_per_kg_min": 0.8,
+        "protein_g_per_kg_max": 1.5,
+        "sodium_mg_max": 2300,
+        "potassium_mg_max": null,
+        "phosphorus_mg_max": null,
+        "sat_fat_pct_max": 7,
+        "added_sugar_g_max": 15,
+        "fat_pct_max": 35,
+        "max_fat_per_meal_g": 25,
+        "fiber_g_min": 28,
+        "caffeine_mg_max": 300,
+        "calcium_mg_min": 1000,
+        "iron_mg_min_female": 18,
+        "water_bonus_ml": 0,
+        "water_cap_ml": null
+      },
+      "additionalClinicalTargets": {
+        "weight_loss_target_pct": "5-7% baseline body weight (up to 15% for potential T2D remission) paired with resistance exercise and monitoring against protein insufficiency (ADA 2026 Rec 5.23132).",
+        "plate_method_visual": "9-inch plate portioning approach (ADA 2026).",
+        "bp_target_high_cv_renal_risk": "<120 mmHg systolic for high cardiovascular/renal risk; <130/80 mmHg general adults (ADA 2026 / AHA 2025)."
+      },
+      "blockedDiets": [
+        "keto"
+      ],
+      "cautionDiets": [
+        "intermittent_fasting",
+        "high_protein",
+        "vegan"
+      ],
+      "recommendedDiets": [
+        "mediterranean",
+        "low_carb",
+        "dash",
+        "balanced"
+      ],
+      "mealFrequencyRule": {
+        "meals_per_day_min": 3,
+        "meals_per_day_max": 4,
+        "pattern": "3 structured fiber- and protein-anchored meals (optional 1 high-fiber/protein snack); avoid late-night high-glycemic eating; apply the 9-inch Diabetes Plate Method.",
+        "max_fasting_hours": 14,
+        "pre_sleep_cutoff_hours": 2,
+        "rationale": "Consistent meal rhythm blunts postprandial glucose excursions and avoids sulfonylurea/insulin hypoglycemia; intermittent fasting requires prior medication stratification."
+      },
+      "timingAlerts": [
+        {
+          "alert_id": "t2d_metformin_with_food_b12",
+          "rule": "Take metformin WITH meals to minimize GI side effects; monitor serum Vitamin B12 at regular intervals during long-term therapy.",
+          "separation_hours": 0,
+          "clinical_basis": "ADA/EASD 2026 Consensus Report Table 1 recommends administration with food and periodic B12 monitoring."
+        },
+        {
+          "alert_id": "t2d_sglt2i_keto_fasting_alcohol_alert",
+          "rule": "If taking SGLT2 inhibitors, strictly avoid ketogenic/very-low-carb diets, unsupervised prolonged fasting, and excess alcohol; check ketones during illness/nausea even if glucose <200 mg/dL.",
+          "separation_hours": null,
+          "clinical_basis": "ADA 2026 explicitly recommends avoiding very-low-carb eating and excessive alcohol on SGLT2i due to euglycemic DKA risk."
+        },
+        {
+          "alert_id": "t2d_sulfonylurea_insulin_fasting_gate",
+          "rule": "Before attempting intermittent fasting or Ramadan fasting while taking sulfonylureas or insulin, require physician medication adjustment and IDF-DAR risk scoring.",
+          "separation_hours": null,
+          "clinical_basis": "Prevents severe fasting hypoglycemia (ADA 2025/2026 & IDF-DAR Table 5.4/5.5)."
+        },
+        {
+          "alert_id": "t2d_glp1_sarcopenia_protein_alert",
+          "rule": "If receiving GLP-1 or GIP/GLP-1 RA pharmacotherapy or pursuing active weight loss, prioritize adequate protein at every meal (a secondary summary of the 2025 Joint GLP-1 Advisory cites 1.2-1.6 g/kg or 80-120 g/d152) plus resistance training 2-3x/week.",
+          "separation_hours": null,
+          "clinical_basis": "ADA 2026 Rec 5.23 & Section 5 emphasize monitoring against protein insufficiency and combining weight loss with muscle-strengthening exercise to prevent sarcopenia."
+        }
+      ],
+      "lifeStageInteractions": {
+        "pregnancy": "HIGH ACUITY: Pre-existing T2D in pregnancy requires MFM + endocrinology care, adequate complex carbohydrates (no keto/fasting), protein >=1.1 g/kg, iron 27 mg/d130.",
+        "lactation": "Strictly block keto/fasting (lactational ketoacidosis + hypoglycemia risk) and maintain +700 mL hydration.",
+        "senior_70_plus": "ADA 2026 Section 13: Protein >=0.8 g/kg/d minimum (higher individualized 1.0-1.2 g/kg/d if lean mass needs regaining), BP <130/80 if safe or <140/90 if frail, de-intensify hypoglycemia-prone drugs."
+      },
+      "evidenceNuancesAndCaveats": "ADA 2026 Rec 5.22 endorses non-nutritive sweeteners only in moderation and for the short term as a bridge away from sugar-sweetened products—plain water remains preferred. Avoid pioglitazone and sulfonylureas in fracture-prone adults (ADA Section 4 Bone Health). For comorbid T2D + MASLD, ADA 2026 and EASL 2024 prioritize Mediterranean eating and GLP-1 RA pharmacotherapy.",
+      "scopeAndThresholdFixes": "Verified & fixed to ADA Standards of Care 2025/2026: incorporated updated 5-7% baseline weight-loss target, protein-preservation monitoring during weight loss/GLP-1 RA therapy, Mediterranean/low-carb/DASH4D endorsement, blocked keto (SGLT2i euglycemic DKA + LDL-C rise), and gated intermittent_fasting to medication-safety review."
+    },
+    "insulin_resistance": {
+      "key": "insulin_resistance",
+      "displayName": "Insulin Resistance, Prediabetes & Metabolic Syndrome",
+      "category": "existing_verified_fixed",
+      "hardContraindicatedFoodKeys": [
+        "sugar_sweetened_beverages_sodas",
+        "fruit_juices_sweetened_and_100pct_large_servings",
+        "high_fructose_corn_syrup",
+        "eastern_syrup_pastries_konafa_basbousa",
+        "industrial_trans_fats_samna_nabati",
+        "ultra_processed_refined_snacks_and_donuts"
+      ],
+      "softLimitFoodKeys": [
+        "white_fino_bread_and_refined_flour",
+        "white_rice_and_pasta_unpaired_with_protein",
+        "fried_potatoes_and_chips",
+        "processed_red_meats_sausage_basterma",
+        "full_fat_cheese_butter_ghee",
+        "sweetened_breakfast_cereals_and_flavored_yogurts",
+        "alcohol_excess"
+      ],
+      "preferredFoodKeys": [
+        "non_starchy_vegetables_leafy_greens_broccoli_cauliflower",
+        "legumes_lentils_chickpeas_fava_beans_foul",
+        "oats_barley_quinoa_whole_grain_baladi_bread",
+        "extra_virgin_olive_oil_avocado_nuts",
+        "fatty_fish_salmon_sardines_mackerel",
+        "skinless_poultry_eggs_karish_cheese",
+        "plain_greek_or_low_fat_yogurt_zabadi",
+        "berries_apples_pears_guava",
+        "chia_seeds_flaxseed",
+        "green_tea_black_coffee_unsweetened_water"
+      ],
+      "planningContraindicatedKeys": [
+        "honey",
+        "dates"
+      ],
+      "dailyNutrientBounds": {
+        "protein_g_per_kg_min": 1,
+        "protein_g_per_kg_max": 1.6,
+        "sodium_mg_max": 2300,
+        "potassium_mg_max": null,
+        "phosphorus_mg_max": null,
+        "sat_fat_pct_max": 7,
+        "added_sugar_g_max": 20,
+        "fat_pct_max": 35,
+        "max_fat_per_meal_g": 25,
+        "fiber_g_min": 30,
+        "caffeine_mg_max": 300,
+        "calcium_mg_min": 1000,
+        "iron_mg_min_female": 18,
+        "water_bonus_ml": 0,
+        "water_cap_ml": null
+      },
+      "additionalClinicalTargets": {
+        "weight_loss_target_pct": "5-7% baseline body weight + >=150 min/week moderate physical activity + 2-3x/week resistance training (ADA 2026 Section 3).",
+        "empiric_vitamin_d_prediabetes": "Endocrine Society 2024 Rec 10 suggests empiric daily Vitamin D supplementation alongside routine lifestyle modification in high-risk prediabetes to reduce progression to diabetes (clinical trials ranged 842-7,543 IU/d; weighted avg ~3,500 IU/d; clinician-guided).",
+        "pre_ogtt_carb_rule": "Ensure >=150 g/day carbohydrate for 3 days prior to any diagnostic 75-g OGTT (ADA 2026 Rec 2.14, Grade C)."
+      },
+      "blockedDiets": [],
+      "cautionDiets": [
+        "keto"
+      ],
+      "recommendedDiets": [
+        "mediterranean",
+        "low_carb",
+        "dash",
+        "balanced",
+        "intermittent_fasting"
+      ],
+      "mealFrequencyRule": {
+        "meals_per_day_min": 2,
+        "meals_per_day_max": 4,
+        "pattern": "2-3 protein- and fiber-anchored meals (optional 1 snack or structured time-restricted eating if no disordered eating history); pair carbohydrates with vegetables, protein, and unsaturated fat.",
+        "max_fasting_hours": 16,
+        "pre_sleep_cutoff_hours": 3,
+        "rationale": "Eliminates high-glycemic grazing and supports 5-7% sustainable weight loss while preserving lean mass."
+      },
+      "timingAlerts": [
+        {
+          "alert_id": "ir_meal_pairing_and_activity",
+          "rule": "Pair every carbohydrate serving with protein and high-fiber vegetables/legumes (avoid naked refined carbs), and accumulate >=150 min/week moderate physical activity.",
+          "separation_hours": null,
+          "clinical_basis": "Protein and fiber blunt postprandial glucose/insulin excursions; ADA 2026 Section 3 Grade A lifestyle standard."
+        },
+        {
+          "alert_id": "ir_ogtt_preparation_alert",
+          "rule": "If following low_carb and scheduled for a diagnostic 75-g OGTT, temporarily consume >=150 g carbohydrate/day for 3 days beforehand.",
+          "separation_hours": 72,
+          "clinical_basis": "ADA 2026 Rec 2.14 ensures diagnostic accuracy of OGTT."
+        }
+      ],
+      "lifeStageInteractions": {
+        "pregnancy": "Screen early (<15 weeks) if high risk and at 24-28 weeks for GDM (ADA 2026); block keto, intermittent_fasting, and weight-loss deficits; prioritize low-GI whole carbs + protein >=1.1 g/kg.",
+        "lactation": "Block keto/fasting (lactational ketoacidosis risk) and maintain +700 mL hydration.",
+        "senior_70_plus": "Avoid aggressive weight loss unless obese with weight-related comorbidities AND paired with physical exercise (ESPEN 2022); target 1.0-1.2 g/kg protein and block intermittent_fasting."
+      },
+      "evidenceNuancesAndCaveats": "Unlike diabetes_t1 or medicated diabetes_t2, unmedicated insulin_resistance (no insulin, sulfonylureas, or SGLT2i) can safely use structured intermittent_fasting/time-restricted eating absent disordered-eating history. Empiric Vitamin D in prediabetes should be daily dosing rather than intermittent high-dose boluses.",
+      "scopeAndThresholdFixes": "Verified & fixed to ADA Standards of Care 2026 Section 3 (5-7% weight loss, Mediterranean & low-carb best evidence for T2D prevention), 2026 CKM Syndrome Stages 1-2, and Endocrine Society 2024 Rec 10 (empiric Vitamin D in high-risk prediabetes)."
+    },
+    "pcos": {
+      "key": "pcos",
+      "displayName": "Polycystic Ovary Syndrome (PCOS / PMOS — 2026 Terminology Update)",
+      "category": "existing_verified_fixed",
+      "hardContraindicatedFoodKeys": [
+        "sugar_sweetened_beverages_sodas",
+        "high_fructose_corn_syrup",
+        "industrial_trans_fats_samna_nabati",
+        "eastern_syrup_pastries_konafa_basbousa",
+        "ultra_processed_sugary_snacks_and_energy_drinks"
+      ],
+      "softLimitFoodKeys": [
+        "refined_white_bread_fino_and_white_rice",
+        "fruit_juices_sweetened",
+        "processed_red_meats_sausage_basterma",
+        "high_saturated_fat_fast_food",
+        "excess_caffeine_above_200mg",
+        "alcohol"
+      ],
+      "preferredFoodKeys": [
+        "non_starchy_vegetables_broccoli_spinach_leafy_greens",
+        "legumes_lentils_chickpeas_fava_beans_foul",
+        "oats_barley_quinoa_whole_grain_baladi_bread",
+        "fatty_fish_omega3_salmon_sardines_mackerel",
+        "extra_virgin_olive_oil_walnuts_ground_flaxseed_chia",
+        "skinless_poultry_and_eggs",
+        "plain_low_fat_yogurt_zabadi_and_karish_cheese",
+        "berries_apples_pears_oranges_low_gi_fruit",
+        "unsweetened_water_and_tea"
+      ],
+      "planningContraindicatedKeys": [
+        "honey",
+        "dates"
+      ],
+      "dailyNutrientBounds": {
+        "protein_g_per_kg_min": 1,
+        "protein_g_per_kg_max": 1.6,
+        "sodium_mg_max": 2300,
+        "potassium_mg_max": null,
+        "phosphorus_mg_max": null,
+        "sat_fat_pct_max": 7,
+        "added_sugar_g_max": 20,
+        "fat_pct_max": 35,
+        "max_fat_per_meal_g": 25,
+        "fiber_g_min": 30,
+        "caffeine_mg_max": 200,
+        "calcium_mg_min": 1000,
+        "iron_mg_min_female": 18,
+        "water_bonus_ml": 0,
+        "water_cap_ml": null
+      },
+      "additionalClinicalTargets": {
+        "weight_management_nuance": "If overweight/obese, sustainable 5-10% weight reduction improves insulin sensitivity, SHBG, and ovulation; however, intrinsic IR affects ~75% of lean PCOS women (85% overall), who benefit from low-GI/high-fiber composition WITHOUT weight loss.",
+        "disordered_eating_screening": "Mandatory screening for disordered eating and eating disorders prior to any weight-management intervention (Monash 2023).",
+        "adjunctive_inositol_note": "Myo-inositol (avoid high-dose isolated D-chiro-inositol, which correlated with elevated testosterone/prolonged cycles) and omega-3 fatty acids may be discussed with clinician as adjuncts."
+      },
+      "blockedDiets": [
+        "keto",
+        "intermittent_fasting"
+      ],
+      "cautionDiets": [
+        "high_protein",
+        "vegan"
+      ],
+      "recommendedDiets": [
+        "mediterranean",
+        "balanced",
+        "dash",
+        "low_carb"
+      ],
+      "mealFrequencyRule": {
+        "meals_per_day_min": 3,
+        "meals_per_day_max": 4,
+        "pattern": "3 consistent meals (optional 1 balanced snack) pairing complex low-GI carbohydrates with protein and fiber; avoid meal skipping and rigid fasting.",
+        "max_fasting_hours": 12,
+        "pre_sleep_cutoff_hours": 2,
+        "rationale": "Consistent meal rhythm stabilizes glycemia, dampens cravings, and reduces disordered-eating triggers highlighted by Monash 2023."
+      },
+      "timingAlerts": [
+        {
+          "alert_id": "pcos_eating_disorder_guardrail",
+          "rule": "Avoid rigid 'forbidden food' lists or aggressive deficits (<1,200 kcal/d); if bingeing, purging, or obsessive tracking appears, escalate immediately to eating_disorder high-acuity gate.",
+          "separation_hours": null,
+          "clinical_basis": "PCOS/PMOS carries elevated disordered-eating prevalence independent of BMI (Monash 2023)."
+        },
+        {
+          "alert_id": "pcos_metformin_b12_and_meal_pairing",
+          "rule": "If prescribed metformin for PCOS insulin resistance, take with meals and monitor Vitamin B12 periodically.",
+          "separation_hours": 0,
+          "clinical_basis": "Reduces GI side effects and detects metformin-related B12 deficiency."
+        }
+      ],
+      "lifeStageInteractions": {
+        "pregnancy": "Monash 2023 Rec 4.10.5 mandates early lifestyle intervention in pregnant women with PCOS/PMOS given elevated risk of excess gestational weight gain and pregnancy complications; screen for GDM, caffeine <200 mg, iron 27 mg.",
+        "lactation": "Block keto/fasting (lactational ketoacidosis risk), maintain +700 mL hydration, and continue sustainable low-GI Mediterranean eating.",
+        "senior_70_plus": "Postmenopausal PCOS/PMOS carries lifelong elevated T2D, dyslipidemia, hypertension, and CVD risk; prioritize Mediterranean/DASH nutrition and 1.0-1.2 g/kg protein."
+      },
+      "evidenceNuancesAndCaveats": "Monash 2023 explicitly counters unproven elimination diets: there is NO evidence that gluten-free or dairy-free diets improve PCOS absent celiac disease or lactose intolerance, and no 'hormonal detox' or 'PCOS superfood' has physiological validation. CuraFit keeps whole-grain gluten and low-fat dairy enabled unless comorbid celiac/lactose_intolerance is active.",
+      "scopeAndThresholdFixes": "Verified & fixed to 2023 International Evidence-Based PCOS Guideline (Monash/NHMRC/ASRM/ESHRE, renamed PMOS in May 2026 Lancet consensus): removed unproven dairy-free/gluten-free bans, strictly blocked keto & intermittent_fasting (disordered eating & cycle-disruption risk), and prioritized low-GI + high-fiber + adequate-protein patterns."
+    },
+    "hypertension": {
+      "key": "hypertension",
+      "displayName": "Essential Hypertension & Elevated Blood Pressure",
+      "category": "existing_verified_fixed",
+      "hardContraindicatedFoodKeys": [
+        "salted_fish_feseekh_ringa_melouha",
+        "pickles_torshi",
+        "old_cheese_mish_gibna_adima",
+        "salted_domiati_and_roumi_ras_cheese",
+        "processed_cured_meats_basterma_sausage_luncheon_bacon",
+        "bouillon_stock_cubes_and_soy_sauce_regular",
+        "instant_noodles_and_canned_high_sodium_foods",
+        "licorice_root_and_egyptian_erk_sous_drink",
+        "energy_drinks_and_caffeine_shots",
+        "industrial_trans_fats_samna_nabati",
+        "alcohol_excess"
+      ],
+      "softLimitFoodKeys": [
+        "commercial_baladi_or_bakery_bread_high_salt",
+        "fast_food_and_restaurant_meals",
+        "salty_nuts_seeds_chips_crackers",
+        "sugar_sweetened_beverages",
+        "red_meat_fatty_cuts",
+        "butter_ghee_heavy_cream",
+        "coffee_above_2_cups_in_severe_htn",
+        "sweetened_hibiscus_karkadeh"
+      ],
+      "preferredFoodKeys": [
+        "leafy_greens_spinach_arugula_chard",
+        "beetroot_dietary_nitrates",
+        "bananas_oranges_cantaloupe_apricots",
+        "potatoes_and_sweet_potatoes_unsalted",
+        "unsalted_legumes_lentils_chickpeas_fava_beans_foul",
+        "oats_barley_whole_grains",
+        "unsalted_low_fat_karish_cheese",
+        "low_fat_plain_yogurt_zabadi_and_skim_milk",
+        "fatty_fish_salmon_mackerel_sardines_unsalted",
+        "extra_virgin_olive_oil_and_unsalted_walnuts",
+        "garlic_fresh_herbs_lemon_vinegar_salt_free_spices",
+        "hibiscus_karkadeh_unsweetened_2_to_3_cups_max",
+        "potassium_salt_substitute_ONLY_if_no_ckd"
+      ],
+      "planningContraindicatedKeys": [
+        "feta",
+        "bread",
+        "shawarma_chicken",
+        "shawarma_beef",
+        "tabbouleh",
+        "fattoush",
+        "babaghanouj"
+      ],
+      "dailyNutrientBounds": {
+        "protein_g_per_kg_min": 0.8,
+        "protein_g_per_kg_max": 1.5,
+        "sodium_mg_max": 1500,
+        "potassium_mg_max": null,
+        "phosphorus_mg_max": null,
+        "sat_fat_pct_max": 6,
+        "added_sugar_g_max": 25,
+        "fat_pct_max": 30,
+        "max_fat_per_meal_g": 20,
+        "fiber_g_min": 30,
+        "caffeine_mg_max": 200,
+        "calcium_mg_min": 1000,
+        "iron_mg_min_female": 18,
+        "water_bonus_ml": 0,
+        "water_cap_ml": null
+      },
+      "additionalClinicalTargets": {
+        "sodium_initial_step_max_mg": 2300,
+        "dietary_potassium_mg_min": 3500,
+        "dietary_potassium_mg_target_range": "3,500-5,000 mg/day ideally from dietary sources (~6 mmHg SBP reduction; NEVER apply KCl salt substitutes or high-K push if comorbid CKD or K-retaining medications are present).",
+        "bp_goal_2025": "<130/80 mmHg for all adults, with encouragement toward systolic <120 mmHg when tolerated.",
+        "weight_loss_target": ">=5% sustained body weight reduction (~1 mmHg SBP drop per 1 kg lost; -6 to -8 mmHg SBP with HTN)."
+      },
+      "blockedDiets": [
+        "keto"
+      ],
+      "cautionDiets": [
+        "high_protein",
+        "low_carb"
+      ],
+      "recommendedDiets": [
+        "dash",
+        "mediterranean",
+        "balanced",
+        "vegetarian"
+      ],
+      "mealFrequencyRule": {
+        "meals_per_day_min": 3,
+        "meals_per_day_max": 4,
+        "pattern": "3 home-prepared DASH/Mediterranean meals rich in potassium, magnesium, and calcium from whole plants and low-fat dairy (optional 1 unsalted fruit/yogurt/nut snack).",
+        "max_fasting_hours": 14,
+        "pre_sleep_cutoff_hours": 2,
+        "rationale": "Up to ~80% of sodium in processed diets—and major Egyptian salt intake from commercial baladi bread, torshi, and salted cheeses—comes from non-discretionary sources."
+      },
+      "timingAlerts": [
+        {
+          "alert_id": "htn_pre_bp_check_caffeine_cutoff",
+          "rule": "Avoid caffeine, smoking, and exercise for at least 30 minutes before any blood pressure measurement.",
+          "separation_hours": 0.5,
+          "clinical_basis": "AHA blood-pressure measurement guidance: avoids transient caffeine pressor spikes (~3 mmHg SBP / 2 mmHg DBP, larger in non-habitual users)."
+        },
+        {
+          "alert_id": "htn_karkadeh_antihypertensive_stacking",
+          "rule": "If drinking unsweetened hibiscus tea (karkadeh, 2-3 cups/day) alongside blood-pressure drugs or diuretics, monitor home BP for additive hypotension/dizziness and inform prescriber (potential interaction with hydrochlorothiazide/chloroquine).",
+          "separation_hours": null,
+          "clinical_basis": "Small-trial meta-analyses report ~7.6 mmHg SBP drop; NNI Egypt and clinical drug guides note additive hypotensive potential."
+        },
+        {
+          "alert_id": "htn_kcl_salt_substitute_ckd_check",
+          "rule": "Potassium-based salt substitutes (25-30% KCl / 65-75% NaCl) are useful ONLY in the absence of CKD and hyperkalemia-inducing medications.",
+          "separation_hours": null,
+          "clinical_basis": "2025 AHA/ACC Class 2a recommendation (-5 to -7 mmHg SBP) explicitly excludes CKD and K-retaining therapy."
+        }
+      ],
+      "lifeStageInteractions": {
+        "pregnancy": "2025 AHA/ACC: Target BP <140/90 mmHg (treat >=160/110 within 30-60 min); counsel low-dose aspirin 81 mg/d starting weeks 12-28 for preeclampsia prevention (Class 1); EXCLUDE hibiscus/karkadeh in pregnancy.",
+        "lactation": "Avoid hibiscus/karkadeh (insufficient lactation safety data); maintain DASH low-sodium eating + +700 mL hydration.",
+        "senior_70_plus": "Maintain protein >=1.0-1.2 g/kg/d6; avoid overly restrictive unpalatable diets that trigger malnutrition (ESPEN 2022); BP target <130/80 if safe or <140/90 if frail/limited life expectancy."
+      },
+      "evidenceNuancesAndCaveats": "Cochrane 2021 judged RCT certainty for hibiscus (karkadeh) very low/insufficient to treat hypertension, despite ~7 mmHg SBP drops in smaller meta-analyses; CuraFit treats unsweetened karkadeh strictly as a gentle dietary adjunct (never a drug substitute) and excludes it in GERD/gastritis and pregnancy. Licorice/erk sous is excluded based on established glycyrrhizin-hypertension pharmacology. Commercial packaged karish cheese can contain >1,000 mg Na/100 g193, and Domiati uses 8-14% brine salt, so only verified unsalted karish is preferred.",
+      "scopeAndThresholdFixes": "Verified & fixed to 2025 AHA/ACC High Blood Pressure Guideline (Jones et al., Circulation 2025) and 2026 AHA Caffeine Statement: tightened ideal sodium ceiling to 1,500 mg/d (with <2,300 mg initial step), prioritized 3,500-5,000 mg dietary potassium (no K+ upper cap absent CKD), upgraded alcohol to abstinence preferred, added Egyptian feseekh/torshi/mish/salted-cheese exclusions and unsweetened karkadeh evidence."
+    },
+    "cholesterol": {
+      "key": "cholesterol",
+      "displayName": "Dyslipidemia (Hypercholesterolemia & Hypertriglyceridemia)",
+      "category": "existing_verified_fixed",
+      "hardContraindicatedFoodKeys": [
+        "industrial_trans_fats_samna_nabati_margarine",
+        "partially_hydrogenated_vegetable_oils",
+        "palm_oil_and_coconut_oil",
+        "ghee_samna_baladi_and_butter",
+        "lard_and_animal_fat_tail_liya",
+        "heavy_cream_qishta",
+        "processed_red_meats_sausage_salami_bacon_basterma",
+        "deep_fried_fast_foods_and_commercial_pastries",
+        "organ_meats_brain_liver_kebda_excess",
+        "sugar_sweetened_beverages_hfcs"
+      ],
+      "softLimitFoodKeys": [
+        "unfiltered_coffee_turkish_ahwa_and_french_press",
+        "fatty_red_meat_beef_lamb_duck",
+        "full_fat_dairy_and_aged_cheeses_roumi_domiati",
+        "egg_yolks_excess_in_diabetes_or_hyperresponders",
+        "refined_white_carbs_white_rice_fino_bread",
+        "alcohol_strictly_zero_if_tg_above_500"
+      ],
+      "preferredFoodKeys": [
+        "oats_oat_bran_and_barley_beta_glucan",
+        "psyllium_husk_viscous_soluble_fiber",
+        "legumes_lentils_chickpeas_fava_beans_foul",
+        "extra_virgin_olive_oil_and_canola_oil",
+        "fatty_fish_salmon_sardines_mackerel_2x_weekly",
+        "walnuts_almonds_ground_flaxseed_chia",
+        "soy_protein_tofu_edamame",
+        "okra_eggplant_apples_citrus_pectin_berries",
+        "plant_sterol_stanol_fortified_foods",
+        "skinless_poultry_and_egg_whites",
+        "unsalted_low_fat_karish_cheese_and_skim_yogurt",
+        "paper_filtered_coffee_and_green_tea"
+      ],
+      "planningContraindicatedKeys": [
+        "lamb",
+        "liver",
+        "wholemilk",
+        "shawarma_beef",
+        "mozzarella",
+        "feta"
+      ],
+      "dailyNutrientBounds": {
+        "protein_g_per_kg_min": 0.8,
+        "protein_g_per_kg_max": 1.5,
+        "sodium_mg_max": 2000,
+        "potassium_mg_max": null,
+        "phosphorus_mg_max": null,
+        "sat_fat_pct_max": 6,
+        "added_sugar_g_max": 25,
+        "fat_pct_max": 35,
+        "max_fat_per_meal_g": 25,
+        "fiber_g_min": 30,
+        "caffeine_mg_max": 300,
+        "calcium_mg_min": 1000,
+        "iron_mg_min_female": 18,
+        "water_bonus_ml": 0,
+        "water_cap_ml": null
+      },
+      "additionalClinicalTargets": {
+        "viscous_soluble_fiber_g_min": 10,
+        "plant_sterols_stanols_g_daily": 2,
+        "trans_fat_pct_max": 1,
+        "fatty_fish_servings_per_week_min": 2,
+        "severe_hypertriglyceridemia_gate": "If TG >=500 mg/dL -> route to high_acuity_triggers (complete alcohol abstinence + individualized low-fat diet per NLA 2023)."
+      },
+      "blockedDiets": [
+        "keto"
+      ],
+      "cautionDiets": [
+        "low_carb",
+        "high_protein"
+      ],
+      "recommendedDiets": [
+        "mediterranean",
+        "dash",
+        "vegetarian",
+        "vegan",
+        "balanced"
+      ],
+      "mealFrequencyRule": {
+        "meals_per_day_min": 3,
+        "meals_per_day_max": 4,
+        "pattern": "3 Mediterranean/plant-forward meals emphasizing viscous soluble fiber, legumes, fatty fish >=2x/wk, and liquid unsaturated plant oils replacing saturated fats.",
+        "max_fasting_hours": 14,
+        "pre_sleep_cutoff_hours": 2,
+        "rationale": "Viscous soluble fiber increases fecal bile acid excretion and colonic propionate production, synergizing with statins to lower LDL-C199."
+      },
+      "timingAlerts": [
+        {
+          "alert_id": "chol_statin_diet_interaction_check",
+          "rule": "Review food-drug interactions with your prescribing pharmacist when taking statins (notably avoiding grapefruit with CYP3A4-metabolized statins per standard prescribing precautions; soluble fiber and fatty fish provide additive lipid-lowering benefit).",
+          "separation_hours": null,
+          "clinical_basis": "Dietary factors modify both lipid response and statin pharmacokinetics."
+        },
+        {
+          "alert_id": "chol_unfiltered_coffee_swap",
+          "rule": "Prefer paper-filtered coffee over unfiltered methods (boiled/Turkish ahwa, French press) if managing elevated LDL-C.",
+          "separation_hours": null,
+          "clinical_basis": "Harvard Health / cardiovascular guidance summarized in favors paper-filtered coffee for lower LDL impact."
+        },
+        {
+          "alert_id": "chol_soluble_fiber_med_spacing",
+          "rule": "Space concentrated psyllium fiber supplements at least 30-120 minutes away from oral lipid or narrow-index medications.",
+          "separation_hours": 2,
+          "clinical_basis": "Viscous gel-forming fibers can reduce absorption of co-administered oral drugs."
+        }
+      ],
+      "lifeStageInteractions": {
+        "pregnancy": "Physiologic gestational lipid elevation occurs; focus on Mediterranean whole-food nutrition without calorie restriction; escalate immediately if TG >=500 mg/dL.",
+        "lactation": "Prioritize low-mercury omega-3 fatty fish, olive oil, oats, and +700 mL hydration.",
+        "senior_70_plus": "Maintain protein >=1.0-1.2 g/kg/d via fish, legumes, egg whites, and low-fat dairy while keeping SFA <=6-7%6."
+      },
+      "evidenceNuancesAndCaveats": "Replacing saturated fat with refined carbohydrates raises triglycerides and lowers HDL-C; CuraFit enforces substituting SFA specifically with liquid plant oils (MUFA/PUFA), nuts, fatty fish, and viscous-fiber legumes/oats. Note that ADA 2026 advises against over-the-counter n-3 fatty acid dietary supplements for CV event reduction (prioritize >=2 whole fatty fish meals/wk or prescription EPA ethyl ester where indicated).",
+      "scopeAndThresholdFixes": "Verified & fixed to 2021 AHA Dietary Guidance, 2013/2014 AHA/ACC Lifestyle Guideline (5-6% SFA), 2023 NLA Dyslipidemia Clinical Perspective (Kirkpatrick et al.), 2023 Soluble Fiber Meta-Analysis, and WHO REPLACE trans-fat elimination: blocked keto (LDL-C surge), banned industrial samna nabati & soft-limited unfiltered boiled/Turkish coffee, and added viscous fiber & plant sterol targets."
+    },
+    "ibs": {
+      "key": "ibs",
+      "displayName": "Irritable Bowel Syndrome (IBS-C, IBS-D & IBS-M)",
+      "category": "existing_verified_fixed",
+      "hardContraindicatedFoodKeys": [
+        "garlic_and_garlic_powder",
+        "onions_shallots_and_leeks",
+        "wheat_rye_barley_high_fructan_grains_phase",
+        "wheat_bran_insoluble_fiber",
+        "legumes_high_gos_foul_medames_taameya_lentils_chickpeas_kidney_beans_phase",
+        "apples_pears_mango_watermelon_cherries_peaches_plums_dried_fruit_phase",
+        "cauliflower_mushrooms_asparagus_artichoke_green_peas_phase",
+        "high_lactose_cows_milk_ice_cream_regular_yogurt_phase",
+        "honey_and_high_fructose_corn_syrup",
+        "sugar_alcohols_sorbitol_mannitol_xylitol_sugar_free_gum",
+        "cashews_and_pistachios_phase",
+        "deep_fried_greasy_foods_and_carbonated_sodas",
+        "alcohol_and_energy_drinks"
+      ],
+      "softLimitFoodKeys": [
+        "coffee_and_caffeinated_black_tea",
+        "spicy_chili_shatta",
+        "fatty_red_meat_and_cream_sauces",
+        "raw_cruciferous_salads_large_portions",
+        "oats_large_servings_check_portion",
+        "processed_marinated_meats_hidden_garlic_onion",
+        "celery_and_red_bell_pepper_large_portions"
+      ],
+      "preferredFoodKeys": [
+        "psyllium_husk_ispaghula_soluble_fiber",
+        "rolled_oats_quinoa_and_rice",
+        "sourdough_spelt_or_gluten_free_bread_low_fodmap",
+        "carrots_cucumber_zucchini_eggplant_green_beans_bok_choy_lettuce",
+        "potatoes_boiled_or_baked",
+        "firm_unripe_banana_kiwifruit_oranges_mandarin_blueberries_pineapple_cantaloupe",
+        "plain_cooked_chicken_turkey_fish_eggs",
+        "firm_tofu_and_tempeh",
+        "lactose_free_milk_and_lactose_free_yogurt",
+        "hard_cheeses_cheddar_and_feta_moderate",
+        "walnuts_peanuts_macadamias_pumpkin_seeds_chia_flax",
+        "extra_virgin_olive_oil",
+        "peppermint_tea_or_enteric_peppermint_oil_if_no_gerd"
+      ],
+      "planningContraindicatedKeys": [
+        "fava",
+        "kidney",
+        "whitebeans",
+        "chickpeas",
+        "lentils",
+        "falafel",
+        "cabbage",
+        "onion",
+        "garlic",
+        "mushrooms",
+        "cauliflower",
+        "apple",
+        "pear",
+        "watermelon",
+        "mango",
+        "honey",
+        "milk",
+        "wholemilk",
+        "yogurt",
+        "greekyogurt",
+        "bread",
+        "wholebread",
+        "toast",
+        "pasta",
+        "bulgur",
+        "couscous",
+        "tabbouleh",
+        "fattoush"
+      ],
+      "dailyNutrientBounds": {
+        "protein_g_per_kg_min": 0.8,
+        "protein_g_per_kg_max": 1.5,
+        "sodium_mg_max": 2300,
+        "potassium_mg_max": null,
+        "phosphorus_mg_max": null,
+        "sat_fat_pct_max": 10,
+        "added_sugar_g_max": 25,
+        "fat_pct_max": 30,
+        "max_fat_per_meal_g": 15,
+        "fiber_g_min": 25,
+        "caffeine_mg_max": 150,
+        "calcium_mg_min": 1000,
+        "iron_mg_min_female": 18,
+        "water_bonus_ml": 500,
+        "water_cap_ml": null
+      },
+      "additionalClinicalTargets": {
+        "low_fodmap_phase_duration_weeks": "Phase 1 strict elimination: 2-6 weeks ONLY -> Phase 2 structured reintroduction (6-12 weeks, one FODMAP group at a time) -> Phase 3 personalized liberalized long-term diet (Monash/ACG 2021).",
+        "soluble_fiber_titration": "Start psyllium low (~4 g/day) and titrate gradually over 2-4 weeks to 10-12 g/day (some IBS-C protocols titrate up to 20-25 g/d) paired with generous water (~25 mL/g fiber).",
+        "red_flag_screening": "ACG 2021 strongly recommends celiac serology and fecal calprotectin/CRP in IBS-D to rule out celiac disease and IBD."
+      },
+      "blockedDiets": [
+        "keto",
+        "vegan",
+        "intermittent_fasting"
+      ],
+      "cautionDiets": [
+        "vegetarian",
+        "low_carb",
+        "dash"
+      ],
+      "recommendedDiets": [
+        "balanced",
+        "mediterranean"
+      ],
+      "mealFrequencyRule": {
+        "meals_per_day_min": 4,
+        "meals_per_day_max": 5,
+        "pattern": "4-5 small, regular low-FODMAP meals and snacks to avoid exaggerated gastrocolic cramping and bloating.",
+        "max_fasting_hours": 12,
+        "pre_sleep_cutoff_hours": 2,
+        "rationale": "Small regular meals with limited fried/high-fat loads minimize visceral hypersensitivity and colonic spasm."
+      },
+      "timingAlerts": [
+        {
+          "alert_id": "ibs_fodmap_6_week_expiration",
+          "rule": "Prompt transition from Phase 1 Low-FODMAP elimination to Phase 2 structured reintroduction at Weeks 4-6; NEVER continue strict Phase 1 indefinitely.",
+          "separation_hours": null,
+          "clinical_basis": "Prolonged strict FODMAP restriction reduces dietary diversity and risks fiber, calcium, iron, and weight deficits (ACG 2021, Monash, Chey 2022/Whelan 2018)."
+        },
+        {
+          "alert_id": "ibs_psyllium_hydration_and_med_gap",
+          "rule": "Take psyllium husk with ample fluid (~25 mL/g fiber) and separate at least 30 minutes (4 hours for levothyroxine) from oral medications.",
+          "separation_hours": 0.5,
+          "clinical_basis": "Gel formation requires adequate fluid to soften stool safely and avoid drug-binding interference."
+        },
+        {
+          "alert_id": "ibs_peppermint_pre_meal",
+          "rule": "If using enteric-coated peppermint oil capsules for IBS spasms/pain, take 15-60 minutes before meals (CONTRAINDICATED if comorbid GERD).",
+          "separation_hours": 0.5,
+          "clinical_basis": "ACG 2021 Rec 13 (conditional, low evidence) and GI dietetic guidance for smooth-muscle antispasmodic relief."
+        }
+      ],
+      "lifeStageInteractions": {
+        "pregnancy": "Exercise heightened caution with strict Phase 1 FODMAP elimination (risk of fiber, calcium, iron, and energy shortfall); use dietitian-guided gentle targeted swaps + soluble fiber.",
+        "lactation": "Prefer gentle targeted FODMAP swaps rather than strict Phase 1 elimination; protect >=1,000 mg calcium and +700 mL hydration.",
+        "senior_70_plus": "Monitor closely against malnutrition and unintended weight loss during any elimination trial; ensure >=1.0-1.2 g/kg protein and evaluate new-onset IBS symptoms >=45 years per ACG colonoscopy criteria."
+      },
+      "evidenceNuancesAndCaveats": "ACG 2021 Rec 14 explicitly suggests AGAINST probiotics for global IBS symptoms (conditional, very low evidence). Monash emphasizes that low-FODMAP is NOT dairy-free (hard cheeses, feta, lactose-free dairy are low-FODMAP) and NOT strictly gluten-free (it targets wheat fructans, not trace gluten protein, absent celiac disease). Gut-directed hypnotherapy/psychotherapy demonstrates efficacy comparable to low-FODMAP in Monash trials.",
+      "scopeAndThresholdFixes": "Verified & fixed to ACG 2021 IBS Clinical Guideline (Lacy et al.) and Monash University 3-Step Low-FODMAP Protocol: enforced strictly time-limited (2-6 week) Phase 1 elimination followed by mandatory reintroduction (never indefinite strict low-FODMAP), prioritized soluble viscous fiber (psyllium/oats) over insoluble wheat bran, blocked keto/vegan/IF, and noted ACG 2021 suggestion against routine probiotics."
+    },
+    "celiac": {
+      "key": "celiac",
+      "displayName": "Celiac Disease (Lifelong Strict Gluten-Free Diet)",
+      "category": "existing_verified_fixed",
+      "hardContraindicatedFoodKeys": [
+        "wheat_all_varieties_durum_spelt_kamut_einkorn_emmer",
+        "egyptian_baladi_bread_and_fino_bread",
+        "freekeh_roasted_green_wheat",
+        "bulgur_couscous_semolina_and_farina",
+        "wheat_pasta_and_koshary_macaroni",
+        "feteer_meshaltet_and_wheat_pastries",
+        "barley_malt_extract_malt_vinegar_and_talbina",
+        "rye_and_triticale",
+        "seitan_vital_wheat_gluten",
+        "uncertified_conventional_oats",
+        "regular_soy_sauce_containing_wheat",
+        "bouillon_stock_cubes_with_wheat_or_barley",
+        "breaded_fried_foods_and_processed_meats_with_wheat_fillers",
+        "eu_very_low_gluten_20_to_100ppm_products"
+      ],
+      "softLimitFoodKeys": [
+        "certified_gluten_free_oats_monitor_avenin_tolerance",
+        "ultra_processed_gluten_free_baked_goods_low_fiber_high_sugar",
+        "lactose_rich_milk_temporarily_at_diagnosis_until_villous_healing",
+        "restaurant_shared_fryer_foods_cross_contact_risk"
+      ],
+      "preferredFoodKeys": [
+        "brown_and_white_rice",
+        "quinoa_buckwheat_millet_amaranth_teff",
+        "corn_polenta_and_pure_corn_tortillas",
+        "certified_pure_gluten_free_oats_below_20ppm",
+        "potatoes_and_sweet_potatoes",
+        "legumes_lentils_chickpeas_fava_beans_foul_uncontaminated",
+        "all_fresh_vegetables_and_fruits",
+        "fresh_unbreaded_meat_poultry_fish_eggs",
+        "calcium_rich_low_fat_dairy_or_lactose_free_dairy",
+        "canned_sardines_salmon_with_bones_calcium_vit_d",
+        "nuts_seeds_and_extra_virgin_olive_oil",
+        "tamari_certified_gluten_free_soy_sauce"
+      ],
+      "planningContraindicatedKeys": [
+        "bread",
+        "wholebread",
+        "toast",
+        "pasta",
+        "bulgur",
+        "couscous",
+        "tabbouleh",
+        "fattoush"
+      ],
+      "dailyNutrientBounds": {
+        "protein_g_per_kg_min": 0.8,
+        "protein_g_per_kg_max": 1.5,
+        "sodium_mg_max": 2300,
+        "potassium_mg_max": null,
+        "phosphorus_mg_max": null,
+        "sat_fat_pct_max": 10,
+        "added_sugar_g_max": 25,
+        "fat_pct_max": 35,
+        "max_fat_per_meal_g": 25,
+        "fiber_g_min": 28,
+        "caffeine_mg_max": 300,
+        "calcium_mg_min": 1200,
+        "iron_mg_min_female": 18,
+        "water_bonus_ml": 0,
+        "water_cap_ml": null
+      },
+      "additionalClinicalTargets": {
+        "gluten_threshold_ppm_max": 20,
+        "daily_gluten_exposure_mg_max": 10,
+        "mandatory_baseline_labs_acg_2023": "Evaluate iron studies, folic acid, copper, zinc, carotene, Vitamins A/D/E, B12, and bone density; offer initial dietitian consultation and pneumococcal vaccination (PCV) (ACG 2023).",
+        "probiotics_position": "ACG 2023 issues no recommendation for or against probiotics due to insufficient evidence."
+      },
+      "blockedDiets": [],
+      "cautionDiets": [
+        "vegan",
+        "keto"
+      ],
+      "recommendedDiets": [
+        "mediterranean",
+        "balanced",
+        "dash",
+        "high_protein"
+      ],
+      "mealFrequencyRule": {
+        "meals_per_day_min": 3,
+        "meals_per_day_max": 4,
+        "pattern": "3 naturally gluten-free whole-food meals (optional 1 snack) prioritizing naturally GF high-fiber grains (quinoa, buckwheat, brown rice), calcium, and iron.",
+        "max_fasting_hours": 14,
+        "pre_sleep_cutoff_hours": null,
+        "rationale": "Naturally GF whole foods achieve mucosal healing while avoiding the low-fiber, nutrient-poor profile of refined GF packaged products."
+      },
+      "timingAlerts": [
+        {
+          "alert_id": "celiac_label_and_cross_contact_audit",
+          "rule": "Verify '<20 ppm Gluten-Free' certification on all packaged foods, oats, sauces, and medication/supplement excipients (wheat starch binders); reject unregulated 'wheat-free', 'gluten-friendly', or EU 'very low gluten' (20-100 ppm) claims.",
+          "separation_hours": null,
+          "clinical_basis": "FDA/Codex 20 ppm standard keeps intake <10 mg gluten/d; unintentional gluten contamination is the leading cause of nonresponsive celiac disease (ACG 2023)."
+        },
+        {
+          "alert_id": "celiac_do_not_start_gfd_before_biopsy",
+          "rule": "If celiac disease is suspected but NOT yet confirmed, DO NOT initiate a gluten-free diet prior to serology and duodenal biopsy.",
+          "separation_hours": null,
+          "clinical_basis": "ACG 2023 mandates serologic testing and duodenal biopsy be completed while consuming a gluten-containing diet (>=3 g gluten/d during gluten challenge)."
+        }
+      ],
+      "lifeStageInteractions": {
+        "pregnancy": "Strict <20 ppm GFD is mandatory to prevent maternal malabsorption and fetal growth restriction; verify gluten-free prenatal vitamin (folate 600 mcg, iron 27 mg, calcium 1,000-1,200 mg).",
+        "lactation": "Strict GFD + aggressive calcium/Vitamin D/B12/iron repletion and +700 mL hydration.",
+        "senior_70_plus": "High osteoporotic fracture risk -> enforce 1,200 mg calcium, 800-1,000 IU Vitamin D, 1.0-1.2 g/kg protein, and pneumococcal vaccination (ACG 2023)."
+      },
+      "evidenceNuancesAndCaveats": "ACG 2023 explicitly recommends AGAINST consumer gluten-detection devices (insufficient evidence for adherence/QoL benefit) and endorses uncontaminated pure gluten-free oats while monitoring for rare avenin reactions. Secondary transient lactose intolerance may occur prior to duodenal mucosal healing and resolves after sustained GFD.",
+      "scopeAndThresholdFixes": "Verified & fixed to ACG 2023 Celiac Disease Guidelines Update (Rubio-Tapia et al.) and FDA/Codex <20 ppm gluten rule: explicitly excluded Egyptian wheat/barley staples (baladi bread, freekeh, bulgur, koshary pasta, semolina, talbina), permitted ONLY pure uncontaminated gluten-free oats (<20 ppm) with avenin monitoring, raised calcium floor to 1,200 mg/d (~75% low BMD at diagnosis), and flagged iron/B12/folate/Vit D malabsorption."
+    },
+    "favism": {
+      "key": "favism",
+      "displayName": "Favism (Glucose-6-Phosphate Dehydrogenase [G6PD] Deficiency)",
+      "category": "existing_verified_fixed",
+      "hardContraindicatedFoodKeys": [
+        "fava_beans_vicia_faba_all_forms_raw_cooked_dried_sprouted",
+        "foul_medames_egyptian_fava_beans",
+        "egyptian_taameya_fava_falafel",
+        "bessara_fava_bean_dip",
+        "foul_nabet_sprouted_fava_soup",
+        "foul_akhdar_fresh_green_fava",
+        "broad_bean_flour_and_faba_enriched_kishk",
+        "bitter_melon_bitter_gourd_momordica",
+        "menthol_concentrated_candies_gum_extracts",
+        "high_dose_vitamin_c_ascorbic_acid_supplements"
+      ],
+      "softLimitFoodKeys": [
+        "chickpeas_hummus_and_restaurant_falafel_cross_contamination_risk",
+        "lentils_red_brown_yellow_mena_precautionary",
+        "lupine_beans_termes",
+        "soy_products_tofu_soy_milk_mena_precautionary",
+        "peanuts_and_green_peas_mena_precautionary",
+        "sulfite_preserved_canned_or_processed_foods",
+        "high_dose_vitamin_k_supplements"
+      ],
+      "preferredFoodKeys": [
+        "skinless_poultry_and_lean_beef",
+        "fresh_fish_tilapia_salmon_sardines",
+        "eggs_boiled_or_omelet",
+        "low_fat_milk_yogurt_zabadi_and_karish_cheese",
+        "rice_oats_quinoa_whole_wheat_baladi_bread",
+        "non_legume_vegetables_zucchini_carrots_broccoli_tomatoes_cucumbers",
+        "fresh_whole_fruits_natural_dietary_vitamin_c",
+        "extra_virgin_olive_oil_and_avocado",
+        "almonds_walnuts_and_seeds_verify_fava_free"
+      ],
+      "planningContraindicatedKeys": [
+        "fava",
+        "falafel"
+      ],
+      "dailyNutrientBounds": {
+        "protein_g_per_kg_min": 0.8,
+        "protein_g_per_kg_max": 1.6,
+        "sodium_mg_max": 2300,
+        "potassium_mg_max": null,
+        "phosphorus_mg_max": null,
+        "sat_fat_pct_max": 10,
+        "added_sugar_g_max": 25,
+        "fat_pct_max": 35,
+        "max_fat_per_meal_g": 25,
+        "fiber_g_min": 25,
+        "caffeine_mg_max": 300,
+        "calcium_mg_min": 1000,
+        "iron_mg_min_female": 18,
+        "water_bonus_ml": 0,
+        "water_cap_ml": null
+      },
+      "additionalClinicalTargets": {
+        "vitamin_c_guidance": "Avoid supplemental/large-dose Vitamin C (ascorbic acid) tablets and heavily fortified ascorbate products; normal whole-fruit dietary Vitamin C is permitted.",
+        "cooking_inactivation_warning": "Cooking, boiling, drying, or canning does NOT significantly destroy the hemolytic beta-glucosides (vicine and convicine) in fava beans.",
+        "hemolytic_crisis_er_alert": "Dark tea-colored urine, sudden pallor/jaundice, tachycardia, dyspnea, abdominal pain, or dizziness 1-3 days post-exposure requires immediate emergency care."
+      },
+      "blockedDiets": [],
+      "cautionDiets": [
+        "vegan",
+        "vegetarian"
+      ],
+      "recommendedDiets": [
+        "balanced",
+        "mediterranean",
+        "high_protein",
+        "dash"
+      ],
+      "mealFrequencyRule": {
+        "meals_per_day_min": 3,
+        "meals_per_day_max": 4,
+        "pattern": "Normal regular balanced meals strictly verified fava-free across street foods, restaurants, and packaged labels.",
+        "max_fasting_hours": 14,
+        "pre_sleep_cutoff_hours": null,
+        "rationale": "Asymptomatic G6PD-deficient individuals require normal nutrition with zero exposure to oxidative vicine/convicine triggers."
+      },
+      "timingAlerts": [
+        {
+          "alert_id": "favism_egyptian_street_food_cross_contact",
+          "rule": "Never assume restaurant 'falafel' or legume patties are fava-free in Egypt—Egyptian taameya is traditionally made from Vicia faba, and shared fryers/grinders contaminate chickpea items.",
+          "separation_hours": null,
+          "clinical_basis": "Vicine/convicine trigger severe acute intravascular hemolysis (up to ~50% Hb drop in 24h) in Mediterranean Class B G6PD variants."
+        },
+        {
+          "alert_id": "favism_medication_and_infection_alert",
+          "rule": "Verify EVERY prescription/OTC medication and herbal product with a physician or pharmacist against an official G6PD contraindicated drug list; acute infections also trigger hemolytic crises.",
+          "separation_hours": null,
+          "clinical_basis": "WHO 2022 and NEJM 2018 identify certain drugs, infections, and fava beans as the primary oxidative hemolysis triggers."
+        }
+      ],
+      "lifeStageInteractions": {
+        "pregnancy": "CRITICAL: Severity of favism is highest in pregnant women and youngest children; strictly eliminate all fava beans, bitter melon, menthol, and high-dose ascorbate.",
+        "lactation": "CRITICAL: Breastfeeding mothers of G6PD-deficient infants MUST strictly exclude fava beans and oxidative triggers from their diet—breast-milk transfer can trigger severe/fatal neonatal hemolysis.",
+        "senior_70_plus": "Favism can strike for the first time even in old age after decades of uneventful fava consumption; maintain strict lifelong fava exclusion and 1.0-1.2 g/kg non-fava protein."
+      },
+      "evidenceNuancesAndCaveats": "Evidence differs between biochemical hematology and MENA regional leaflets: Luzzatto & Arese (NEJM 2018) and Ann Saudi Med emphasize Vicia faba (up to 2% dry weight vicine/convicine) as the proven dietary trigger, whereas MNGHA and DHA hospital guides also restrict chickpeas, lentils, soybeans, peanuts, lupines, bitter gourd, sulfites, menthol, and large Vitamin C/K doses. CuraFit reconciles this by hard-banning all fava forms, bitter gourd, menthol, and mega-dose Vitamin C while soft-limiting other legumes with Egyptian cross-contamination warnings.",
+      "scopeAndThresholdFixes": "Verified & fixed to WHO 2022 G6PD Classification (Class A/B), Luzzatto & Arese (NEJM 2018), and MENA clinical dietary guides (MNGHA/DHA): strictly excluded ALL Vicia faba forms (foul medames, Egyptian taameya, bessara, foul nabet, faba-enriched kishk), bitter gourd/melon, menthol, and mega-dose Vitamin C supplements, while tiering non-fava legumes into soft_limit_food_keys to balance NEJM vicine/convicine specificity with Egyptian commercial fryer cross-contamination risk."
+    },
+    "gout": {
+      "key": "gout",
+      "displayName": "Gout & Symptomatic Hyperuricemia",
+      "category": "existing_verified_fixed",
+      "hardContraindicatedFoodKeys": [
+        "organ_meats_liver_kebda_kidneys_brain_sweetbreads_kawareh_mombar",
+        "anchovies_sardines_mackerel_herring_ringa_trout",
+        "shellfish_shrimp_mussels_scallops_crab",
+        "alcohol_especially_beer_and_spirits",
+        "high_fructose_corn_syrup_and_sugar_sweetened_sodas",
+        "sweetened_fruit_juices_concentrated_fructose",
+        "meat_broths_gravies_shorba_mawasir_and_yeast_extracts"
+      ],
+      "softLimitFoodKeys": [
+        "red_meat_beef_lamb_veal",
+        "poultry_large_portions_above_120g",
+        "high_fructose_fruits_excess_mango_dates_grapes",
+        "white_fish_moderate_portions",
+        "honey_and_agave_syrup_fructose"
+      ],
+      "preferredFoodKeys": [
+        "skim_milk_and_low_fat_plain_yogurt_zabadi_uricosuric",
+        "unsalted_low_fat_karish_and_cottage_cheese",
+        "tart_cherries_and_berries",
+        "eggs_low_purine_protein",
+        "black_coffee_moderate_unsweetened",
+        "whole_grains_oats_brown_rice_quinoa",
+        "vegetables_all_types_including_moderate_plant_purines",
+        "legumes_lentils_beans_moderate_plant_protein",
+        "vitamin_c_rich_whole_produce_bell_peppers_citrus_guava",
+        "extra_virgin_olive_oil_walnuts_almonds",
+        "high_volume_plain_water"
+      ],
+      "planningContraindicatedKeys": [
+        "liver",
+        "shrimp",
+        "lamb",
+        "beef",
+        "shawarma_beef",
+        "fava",
+        "tuna",
+        "salmon"
+      ],
+      "dailyNutrientBounds": {
+        "protein_g_per_kg_min": 0.8,
+        "protein_g_per_kg_max": 1,
+        "sodium_mg_max": 2300,
+        "potassium_mg_max": null,
+        "phosphorus_mg_max": null,
+        "sat_fat_pct_max": 7,
+        "added_sugar_g_max": 15,
+        "fat_pct_max": 30,
+        "max_fat_per_meal_g": 20,
+        "fiber_g_min": 28,
+        "caffeine_mg_max": 300,
+        "calcium_mg_min": 1000,
+        "iron_mg_min_female": 18,
+        "water_bonus_ml": 750,
+        "water_cap_ml": null
+      },
+      "additionalClinicalTargets": {
+        "serum_urate_target_mg_dl": 6,
+        "gradual_weight_loss_guidance": "Weight loss is recommended for overweight/obese gout patients (ACR 2020), pursued gradually to avoid ketosis-driven urate surges.",
+        "vitamin_c_supplement_note": "ACR 2020 PICO 48 rated Vitamin C supplementation evidence low certainty; rely on whole dietary fruits/vegetables and prescribed urate-lowering therapy rather than high-dose ascorbate pills.",
+        "antihypertensive_note": "ACR 2020 conditionally recommends switching hydrochlorothiazide to an alternate agent and preferring losartan when feasible."
+      },
+      "blockedDiets": [
+        "keto",
+        "intermittent_fasting",
+        "high_protein"
+      ],
+      "cautionDiets": [
+        "low_carb"
+      ],
+      "recommendedDiets": [
+        "dash",
+        "mediterranean",
+        "vegetarian",
+        "balanced"
+      ],
+      "mealFrequencyRule": {
+        "meals_per_day_min": 3,
+        "meals_per_day_max": 4,
+        "pattern": "3 regular meals (optional 1 low-fat dairy/cherry snack) with generous daily hydration; avoid meal skipping and ketosis-inducing fasts.",
+        "max_fasting_hours": 12,
+        "pre_sleep_cutoff_hours": null,
+        "rationale": "Fasting and ketosis generate beta-hydroxybutyrate, which competes with renal URAT uric acid excretion and can precipitate acute flares."
+      },
+      "timingAlerts": [
+        {
+          "alert_id": "gout_keto_fasting_flare_warning",
+          "rule": "Avoid ketogenic diets, crash fasting, and dehydration—entering or cycling in/out of ketosis transiently spikes serum urate via renal URAT competition and elevates gout flare risk.",
+          "separation_hours": null,
+          "clinical_basis": "Human observational data link higher ketogenic diet ratios with greater gout prevalence in diabetic adults (<65y), and renal physiology reviews document URAT ketone-urate competition and glycogen-depletion dehydration during initial 2-8 weeks of ketosis/fasting."
+        },
+        {
+          "alert_id": "gout_ult_diet_adjunct_reminder",
+          "rule": "EULAR 2016 emphasizes that dietary modification alone has only a modest effect on serum urate; patients with >=2 flares/year, subcutaneous tophi, radiographic damage, or CKD >=3 require physician-prescribed urate-lowering therapy (allopurinol first-line) targeting SU <6.0 mg/dL.",
+          "separation_hours": null,
+          "clinical_basis": "ACR 2020 Strong Recommendations (High/Moderate certainty) & EULAR 2016."
+        }
+      ],
+      "lifeStageInteractions": {
+        "pregnancy": "Rare in reproductive-age women; coordinate any gout pharmacotherapy with OB/rheumatology; maintain hydration, low-purine low-fat dairy, and zero alcohol.",
+        "lactation": "Maintain hydration (+700 mL), zero alcohol, and low-purine balanced nutrition.",
+        "senior_70_plus": "High overlap with CKD, diuretics, and CVD (screen systematically per EULAR 2016); meet senior 1.0-1.2 g/kg protein floor using low-purine sources (low-fat dairy, eggs, plant proteins) rather than red meat/seafood; verify fluid safety if CKD/HF present."
+      },
+      "evidenceNuancesAndCaveats": "Counter-evidence nuance: experimental data showed beta-hydroxybutyrate can repress the NLRP inflammasome, and some clinical reviews suggest long-term weight/insulin improvements on sustained ketosis; however, human population data link ketogenic diet ratios to higher gout prevalence in diabetic adults and acute ketosis/fasting cycling provokes renal URAT urate spikes and flares, justifying CuraFit's block on keto/IF for self-guided gout plans.",
+      "scopeAndThresholdFixes": "Verified & fixed to ACR 2020 Gout Management Guideline (FitzGerald et al.), EULAR 2016 Gout Recommendations (Richette et al.), and ketogenesis-urate renal physiology: blocked keto, intermittent_fasting, and high_protein (ketone/URAT competition and gout-prevalence risk), limited organ meats/shellfish/alcohol/HFCS, boosted uricosuric low-fat dairy & cherries, and aligned Vitamin C/ULT guidance with ACR 2020."
+    },
+    "lactose_intolerance": {
+      "key": "lactose_intolerance",
+      "displayName": "Lactose Intolerance (Lactase Non-Persistence)",
+      "category": "existing_verified_fixed",
+      "hardContraindicatedFoodKeys": [
+        "regular_cows_milk_whole_lowfat_skim_large_servings",
+        "buffalo_milk_gamousi_unfermented",
+        "evaporated_and_sweetened_condensed_milk",
+        "milk_powder_and_whey_concentrate_high_lactose",
+        "regular_ice_cream_milkshakes_and_custard",
+        "heavy_cream_qishta_and_milk_puddings_roz_bi_laban_regular"
+      ],
+      "softLimitFoodKeys": [
+        "regular_plain_yogurt_zabadi_check_tolerance",
+        "fresh_domiati_cheese_moderate_lactose",
+        "ricotta_and_cream_cheese",
+        "sour_cream_and_milk_chocolate",
+        "processed_meats_with_milk_solids",
+        "creamy_sauces_bechamel_regular"
+      ],
+      "preferredFoodKeys": [
+        "lactose_free_cows_milk_and_lactose_free_yogurt",
+        "calcium_fortified_soy_almond_oat_milk_above_200mg_ca_per_250ml",
+        "hard_aged_cheeses_cheddar_swiss_parmesan_aged_roumi",
+        "feta_cheese_low_lactose",
+        "karish_and_cottage_cheese_small_portions",
+        "greek_strained_yogurt_live_cultures_if_tolerated",
+        "canned_sardines_and_salmon_with_soft_bones",
+        "calcium_set_tofu_nigari",
+        "bok_choy_broccoli_kale_collard_greens",
+        "almonds_sesame_seeds_tahini_and_dried_figs",
+        "eggs_fatty_fish_and_vitamin_d_fortified_foods"
+      ],
+      "planningContraindicatedKeys": [
+        "milk",
+        "wholemilk",
+        "yogurt",
+        "greekyogurt",
+        "cottage",
+        "feta",
+        "mozzarella"
+      ],
+      "dailyNutrientBounds": {
+        "protein_g_per_kg_min": 0.8,
+        "protein_g_per_kg_max": 1.6,
+        "sodium_mg_max": 2300,
+        "potassium_mg_max": null,
+        "phosphorus_mg_max": null,
+        "sat_fat_pct_max": 10,
+        "added_sugar_g_max": 25,
+        "fat_pct_max": 35,
+        "max_fat_per_meal_g": 25,
+        "fiber_g_min": 25,
+        "caffeine_mg_max": 300,
+        "calcium_mg_min": 1000,
+        "iron_mg_min_female": 18,
+        "water_bonus_ml": 0,
+        "water_cap_ml": null
+      },
+      "additionalClinicalTargets": {
+        "single_dose_lactose_tolerance_g": 12,
+        "plant_milk_fortification_standard": "Choose calcium-fortified plant beverages providing >120 mg Ca/100 mL (200-300 mg per 250 mL serve) plus Vitamin D (Monash).",
+        "label_check_heuristic": "Dairy cheeses listing <=1 g sugars per serving are low enough in lactose to be well tolerated."
+      },
+      "blockedDiets": [],
+      "cautionDiets": [],
+      "recommendedDiets": [
+        "balanced",
+        "mediterranean",
+        "dash",
+        "vegan"
+      ],
+      "mealFrequencyRule": {
+        "meals_per_day_min": 3,
+        "meals_per_day_max": 4,
+        "pattern": "3 regular meals distributing lactose-free/low-lactose calcium sources across the day; consume any small tolerated lactose portions WITH solid meals.",
+        "max_fasting_hours": 14,
+        "pre_sleep_cutoff_hours": null,
+        "rationale": "Spreading small lactose doses (<=12 g) alongside solid food improves enzymatic digestion and prevents bloating, cramps, and diarrhea."
+      },
+      "timingAlerts": [
+        {
+          "alert_id": "lac_enzyme_with_first_bite",
+          "rule": "When eating lactose-containing dairy, take lactase enzyme tablets or drops immediately with the lactose-containing food.",
+          "separation_hours": 0,
+          "clinical_basis": "Exogenous lactase hydrolyzes lactose concurrently during gastric/duodenal transit (Monash & NIDDK)."
+        },
+        {
+          "alert_id": "lac_calcium_vitamin_d_audit",
+          "rule": "Verify daily calcium achieves >=1,000 mg/d (1,200 mg if >=51F or >=71M) from lactose-free dairy, fortified plant milks, soft-boned sardines/salmon, calcium-set tofu, and greens.",
+          "separation_hours": null,
+          "clinical_basis": "Uncompensated dairy avoidance increases risk of inadequate calcium/Vitamin D and lower bone mineral density (NIDDK, PMC8746545)."
+        }
+      ],
+      "lifeStageInteractions": {
+        "pregnancy": "Enforce >=1,000 mg calcium (1,300 mg if age 14-18) plus Vitamin D via lactose-free dairy, fortified plant milks, soft-boned fish, tofu, and greens (ACOG/NIDDK).",
+        "lactation": "Maintain >=1,000 mg calcium and +700 mL fluids via lactose-free dairy or fortified soy milk.",
+        "senior_70_plus": "Elevate calcium floor to 1,200 mg/d + 800-1,000 IU Vitamin D + 1.0-1.2 g/kg protein via lactose-free yogurt/milk, hard cheeses, eggs, and soft-boned sardines."
+      },
+      "evidenceNuancesAndCaveats": "Lactose intolerance is enzymatic carbohydrate malabsorption, distinct from IgE cow's-milk protein allergy. Monash quantification shows regular cow's milk delivers 12.5-15.75 g lactose/250 mL and natural yogurt 8.5 g/170 g, whereas cheddar/camembert/brie contain ~0.04 g/40 g, feta ~0.13 g/125 g, and cottage cheese ~0.7 g/36 g265; cheese composition databases estimate fresh Egyptian Domiati at 1.5-2.5 g lactose/100 g (moderate) while aged roumi has ~0 g sugars.",
+      "scopeAndThresholdFixes": "Verified & fixed to NIH/NIDDK Guidance, EFSA Panel, and Monash Lactose Database: calibrated to the ~12 g single-dose lactose threshold rather than unnecessary total dairy elimination, preserved naturally low-lactose aged cheeses (aged roumi/cheddar/feta/karish), soft-limited fresh Domiati (moderate residual lactose), and strictly protected the >=1,000 mg calcium floor."
+    },
+    "fatty_liver": {
+      "key": "fatty_liver",
+      "displayName": "MASLD — Metabolic Dysfunction-Associated Steatotic Liver Disease (Non-Cirrhotic)",
+      "category": "existing_verified_fixed",
+      "hardContraindicatedFoodKeys": [
+        "alcohol_all_types",
+        "high_fructose_corn_syrup_and_sugar_sweetened_sodas",
+        "sweetened_fruit_juices_and_nectars",
+        "ultra_processed_foods_and_fast_food",
+        "industrial_trans_fats_samna_nabati",
+        "eastern_syrup_pastries_konafa_basbousa_donuts",
+        "processed_red_meats_basterma_sausage_salami",
+        "ghee_samna_butter_and_palm_oil",
+        "unregulated_herbal_liver_detox_supplements"
+      ],
+      "softLimitFoodKeys": [
+        "fatty_red_meat_beef_lamb",
+        "refined_white_bread_fino_and_white_rice",
+        "full_fat_cheese_and_heavy_cream",
+        "high_fructose_dried_fruits_dates_excess",
+        "honey_and_syrups"
+      ],
+      "preferredFoodKeys": [
+        "extra_virgin_olive_oil",
+        "fatty_fish_omega3_salmon_sardines_mackerel",
+        "black_coffee_unsweetened_2_to_3_cups",
+        "green_tea_unsweetened",
+        "non_starchy_vegetables_broccoli_leafy_greens_artichoke_zucchini",
+        "legumes_lentils_chickpeas_fava_beans_foul",
+        "whole_grains_oats_barley_quinoa_bulgur",
+        "walnuts_almonds_chia_and_flaxseed",
+        "skinless_poultry_and_egg_whites",
+        "plain_low_fat_yogurt_zabadi_and_karish_cheese",
+        "whole_low_sugar_fruits_berries_apples_citrus"
+      ],
+      "planningContraindicatedKeys": [
+        "honey",
+        "dates"
+      ],
+      "dailyNutrientBounds": {
+        "protein_g_per_kg_min": 1,
+        "protein_g_per_kg_max": 1.5,
+        "sodium_mg_max": 2000,
+        "potassium_mg_max": null,
+        "phosphorus_mg_max": null,
+        "sat_fat_pct_max": 7,
+        "added_sugar_g_max": 15,
+        "fat_pct_max": 35,
+        "max_fat_per_meal_g": 25,
+        "fiber_g_min": 30,
+        "caffeine_mg_max": 300,
+        "calcium_mg_min": 1000,
+        "iron_mg_min_female": 18,
+        "water_bonus_ml": 0,
+        "water_cap_ml": null
+      },
+      "additionalClinicalTargets": {
+        "histologic_weight_loss_tiers": ">=5% reduces hepatic steatosis (3-5% for normal-weight MASLD); >=7-10% improves/resolves MASH and reduces fibrosis; >=10% can reverse fibrosis (EASL-EASD-EASO 2024).",
+        "safe_weight_loss_pace": "0.5-1.0 kg/week via 500-750 (up to 1,000) kcal/d deficit; avoid unsupervised rapid VLCDs which can transiently worsen hepatic inflammation and promote gallstones.",
+        "exercise_prescription": ">150 min/week moderate or 75 min/week vigorous aerobic exercise + 2-3x/week resistance training (EASL 2024 / ADA 2025).",
+        "fibrosis_cirrhosis_escalation": "High-risk FIB-4 / elastography-confirmed advanced fibrosis (F3-F4) or cirrhosis MUST route immediately to cirrhosis high_acuity_trigger (reverses fasting and calorie-restriction rules!)."
+      },
+      "blockedDiets": [
+        "keto"
+      ],
+      "cautionDiets": [
+        "high_protein"
+      ],
+      "recommendedDiets": [
+        "mediterranean",
+        "low_carb",
+        "balanced",
+        "dash",
+        "intermittent_fasting"
+      ],
+      "mealFrequencyRule": {
+        "meals_per_day_min": 2,
+        "meals_per_day_max": 4,
+        "pattern": "2-3 Mediterranean whole-food meals (time-restricted feeding/IF acceptable in non-cirrhotic MASLD ONLY; STRICTLY BLOCKED if cirrhosis develops).",
+        "max_fasting_hours": 16,
+        "pre_sleep_cutoff_hours": 3,
+        "rationale": "Mediterranean eating lowers liver fat even with minimal weight loss, while structured intermittent fasting or low-carb patterns can facilitate caloric reduction in simple non-cirrhotic MASLD."
+      },
+      "timingAlerts": [
+        {
+          "alert_id": "masld_cirrhosis_flip_gate",
+          "rule": "Confirm absence of cirrhosis before enabling intermittent_fasting or hypocaloric deficits; cirrhosis mandates a late-evening snack, zero fasting, and 1.2-1.5 g/kg protein.",
+          "separation_hours": null,
+          "clinical_basis": "EASL 2024 MASLD & EASL 2019 Chronic Liver Disease Nutrition Guidelines strictly separate simple MASLD from catabolic cirrhosis."
+        },
+        {
+          "alert_id": "masld_coffee_hepatoprotection",
+          "rule": "Unsweetened black coffee (2-3+ cups/day, paper-filtered if LDL-C is high) is encouraged absent GERD, arrhythmia, or pregnancy.",
+          "separation_hours": null,
+          "clinical_basis": "EASL-EASD-EASO 2024 notes coffee consumption is associated with improvements in liver damage and reduced fibrosis progression in MASLD."
+        },
+        {
+          "alert_id": "masld_no_herbal_detox",
+          "rule": "Do NOT take over-the-counter 'liver detox' cleanses or unregulated herbal liver supplements.",
+          "separation_hours": null,
+          "clinical_basis": "EASL 2024 explicitly advises against liver/detox supplements due to lack of MASH efficacy and potential hepatotoxicity."
+        }
+      ],
+      "lifeStageInteractions": {
+        "pregnancy": "Strictly block weight-loss deficits, keto, and intermittent_fasting; enforce Mediterranean whole-food eating, zero alcohol, caffeine <200 mg.",
+        "lactation": "Block keto/fasting (lactational ketoacidosis risk) and maintain Mediterranean nutrition + +700 mL hydration.",
+        "senior_70_plus": "Prioritize protein 1.0-1.2 g/kg/d + resistance training to counter sarcopenic obesity; avoid unsupervised calorie restriction or intermittent_fasting (ESPEN 2022)."
+      },
+      "evidenceNuancesAndCaveats": "EASL 2024 overturned presumed benefits of 'moderate' drinking in fatty liver: alcohol must be discouraged in ALL MASLD patients and stopped completely/permanently in advanced fibrosis or cirrhosis (strong rec, strong consensus). Guidelines diverge on Vitamin E: AASLD 2023 allows 800 IU/day in select non-diabetic biopsy-proven MASH, whereas EASL 2024 does NOT recommend Vitamin E or omega-3 supplements as MASH-specific therapies due to lack of fibrosis data.",
+      "scopeAndThresholdFixes": "Verified & fixed to 2024 EASL-EASD-EASO MASLD Clinical Practice Guidelines (J Hepatol 2024;81:492-542): transitioned nomenclature from NAFLD to MASLD, enforced alcohol discouragement (zero if advanced fibrosis/cirrhosis), excluded industrial fructose/HFCS/ultra-processed foods & liver-detox herbs, anchored Mediterranean diet + 5-10% gradual weight loss + unsweetened coffee benefit, blocked keto, and routed cirrhosis to high_acuity_triggers."
+    },
+    "anemia": {
+      "key": "anemia",
+      "displayName": "Iron Deficiency Anemia (IDA)",
+      "category": "existing_verified_fixed",
+      "hardContraindicatedFoodKeys": [
+        "black_tea_shai_with_or_within_2h_of_iron_meals",
+        "green_tea_and_coffee_with_or_within_2h_of_iron_meals",
+        "peppermint_and_chamomile_herbal_tea_with_iron_meals",
+        "cocoa_hot_chocolate_with_iron_meals",
+        "raw_wheat_bran_excess_phytates_with_iron_meals",
+        "calcium_supplements_simultaneous_with_iron"
+      ],
+      "softLimitFoodKeys": [
+        "milk_yogurt_cheese_during_primary_iron_meal",
+        "unsoaked_legumes_and_unleavened_whole_grains_high_phytates",
+        "raw_spinach_sole_iron_source_oxalate_bound",
+        "red_wine_polyphenols_with_iron_meals",
+        "antacids_and_ppis_unspaced_from_iron"
+      ],
+      "preferredFoodKeys": [
+        "lean_beef_and_lamb_heme_iron",
+        "beef_or_chicken_liver_kebda_non_pregnant_only",
+        "sardines_tuna_oysters_and_dark_meat_poultry",
+        "fresh_lemon_lime_juice_squeezed_on_meals_vit_c",
+        "red_and_yellow_bell_peppers_guava_oranges_strawberries_tomatoes",
+        "soaked_lentils_white_beans_chickpeas_foul_paired_with_vit_c",
+        "iron_fortified_egyptian_baladi_flour_and_cereals",
+        "tofu_paired_with_vit_c",
+        "meat_plus_legume_combination_dishes_meat_factor"
+      ],
+      "planningContraindicatedKeys": [],
+      "dailyNutrientBounds": {
+        "protein_g_per_kg_min": 0.9,
+        "protein_g_per_kg_max": 1.6,
+        "sodium_mg_max": 2300,
+        "potassium_mg_max": null,
+        "phosphorus_mg_max": null,
+        "sat_fat_pct_max": 10,
+        "added_sugar_g_max": 25,
+        "fat_pct_max": 35,
+        "max_fat_per_meal_g": 25,
+        "fiber_g_min": 25,
+        "caffeine_mg_max": 200,
+        "calcium_mg_min": 1000,
+        "iron_mg_min_female": 18,
+        "water_bonus_ml": 250,
+        "water_cap_ml": null
+      },
+      "additionalClinicalTargets": {
+        "iron_rda_by_subgroup_mg": "Premenopausal female: 18 mg/d IOM RDA (UK NHS 14.8 mg/d); Male & postmenopausal female: 8 mg/d IOM (UK NHS 8.7 mg/d); Pregnancy: 27 mg/d; Vegetarian/Vegan: 1.8x multiplier (~32.4 mg/d premenopausal female per NIH ODS summary).",
+        "diagnostic_thresholds_who": "Hb <12.0 g/dL (non-pregnant women), <13.0 g/dL (men); ferritin <15 mcg/L (WHO) or <30 mcg/L (clinical practice) indicates iron deficiency.",
+        "vitamin_c_meal_pairing": "Pair every non-heme iron meal with a Vitamin C-rich whole food (orange, strawberries, bell peppers, tomatoes, or fresh lemon juice) to convert iron into a more absorbable form.",
+        "repletion_timeline_bsg_2021": "Diet is adjunctive ONLY—diagnosed IDA requires physician-prescribed medicinal iron (ferrous sulfate/fumarate/gluconate; alternate-day if intolerant or high dose >=60 mg) continued for 3 months PAST hemoglobin normalization to replenish ferritin."
+      },
+      "blockedDiets": [
+        "vegan"
+      ],
+      "cautionDiets": [
+        "vegetarian",
+        "intermittent_fasting"
+      ],
+      "recommendedDiets": [
+        "balanced",
+        "mediterranean",
+        "high_protein"
+      ],
+      "mealFrequencyRule": {
+        "meals_per_day_min": 3,
+        "meals_per_day_max": 4,
+        "pattern": "3 compartmentalized meals: designate Lunch/Dinner as heme/non-heme Iron + Vitamin C meals (dairy-free, tea-free), and place Dairy/Calcium + Tea/Coffee at Breakfast or snacks >=2 hours apart.",
+        "max_fasting_hours": 14,
+        "pre_sleep_cutoff_hours": null,
+        "rationale": "Meal compartmentalization achieves both >=1,000 mg calcium and maximal iron bioavailability without luminal competition."
+      },
+      "timingAlerts": [
+        {
+          "alert_id": "ida_tea_coffee_2h_spacing",
+          "rule": "Wait at least 2 hours AFTER iron-rich meals or iron tablets before drinking black tea (shai), green tea, coffee, cocoa, peppermint, or chamomile tea (alternatively drink >=1 hour BEFORE the meal).",
+          "separation_hours": 2,
+          "clinical_basis": "Polyphenols/tannins (not caffeine) reduce non-heme iron absorption by 60-94% for tea, 39-80% for coffee, 84% for peppermint tea, 47% for chamomile, and 71% for cocoa; NHS/NIH ODS recommend 1-2 hour separation."
+        },
+        {
+          "alert_id": "ida_calcium_dairy_2h_spacing",
+          "rule": "Separate milk, yogurt, cheese, fortified plant milks, and calcium/magnesium/zinc supplements by at least 2 hours from oral iron tablets and primary iron meals.",
+          "separation_hours": 2,
+          "clinical_basis": "150-300 mg calcium reduces iron absorption by 30-60% via competitive uptake (NIH ODS & NHS ferrous sulfate guidance)."
+        },
+        {
+          "alert_id": "ida_iron_vs_levothyroxine_4h",
+          "rule": "Separate oral iron supplements from levothyroxine by at least 4 hours.",
+          "separation_hours": 4,
+          "clinical_basis": "Ferrous salts markedly impair levothyroxine absorption and elevate serum TSH (ATA 2014)."
+        },
+        {
+          "alert_id": "ida_alternate_day_hepcidin_optimization",
+          "rule": "For prescribed high-dose oral iron (>=60 mg elemental iron), discuss alternate-day morning dosing on an empty stomach with water or orange juice (30-60 min pre-breakfast) with prescriber.",
+          "separation_hours": 0.5,
+          "clinical_basis": "High doses elevate hepcidin for 24-48h; alternate-day dosing improves absorption by ~one-third and reduces GI side effects (BSG 2021 / Stoffel-Moretti)."
+        },
+        {
+          "alert_id": "ida_root_cause_screening_alert",
+          "rule": "Prompt physician screening for celiac disease (3-5% of IDA), H. pylori infection, and—in all adult men and postmenopausal women with newly diagnosed IDA—first-line upper and lower GI endoscopy.",
+          "separation_hours": null,
+          "clinical_basis": "BSG 2021 Strong Recommendations & Maastricht VI Statement 1314."
+        }
+      ],
+      "lifeStageInteractions": {
+        "pregnancy": "Raise daily iron target to 27 mg/d (ACOG/IOM) + prenatal supplement; HARD EXCLUDE beef/chicken liver (kebda) during pregnancy due to excess preformed Vitamin A (>770 mcg RDA / >8,000 IU teratogenic ceiling).",
+        "lactation": "Routine lactation RDA drops to 9 mg/d13, BUT if postpartum IDA is active, continue physician-prescribed iron repletion + >=18 mg dietary iron and +700 mL hydration.",
+        "senior_70_plus": "Newly diagnosed IDA in seniors is a GI malignancy/bleeding red flag requiring BSG 2021 endoscopic investigation (escalate to high_acuity_triggers); ensure 1.0-1.2 g/kg protein and never supplement iron without confirming low ferritin if thalassemia trait is present."
+      },
+      "evidenceNuancesAndCaveats": "In Egypt (~40% national anemia prevalence with predominantly plant-based iron intake), drinking strong black tea (shai) immediately after meals of foul, lentils, or baladi bread sharply impairs iron absorption. Never supplement iron empirically without a ferritin test—thalassemia trait (prevalent in the Mediterranean) risks iron overload.",
+      "scopeAndThresholdFixes": "Verified & fixed to BSG 2021 IDA Guidelines (Snook et al.), WHO/NNI Egypt anemia epidemiology (~40% prevalence, plant-iron dominance), and NIH ODS/NHS iron bioavailability timing: enforced 2h spacing of tea/coffee/herbal teas/dairy/calcium from iron meals & supplements, mandatory Vitamin C + heme pairing, vegan block during active IDA (1.8x non-heme multiplier), and GI endoscopy alert for men/postmenopausal women."
+    },
+    "vitamin_d_deficiency": {
+      "key": "vitamin_d_deficiency",
+      "displayName": "Vitamin D Deficiency & Insufficiency",
+      "category": "existing_verified_fixed",
+      "hardContraindicatedFoodKeys": [
+        "fat_free_ultra_low_fat_crash_diets_below_15pct_fat",
+        "unmonitored_vitamin_d_megadoses_above_4000_iu_daily_long_term",
+        "excess_alcohol"
+      ],
+      "softLimitFoodKeys": [
+        "orlistat_fat_blocker_without_timing_separation",
+        "ultra_processed_low_nutrient_foods",
+        "dark_colas_phosphoric_acid"
+      ],
+      "preferredFoodKeys": [
+        "fatty_fish_salmon_sardines_mackerel_herring_low_salt",
+        "egg_yolks_whole_eggs",
+        "uv_exposed_mushrooms",
+        "vitamin_d_fortified_milk_yogurt_and_plant_milks",
+        "vitamin_d_fortified_oils_and_cereals",
+        "extra_virgin_olive_oil_avocado_nuts_for_absorption",
+        "magnesium_rich_foods_pumpkin_seeds_almonds_spinach_legumes_oats",
+        "calcium_rich_low_fat_dairy_karish_cheese_sardines_with_bones"
+      ],
+      "planningContraindicatedKeys": [],
+      "dailyNutrientBounds": {
+        "protein_g_per_kg_min": 0.8,
+        "protein_g_per_kg_max": 1.5,
+        "sodium_mg_max": 2300,
+        "potassium_mg_max": null,
+        "phosphorus_mg_max": null,
+        "sat_fat_pct_max": 10,
+        "added_sugar_g_max": 25,
+        "fat_pct_max": 35,
+        "max_fat_per_meal_g": 25,
+        "fiber_g_min": 25,
+        "caffeine_mg_max": 300,
+        "calcium_mg_min": 1000,
+        "iron_mg_min_female": 18,
+        "water_bonus_ml": 0,
+        "water_cap_ml": null
+      },
+      "additionalClinicalTargets": {
+        "fat_vehicle_rule": "Take Vitamin D3 (cholecalciferol) WITH the day's largest fat-containing meal; clinical studies summarized in reported 32-50% higher peak blood Vitamin D3 uptake with a fat-containing/largest meal.",
+        "iom_rda_and_maintenance_iu": "IOM RDA: 600 IU (15 mcg)/d for ages 19-70, 800 IU (20 mcg)/d for >70y93; clinical deficiency maintenance typically 800-2,000 IU/d Vitamin D3 (cholecalciferol preferred over D2); adult UL 4,000 IU/d unless short-term clinician-monitored repletion.",
+        "obesity_sequestration_note": "Individuals with obesity (BMI >=30) may require 2-3x higher clinician-guided doses due to adipose sequestration.",
+        "daily_vs_intermittent_rule": "Endocrine Society 2024 Rec 11 suggests DAILY lower-dose Vitamin D over non-daily higher-dose boluses in adults >=5093."
+      },
+      "blockedDiets": [],
+      "cautionDiets": [
+        "vegan"
+      ],
+      "recommendedDiets": [
+        "mediterranean",
+        "balanced",
+        "dash",
+        "high_protein"
+      ],
+      "mealFrequencyRule": {
+        "meals_per_day_min": 3,
+        "meals_per_day_max": 4,
+        "pattern": "3 regular meals ensuring the largest meal includes healthy unsaturated dietary fat (olive oil, nuts, avocado, fatty fish) to anchor daily Vitamin D3 absorption.",
+        "max_fasting_hours": 14,
+        "pre_sleep_cutoff_hours": null,
+        "rationale": "Fat-soluble Vitamin D3 requires dietary lipid intake for optimal intestinal absorption."
+      },
+      "timingAlerts": [
+        {
+          "alert_id": "vitd_take_with_largest_fat_meal",
+          "rule": "Take Vitamin D3 supplement WITH the day's largest fat-containing meal (never fasting or with a fat-free meal).",
+          "separation_hours": 0,
+          "clinical_basis": "Clinical studies report 32-50% higher blood Vitamin D3 levels when taken with a fat-containing/largest meal."
+        },
+        {
+          "alert_id": "vitd_orlistat_and_malabsorption_check",
+          "rule": "If taking orlistat, coordinate timing separation with a pharmacist; screen for fat-malabsorption disorders (celiac, Crohn's, post-gastric bypass) if 25(OH)D fails to rise after ~3 months.",
+          "separation_hours": 2,
+          "clinical_basis": "Orlistat and GI fat malabsorption substantially reduce Vitamin D uptake."
+        },
+        {
+          "alert_id": "vitd_retest_and_toxicity_guardrail",
+          "rule": "Recheck serum 25(OH)D after ~3 months of clinician-set repletion; do NOT exceed 4,000 IU/d chronically without physician monitoring.",
+          "separation_hours": null,
+          "clinical_basis": "Chronic excess (>4,000 IU/d) risks hypercalcemia, muscle weakness, and kidney stones."
+        }
+      ],
+      "lifeStageInteractions": {
+        "pregnancy": "Endocrine Society 2024 Rec 8 suggests empiric Vitamin D supplementation in pregnancy (trial range 600-5,000 IU/d; weighted avg ~2,500 IU/d) given potential lower risks of preeclampsia, preterm birth, SGA, and mortality.",
+        "lactation": "Maintain maternal Vitamin D intake and note exclusively breastfed neonates/infants aged 0-6 months require 400 IU/d direct pediatric cholecalciferol.",
+        "senior_70_plus": "Endocrine Society 2024 suggests empiric daily Vitamin D in ages >=75 (weighted avg ~900 IU/d) to potentially lower mortality; IOM >70y RDA 800 IU/d + BHOF 800-1,000 IU/d + calcium 1,200 mg/d; daily lower-dose preferred over intermittent boluses."
+      },
+      "evidenceNuancesAndCaveats": "Food alone rarely corrects established deficiency (<12 ng/mL) because few foods naturally supply Vitamin D (fatty fish, fish liver oil, egg yolk, fortified foods/oils). Note the scope boundary of Endocrine Society 2024: it addresses empiric prevention in healthy populations without established testing/treatment indications (advising against routine 25(OH)D testing in healthy adults <75) and does NOT replace clinician-guided repletion for confirmed deficiency or malabsorption.",
+      "scopeAndThresholdFixes": "Verified & fixed to Endocrine Society 2024 Vitamin D Guideline (Demay et al., JCEM 2024) & IOM/BHOF deficiency repletion evidence: separated 2024 empiric prevention groups (ages 1-18, >=75, pregnancy, prediabetes) from diagnosed deficiency repletion (<12 ng/mL deficient, 12-30 insufficient), enforced daily lower-dose preference over bolus mega-doses, mandated pairing Vitamin D3 with the largest fat-containing meal (+32-50% uptake), and ensured magnesium/calcium cofactors."
+    },
+    "hypothyroid": {
+      "key": "hypothyroid",
+      "displayName": "Hypothyroidism & Hashimoto's Thyroiditis (on Levothyroxine)",
+      "category": "existing_verified_fixed",
+      "hardContraindicatedFoodKeys": [
+        "kelp_seaweed_high_iodine_supplements",
+        "soy_protein_and_soy_milk_within_4h_of_levothyroxine",
+        "calcium_and_iron_supplements_within_4h_of_levothyroxine",
+        "coffee_and_cows_milk_within_60min_of_levothyroxine",
+        "raw_cruciferous_juices_excess_kale_cabbage_smoothies",
+        "industrial_trans_fats_samna_nabati"
+      ],
+      "softLimitFoodKeys": [
+        "soy_tofu_edamame_general_strictly_4h_away_from_lt4",
+        "psyllium_and_high_fiber_supplements_strictly_4h_away_from_lt4",
+        "raw_broccoli_cauliflower_cabbage_large_raw_portions",
+        "ultra_processed_high_sodium_foods",
+        "high_saturated_fat_cheese_butter_ghee_red_meat",
+        "sugar_sweetened_beverages_and_refined_pastries"
+      ],
+      "preferredFoodKeys": [
+        "cooked_cruciferous_vegetables_moderate",
+        "selenium_rich_foods_fish_eggs_poultry_1_to_2_brazil_nuts",
+        "lean_beef_poultry_and_iron_rich_foods_4h_from_lt4",
+        "fatty_fish_salmon_sardines_omega3_and_vit_d",
+        "iodized_salt_normal_culinary_amount",
+        "oats_quinoa_brown_rice_whole_grains_for_constipation",
+        "berries_apples_pears_prunes_kiwifruit",
+        "extra_virgin_olive_oil_walnuts_pumpkin_seeds_zinc",
+        "plain_low_fat_yogurt_zabadi_and_karish_cheese",
+        "plain_water_adequate_hydration"
+      ],
+      "planningContraindicatedKeys": [
+        "soybeans"
+      ],
+      "dailyNutrientBounds": {
+        "protein_g_per_kg_min": 0.9,
+        "protein_g_per_kg_max": 1.5,
+        "sodium_mg_max": 2000,
+        "potassium_mg_max": null,
+        "phosphorus_mg_max": null,
+        "sat_fat_pct_max": 7,
+        "added_sugar_g_max": 25,
+        "fat_pct_max": 30,
+        "max_fat_per_meal_g": 20,
+        "fiber_g_min": 28,
+        "caffeine_mg_max": 250,
+        "calcium_mg_min": 1000,
+        "iron_mg_min_female": 18,
+        "water_bonus_ml": 250,
+        "water_cap_ml": null
+      },
+      "additionalClinicalTargets": {
+        "tdee_adjustment_note": "Under-treated hypothyroidism can reduce resting metabolic rate (nutrition tracking estimates cite ~5-15% lower RMR); prioritize biochemical TSH normalization (0.4-4.0/4.5 mIU/L294) rather than crash deficits.",
+        "iodine_target_mcg": "Normal dietary iodized salt in adults; 250 mcg/day total in pregnancy/lactation, avoiding sustained intake >500 mcg/day (ATA 2026).",
+        "selenium_note": "Adult RDA 55 mcg/d (WHO UL 400 mcg/d84); RCTs in Hashimoto's autoimmune thyroiditis showed 200 mcg/d selenium can lower TPO antibodies, though standard guidelines do not mandate routine supplementation."
+      },
+      "blockedDiets": [
+        "keto"
+      ],
+      "cautionDiets": [
+        "vegan",
+        "intermittent_fasting"
+      ],
+      "recommendedDiets": [
+        "mediterranean",
+        "balanced",
+        "dash",
+        "high_protein"
+      ],
+      "mealFrequencyRule": {
+        "meals_per_day_min": 3,
+        "meals_per_day_max": 4,
+        "pattern": "3 balanced high-fiber, moderate-fat meals anchored consistently around the daily empty-stomach levothyroxine window (60 min pre-breakfast OR bedtime >=3-4h post-dinner).",
+        "max_fasting_hours": 14,
+        "pre_sleep_cutoff_hours": 3,
+        "rationale": "Consistent dosing relative to food eliminates TSH fluctuations, while high fiber and fluid ease hypothyroid constipation."
+      },
+      "timingAlerts": [
+        {
+          "alert_id": "hypo_lt4_empty_stomach_60min",
+          "rule": "Take levothyroxine (LT4) consistently on an empty stomach with plain water 60 minutes before breakfast or coffee (minimum 30 minutes) OR at bedtime >=3-4 hours after the evening meal.",
+          "separation_hours": 1,
+          "clinical_basis": "ETA 2025 Strong Recommendation 4 (8/8 agreement) & ATA 2014: with-breakfast or coffee co-ingestion yields highest TSH variability and impaired absorption."
+        },
+        {
+          "alert_id": "hypo_lt4_4h_calcium_iron_soy_fiber",
+          "rule": "Separate levothyroxine by AT LEAST 4 HOURS from calcium supplements (carbonate, citrate, AND acetate), iron supplements, multivitamins/prenatals, soy protein supplements, psyllium fiber supplements, aluminum/magnesium antacids, sucralfate, and PPIs.",
+          "separation_hours": 4,
+          "clinical_basis": "Clinical crossover and trial data summarized in ATA 2014 / ETA 2025 / thyroid pharmacology guides show all three calcium salts cut LT4 uptake ~20-25%, ferrous sulfate raised TSH in 79% of patients, psyllium cut uptake ~9%, and soy/antacids/PPIs reduce uptake."
+        },
+        {
+          "alert_id": "hypo_brand_consistency_and_diet_change",
+          "rule": "Keep LT4 brand/manufacturer consistent and notify prescriber to recheck TSH (typically 5-6 weeks later) whenever starting or stopping iron, calcium, or major soy/fiber supplements.",
+          "separation_hours": null,
+          "clinical_basis": "ATA 2014 & ATA 2026: adding or stopping interfering supplements changes absorbed LT4 bioavailability."
+        }
+      ],
+      "lifeStageInteractions": {
+        "pregnancy": "ATA 2026: Women on LT4 typically require ~25% higher dose by 12 weeks and up to 50% by 20 weeks (~30% / 9 doses/wk rule); preconception LT4 TSH target 0.5-2.5 mIU/L; TSH check every 4-6w in 1st half; total iodine 250 mcg/d (strictly <=500 mcg/d); space prenatal iron/calcium >=4h from LT.",
+        "lactation": "Return to pre-pregnancy LT4 dose postpartum with TSH recheck ~6 weeks postpartum; maintain 250 mcg/d iodine (max 500 mcg) and +700 mL hydration.",
+        "senior_70_plus": "ATA 2014 Strong Rec: avoid thyroid hormone excess and TSH <0.1 mIU/L (osteoporosis & atrial fibrillation risk); 'start low, go slow' dosing; coordinate polypharmacy (PPIs, calcium, iron) around 4h LT4 spacing; protein >=1.0-1.2 g/kg/d6."
+      },
+      "evidenceNuancesAndCaveats": "Critical clinical distinctions: (1) Calcium citrate is NOT exempt from the 4-hour LT4 spacing rule—a crossover study showed carbonate, citrate, and acetate each cut LT4 absorption ~20-25%100; (2) Normal dietary calcium in a breakfast meal is covered by the 60-min empty-stomach window, whereas concentrated calcium/iron/multivitamin/soy/psyllium supplements require the 4-hour separation; (3) Limit large raw goitrogenic smoothies, but cooked cruciferous vegetables in normal culinary portions need not be banned; (4) Liquid/soft-gel LT4 may show less iron interference in small observational data, but standard tablets mandate strict 4-hour spacing.",
+      "scopeAndThresholdFixes": "Verified & fixed to ATA 2014 Hypothyroidism Guidelines (Jonklaas et al.), ETA 2025 Levothyroxine Monotherapy Guidelines (Centanni et al.), and ATA 2026 Thyroid-in-Pregnancy Guidelines (Korevaar/Leung/Alexander): enforced 60-min fasting pre-breakfast (or >=3-4h post-dinner bedtime) LT4 timing, strict 4-hour separation from calcium (all salts: carbonate/citrate/acetate), iron, soy, psyllium, and antacids/PPIs, preserved cooked cruciferous vegetables, and banned excessive kelp/iodine supplements."
+    }
+  },
+  "lifeStageModifiers": {
+    "pregnancy": {
+      "key": "pregnancy",
+      "displayName": "Maternal Modifier: Pregnancy (Trimesters 1-3)",
+      "blockedDiets": [
+        "keto",
+        "intermittent_fasting",
+        "low_carb"
+      ],
+      "recommendedDiets": [
+        "balanced",
+        "mediterranean",
+        "dash"
+      ],
+      "hardContraindicatedFoodKeys": [
+        "alcohol",
+        "high_mercury_fish_shark_swordfish_king_mackerel_tilefish",
+        "unpasteurized_milk_and_raw_soft_cheeses",
+        "raw_or_undercooked_meat_fish_shellfish_eggs",
+        "salted_fermented_fish_feseekh",
+        "liver_kebda_excess_preformed_vitamin_a",
+        "hibiscus_karkadeh_tea",
+        "fava_beans_if_g6pd_risk",
+        "unwashed_raw_sprouts_and_deli_meats_unheated"
+      ],
+      "planningContraindicatedKeys": [
+        "liver"
+      ],
+      "nutrientBoundOverrides": {
+        "protein_g_per_kg_min": 1.1,
+        "caffeine_mg_max": 200,
+        "iron_mg_min_female": 27,
+        "calcium_mg_min": 1000,
+        "water_bonus_ml": 300,
+        "folate_mcg_dfe_min": 600,
+        "choline_mg_min": 450,
+        "iodine_mcg_target": 250,
+        "iodine_mcg_max": 500,
+        "dha_omega3_mg_min": 200,
+        "vitamin_a_max_iu": 8000,
+        "empiric_vitamin_d_note": "Endocrine Society 2024 Rec 8 suggests empiric daily Vitamin D supplementation in pregnancy (trial range 600-5,000 IU/d; weighted avg ~2,500 IU/d)."
+      },
+      "energyAndMealRule": "No calorie deficit or fasting allowed; Trimester 1: +0 extra kcal, Trimesters 2-3: ~+300 extra kcal/day; 4-6 small frequent meals help manage nausea, gestational GERD (~66% incidence), and stable glycemia; hydrate >=8-10 glasses/day (+300 mL operational bonus).",
+      "highAcuityConditionPairings": [
+        "diabetes_t1",
+        "diabetes_t2",
+        "kidney",
+        "hyperthyroid",
+        "hypertension (stage 2 or preeclampsia)",
+        "celiac (newly diagnosed/uncontrolled)"
+      ]
+    },
+    "lactation": {
+      "key": "lactation",
+      "displayName": "Maternal Modifier: Lactation / Breastfeeding",
+      "blockedDiets": [
+        "keto",
+        "intermittent_fasting"
+      ],
+      "recommendedDiets": [
+        "balanced",
+        "mediterranean",
+        "dash"
+      ],
+      "hardContraindicatedFoodKeys": [
+        "alcohol_during_active_nursing_windows",
+        "high_mercury_fish_shark_swordfish_king_mackerel_tilefish",
+        "hibiscus_karkadeh_tea",
+        "fava_beans_vicia_faba_if_infant_or_mother_has_favism_g6pd",
+        "energy_drinks_high_caffeine_stimulants"
+      ],
+      "planningContraindicatedKeys": [],
+      "nutrientBoundOverrides": {
+        "protein_g_per_kg_min": 1.1,
+        "caffeine_mg_max": 300,
+        "caffeine_mg_max_if_preterm_or_newborn": 200,
+        "iron_mg_min_female": 9,
+        "calcium_mg_min": 1000,
+        "water_bonus_ml": 700,
+        "iodine_mcg_target": 250,
+        "iodine_mcg_cdc_target": 290,
+        "iodine_mcg_max": 500,
+        "choline_mg_min": 550,
+        "vitamin_a_mcg_min": 1300,
+        "vitamin_c_mg_min": 120
+      },
+      "energyAndMealRule": "+300-600 extra kcal/day energy allowance (block aggressive calorie deficits); IOM lactation total water 3.1-3.8 L/day (clinical hydration guides recommend +700 mL above baseline / 2.4-2.8 L from drinks, ~250 mL per nursing session).",
+      "criticalSafetyAlerts": [
+        "LACTATIONAL KETOACIDOSIS: Strict ketogenic diets or prolonged fasting during lactation can induce life-threatening high-anion-gap metabolic ketoacidosis even in non-diabetic mothers consuming adequate calories (ADA 2026 & clinical case reports).",
+        "INFANT G6PD / FAVISM: Lactating mothers of G6PD-deficient infants must strictly avoid all fava beans, bitter melon, menthol, and high-dose ascorbate.",
+        "NEWBORN CAFFEINE CLEARANCE: Caffeine half-life reaches up to 120 hours in newborns/preterm infants vs 3-7 hours in adults; nurse BEFORE caffeine or cap <200 mg/d in early infancy."
+      ]
+    },
+    "senior_70_plus": {
+      "key": "senior_70_plus",
+      "displayName": "Geriatric Modifier: Older Adults Age 70+",
+      "blockedDiets": [
+        "intermittent_fasting",
+        "keto"
+      ],
+      "recommendedDiets": [
+        "mediterranean",
+        "balanced",
+        "high_protein"
+      ],
+      "hardContraindicatedFoodKeys": [],
+      "planningContraindicatedKeys": [],
+      "nutrientBoundOverrides": {
+        "protein_g_per_kg_min": 1,
+        "protein_g_per_kg_max": 1.5,
+        "protein_per_meal_g_min": 25,
+        "calcium_mg_min": 1200,
+        "iron_mg_min_female": 8,
+        "iron_mg_min_uk_rni_postmenopausal": 8.7,
+        "vitamin_d_iu_daily_min": 800,
+        "minimum_drinks_ml_female": 1600,
+        "minimum_drinks_ml_male": 2000
+      },
+      "energyAndMealRule": "Guiding energy value 30 kcal/kg BW/day (ESPEN 2022 Rec 1 Grade B); distribute >=25-30 g high-quality protein (containing 2.5-2.8 g leucine per PROT-AGE) across 3-4 meals to overcome anabolic resistance; avoid dietary restrictions generally and restrict weight-loss diets strictly to obese older adults with weight-related health problems combined with physical exercise; flag malnutrition if BMI <20 kg/m2 or unintended weight loss >5% in 6 months / >10% beyond 6 months.",
+      "conditionInteractionOverrides": {
+        "senior_70_plus_x_kidney": "CONFLICT RESOLUTION: Per KDIGO 2024 PP 3.3.1.5 and PROT-AGE (Bauer 2013), in older adults with CKD G3 (eGFR 30-59) or frailty/sarcopenia, prioritize higher protein (1.0-1.2 g/kg/d) to prevent PEW/sarcopenia; ONLY restrict protein in severe non-dialysis CKD (eGFR <30) AND force requires_specialist_review = true.",
+        "senior_70_plus_x_diabetes": "ADA 2026 Section 13: Protein >=0.8 g/kg/d minimum (higher individualized 1.0-1.2 g/kg/d to preserve/regain lean mass), BP <130/80 if safely achievable or <140/90 if poor health/frail, prioritize hypoglycemia prevention.",
+        "senior_70_plus_x_hydration": "All older persons are at risk of low-intake dehydration (offer >=1.6 L/d drinks women, >=2.0 L/d drinks men per ESPEN 2022) UNLESS heart or renal failure requires fluid restriction.",
+        "senior_70_plus_x_vitamin_d": "Endocrine Society 2024 recommends empiric daily Vitamin D in ages >=75 (weighted avg ~900 IU/d) to potentially lower mortality; IOM >70y RDA 800 IU/d + BHOF 800-1,000 IU/d + calcium 1,200 mg/d; daily lower-dose preferred over intermittent boluses.",
+        "senior_70_plus_x_hypothyroid": "Strictly avoid TSH <0.1 mIU/L (AFib/osteoporosis risk) and enforce 4h polypharmacy LT4 separation.",
+        "senior_70_plus_x_anemia": "Newly diagnosed IDA in seniors mandates urgent GI evaluation per BSG 2021."
+      }
+    }
+  },
+  "highAcuityTriggers": [
+    {
+      "triggerId": "dialysis",
+      "triggerType": "unmanageable_single_condition",
+      "triggerConditions": [
+        "dialysis",
+        "hemodialysis",
+        "peritoneal_dialysis",
+        "ckd_stage_5d"
+      ],
+      "requiresSpecialistReview": true,
+      "selfGuidedPlanAllowed": false,
+      "specialistReferral": "Nephrologist + Certified Specialist in Renal Nutrition (CSR/Renal Dietitian)",
+      "clinicalRationale": "Maintenance dialysis reverses non-dialysis CKD protein restriction (protein rises to 1.0-1.2 g/kg/day due to dialytic amino acid losses and catabolism) while requiring individualized fluid caps (urine output + 1,000 mL; ~1,000 mL/d if anuric), interdialytic weight gain (IDWG 2-5% dry weight) control, dialysate-calibrated K+/P/Na limits, and meal-paired phosphate binders.",
+      "immediateSafetyGuardrails": [
+        "Block all self-guided CKD non-dialysis 0.6-0.8 g/kg low-protein plans.",
+        "Hard-ban potassium chloride salt substitutes and inorganic phosphate additives.",
+        "Display fluid-limit warning until dialysis team defines individualized daily mL allowance."
+      ]
+    },
+    {
+      "triggerId": "cirrhosis",
+      "triggerType": "unmanageable_single_condition",
+      "triggerConditions": [
+        "cirrhosis",
+        "decompensated_liver_disease",
+        "ascites",
+        "hepatic_encephalopathy",
+        "mash_cirrhosis"
+      ],
+      "requiresSpecialistReview": true,
+      "selfGuidedPlanAllowed": false,
+      "specialistReferral": "Hepatologist + Hepatology Registered Dietitian",
+      "clinicalRationale": "Cirrhosis drives accelerated starvation catabolism and sarcopenia requiring >=35 kcal/kg dry BW/day (30-35 kcal/kg clinical range), HIGH protein 1.2-1.5 g/kg/day (protein must NEVER be restricted even in hepatic encephalopathy), mandatory early breakfast and late-evening snack (LES) to shorten overnight fasting, permanent zero alcohol, ascites sodium moderation (~2,000 mg/d / 80 mmol with palatability care), and dry-weight fluid assessment.",
+      "immediateSafetyGuardrails": [
+        "HARD BLOCK intermittent_fasting, keto, and unsupervised caloric deficits.",
+        "Enforce strict permanent zero alcohol and ban unregulated herbal/detox supplements.",
+        "Advise a protein-and-complex-carb late-evening snack until hepatology RD review."
+      ]
+    },
+    {
+      "triggerId": "post_bariatric_early",
+      "triggerType": "unmanageable_single_condition",
+      "triggerConditions": [
+        "post_bariatric_early",
+        "rygb_under_6_months",
+        "sleeve_gastrectomy_under_6_months",
+        "bpd_ds_post_op"
+      ],
+      "requiresSpecialistReview": true,
+      "selfGuidedPlanAllowed": false,
+      "specialistReferral": "Bariatric Surgeon + Bariatric Registered Dietitian",
+      "clinicalRationale": "Early post-bariatric anatomy mandates staged liquid -> pureed -> soft-solid textures (4-6 tbsp / <=0.5 cup per sitting across 5-6 mini-meals), protein-first minimum 60-80 g/day up to 1.5 g/kg IBW (90-120 g/d after BPD/DS), strict >=30-minute fluid-to-solid separation (>1.5 L/d fluids sipped slowly), lifelong micronutrient monitoring/supplementation, and gallstone prophylaxis (UDCA >=500 mg/d) during rapid weight loss.",
+      "immediateSafetyGuardrails": [
+        "Disable standard portion meal plans and intermittent_fasting.",
+        "Hard-ban carbonated drinks, sugary beverages (dumping syndrome), alcohol, caffeine, and drinking within 30 minutes before or after solid food.",
+        "Escalate urgently for persistent vomiting, dysphagia, or signs of dumping syndrome/dehydration."
+      ]
+    },
+    {
+      "triggerId": "active_ibd_flare",
+      "triggerType": "unmanageable_single_condition",
+      "triggerConditions": [
+        "active_ibd_flare",
+        "crohns_disease_active",
+        "ulcerative_colitis_active"
+      ],
+      "requiresSpecialistReview": true,
+      "selfGuidedPlanAllowed": false,
+      "specialistReferral": "Gastroenterologist + GI Registered Dietitian",
+      "clinicalRationale": "Active IBD flares raise protein needs to 1.2-1.5 g/kg/day (vs ~1.0 g/kg in remission), drive malnutrition, sarcopenia, and diarrhea-related micronutrient losses, and may require stricture-adapted texture/exclusive enteral nutrition (EEN), ONS, parenteral nutrition, or first-line IV iron (oral iron is reserved for mild anemia in clinically inactive disease).",
+      "immediateSafetyGuardrails": [
+        "Block weight-loss calorie deficits, intermittent_fasting, keto, and raw roughage plans during active flare.",
+        "Flag ultra-processed foods and dietary emulsifiers (e.g., carboxymethylcellulose) for exclusion (ESPEN 2023 Rec 2).",
+        "Do NOT auto-recommend oral iron during active inflammation without GI clearance."
+      ]
+    },
+    {
+      "triggerId": "eating_disorder",
+      "triggerType": "unmanageable_single_condition",
+      "triggerConditions": [
+        "eating_disorder",
+        "anorexia_nervosa",
+        "bulimia_nervosa",
+        "binge_eating_disorder",
+        "arfid",
+        "severe_disordered_eating"
+      ],
+      "requiresSpecialistReview": true,
+      "selfGuidedPlanAllowed": false,
+      "specialistReferral": "Psychiatrist / Psychologist + Eating-Disorder-Specialized Registered Dietitian + Primary Care Physician",
+      "clinicalRationale": "Calorie counting, macro ceilings, weight-loss targets, fasting windows, and 'forbidden food' badges exacerbate eating-disorder pathology, reinforce rigid dieting/binge-purge cycles, and risk medical instability from severe restriction or malnutrition requiring supervised multidisciplinary rehabilitation.",
+      "immediateSafetyGuardrails": [
+        "IMMEDIATELY suppress all calorie trackers, weight-loss goals, BMI targets, macro limits, and 'forbidden food' badges.",
+        "HARD BLOCK intermittent_fasting, keto, low_carb, and all restrictive diet templates.",
+        "Display supportive specialist care referral prompt."
+      ]
+    },
+    {
+      "triggerId": "ckd_stage_4_5_or_severe_albuminuria",
+      "triggerType": "high_acuity_clinical_threshold",
+      "triggerConditions": [
+        "kidney AND (eGFR < 30 OR UACR >= 300 mg/g OR serum_K > 5.5 OR persistent_acidosis)"
+      ],
+      "requiresSpecialistReview": true,
+      "selfGuidedPlanAllowed": false,
+      "specialistReferral": "Nephrologist + Renal Registered Dietitian",
+      "clinicalRationale": "eGFR <30 mL/min/1.73m2, 5-year KFRE >3-5%, severe albuminuria (A3 >300 mg/g), or persistent potassium/acidosis/malnutrition abnormalities meets formal KDIGO 2024 Chapter 5 nephrology referral criteria.",
+      "immediateSafetyGuardrails": [
+        "Enforce strict KCl salt-substitute ban, inorganic phosphate additive ban, and Na <2,000 mg/d pending nephrology review."
+      ]
+    },
+    {
+      "triggerId": "ckd_plus_senior_70_plus_frailty",
+      "triggerType": "high_acuity_combination",
+      "triggerConditions": [
+        "kidney AND senior_70_plus AND (eGFR < 30 OR frailty OR sarcopenia OR BMI < 20)"
+      ],
+      "requiresSpecialistReview": true,
+      "selfGuidedPlanAllowed": false,
+      "specialistReferral": "Nephrologist + Geriatric/Renal Registered Dietitian",
+      "clinicalRationale": "Direct clinical ceiling-vs-floor collision: non-dialysis CKD caps protein at 0.8 g/kg/d whereas ESPEN 2022, PROT-AGE, and KDIGO 2024 PP 3.3.1.5 prioritize 1.0-1.2+ g/kg/d to prevent sarcopenia and malnutrition.",
+      "immediateSafetyGuardrails": [
+        "Do NOT auto-restrict protein below 0.8 g/kg/d or impose weight-loss calories pending specialist review."
+      ]
+    },
+    {
+      "triggerId": "ckd_plus_hyperthyroid_catabolic_conflict",
+      "triggerType": "high_acuity_combination",
+      "triggerConditions": [
+        "kidney AND hyperthyroid"
+      ],
+      "requiresSpecialistReview": true,
+      "selfGuidedPlanAllowed": false,
+      "specialistReferral": "Nephrologist + Endocrinologist + Renal Dietitian",
+      "clinicalRationale": "Unresolvable self-guided nutrient conflict: hyperthyroid catabolism targets 1.2-1.5 g/kg protein + >=1,200 mg calcium + +500 mL fluids, colliding directly with CKD's 0.8 g/kg protein cap, 800-1,000 mg calcium cap, and potential fluid restriction.",
+      "immediateSafetyGuardrails": [
+        "Suspend self-guided macro system; prioritize medical thyroid stabilization and individualized nephrology-endocrine MNT."
+      ]
+    },
+    {
+      "triggerId": "ckd_plus_kidney_stones_or_gout_hydration_conflict",
+      "triggerType": "high_acuity_combination",
+      "triggerConditions": [
+        "kidney AND (kidney_stones OR gout)"
+      ],
+      "requiresSpecialistReview": true,
+      "selfGuidedPlanAllowed": false,
+      "specialistReferral": "Nephrologist + Urologist/Rheumatologist + Renal Dietitian",
+      "clinicalRationale": "Direct hydration and electrolyte collision: kidney stones and gout drive high fluid intake (2.5-3.0 L/d) and produce-derived potassium citrate, whereas CKD G4-G5/oliguria risks fluid overload and hyperkalemia.",
+      "immediateSafetyGuardrails": [
+        "NEVER auto-add water_bonus_ml when kidney is active; enforce CKD fluid/potassium safety until physician specifies exact daily fluid volume."
+      ]
+    },
+    {
+      "triggerId": "ckd_plus_diabetes_advanced",
+      "triggerType": "high_acuity_combination",
+      "triggerConditions": [
+        "kidney AND (diabetes_t1 OR diabetes_t2) AND (eGFR < 45 OR UACR >= 300 mg/g)"
+      ],
+      "requiresSpecialistReview": true,
+      "selfGuidedPlanAllowed": false,
+      "specialistReferral": "Nephrologist + Endocrinologist + Renal/Diabetes Dietitian",
+      "clinicalRationale": "Diabetic kidney disease with eGFR <45 or A3 albuminuria (>300 mg/g) triggers priority nephrology referral and requires balancing insulin/hypoglycemia, RAASi potassium monitoring, 0.8 g/kg protein (ADA Rec 11.3), and K+/P/carb limits.",
+      "immediateSafetyGuardrails": [
+        "Block keto, high_protein, and intermittent_fasting; set protein at 0.8 g/kg/d (ADA 2026 advises against <0.8 in DKD) and Na <2,000 mg/d117."
+      ]
+    },
+    {
+      "triggerId": "pregnancy_high_risk_comorbidity",
+      "triggerType": "high_acuity_combination",
+      "triggerConditions": [
+        "pregnancy AND (diabetes_t1 OR diabetes_t2 OR kidney OR hyperthyroid OR hypertension_stage2_or_preeclampsia)"
+      ],
+      "requiresSpecialistReview": true,
+      "selfGuidedPlanAllowed": false,
+      "specialistReferral": "Maternal-Fetal Medicine (MFM) Specialist + Organ Specialist + Prenatal Registered Dietitian",
+      "clinicalRationale": "Pre-existing T1D/T2D carries up to 2% gestational DKA risk at lower glucose thresholds; CKD in pregnancy requires specialist protein/BP protocols; overt hyperthyroidism and Stage 2 hypertension/preeclampsia pose immediate maternal-fetal risk.",
+      "immediateSafetyGuardrails": [
+        "Hard-block all weight-loss deficits, keto, low_carb, and intermittent_fasting; enforce pregnancy food-safety bans and caffeine <200 mg."
+      ]
+    },
+    {
+      "triggerId": "diabetes_medicated_fasting_or_ketogenic_request",
+      "triggerType": "high_acuity_medication_diet_conflict",
+      "triggerConditions": [
+        "(diabetes_t1 OR diabetes_t2) AND (taking_sglt2_inhibitor OR taking_insulin OR taking_sulfonylurea) AND (keto OR intermittent_fasting OR ramadan_fasting)"
+      ],
+      "requiresSpecialistReview": true,
+      "selfGuidedPlanAllowed": false,
+      "specialistReferral": "Endocrinologist / Diabetologist + Certified Diabetes Care and Education Specialist (CDCES)",
+      "clinicalRationale": "SGLT2 inhibitors paired with very-low-carb diets or fasting precipitate euglycemic DKA (blood glucose <200 mg/dL; 5-17x DKA risk in T1D); insulin and sulfonylureas without structured dose adjustment cause severe fasting hypoglycemia.",
+      "immediateSafetyGuardrails": [
+        "Block keto and intermittent_fasting until prescribing clinician documents IDF-DAR risk score, medication adjustments, and blood ketone monitoring plan."
+      ]
+    },
+    {
+      "triggerId": "severe_hypertriglyceridemia",
+      "triggerType": "high_acuity_clinical_threshold",
+      "triggerConditions": [
+        "cholesterol AND triglycerides_mg_dl >= 500"
+      ],
+      "requiresSpecialistReview": true,
+      "selfGuidedPlanAllowed": false,
+      "specialistReferral": "Lipidologist / Cardiologist + Clinical Dietitian",
+      "clinicalRationale": "Severe hypertriglyceridemia (TG >=500 mg/dL) requires complete alcohol abstinence and an individualized low-fat therapeutic diet—directly overriding the standard 35% Mediterranean fat ceiling—alongside lipid-lowering pharmacotherapy per NLA 2023.",
+      "immediateSafetyGuardrails": [
+        "Override standard 35% Mediterranean fat allowance; enforce strict zero alcohol and zero added sugar pending specialist lipid care."
+      ]
+    },
+    {
+      "triggerId": "triple_restrictive_gi_or_allergen_overlap",
+      "triggerType": "high_acuity_combination",
+      "triggerConditions": [
+        "count_active_from(celiac, ibs, lactose_intolerance, kidney, kidney_stones, gallbladder, favism, h_pylori_gastritis) >= 3"
+      ],
+      "requiresSpecialistReview": true,
+      "selfGuidedPlanAllowed": false,
+      "specialistReferral": "GI / Clinical Registered Dietitian",
+      "clinicalRationale": "Stacking >=3 simultaneous food-exclusion matrices eliminates core staple groups (grains, dairy, legumes, greens, fats), risking micronutrient deficiency (Ca, Fe, B12, folate, fiber), unintended weight loss, and iatrogenic disordered eating.",
+      "immediateSafetyGuardrails": [
+        "Prevent blind stacking of strict Phase 1 low-FODMAP onto celiac/kidney/favism; route to dietitian for individualized food-list liberalization."
+      ]
+    },
+    {
+      "triggerId": "gi_alarm_symptoms_or_unexplained_ida_high_risk",
+      "triggerType": "high_acuity_clinical_threshold",
+      "triggerConditions": [
+        "(gerd OR h_pylori_gastritis) AND (dysphagia OR gi_bleeding OR melena OR unexplained_weight_loss OR persistent_vomiting) OR (anemia AND (male_adult OR postmenopausal_female) AND newly_diagnosed_uninvestigated)"
+      ],
+      "requiresSpecialistReview": true,
+      "selfGuidedPlanAllowed": false,
+      "specialistReferral": "Gastroenterologist (Urgent Endoscopic Evaluation)",
+      "clinicalRationale": "Dysphagia, GI bleeding, or weight loss in GERD/gastritis requires first-line upper endoscopy (ACG 2022 Strong Rec), and newly diagnosed IDA in adult men or postmenopausal women mandates bidirectional GI endoscopy plus celiac screening to exclude GI malignancy (BSG 2021 Strong Rec).",
+      "immediateSafetyGuardrails": [
+        "Do NOT mask alarm symptoms with diet modifications alone; display urgent medical evaluation banner."
+      ]
+    }
+  ]
+}

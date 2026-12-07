@@ -21,6 +21,7 @@ import {applyOpenWorkoutSession} from './workouts-adaptive-sessions.mjs';
 import {applySaveCustomWorkoutPlan} from './custom-workout-builder.mjs';
 import {applyCommitCustomMealPlan,buildCustomHybridMealPlan,buildRoutinePayloadForState,evaluateRoutineCompatibility} from './custom-meal-builder.mjs';
 import {canonicalGroceryKey,groceryAliasKeysFor} from '../grocery-consolidation.mjs';
+import {resolveClinicalNutritionProfile} from '../clinical-nutrition-matrix.mjs';
 import {apiError} from '../coaching-error.mjs';
 
 const userTz=s=>s?.profile?.timezone||clockTimeZone()||'Africa/Cairo';
@@ -83,6 +84,9 @@ export function dailyWaterTarget(s,date=userToday(s)){
  const hasGout=diseases.includes('gout');
  const hasDiabetes=diseases.some(d=>['diabetes','diabetes_t1','diabetes_t2'].includes(d));
  const hasIbs=diseases.includes('ibs');
+ const hasKidneyStones=diseases.includes('kidney_stones');
+ const hasHyperthyroid=diseases.includes('hyperthyroid');
+ const hasGallbladder=diseases.includes('gallbladder');
  const baseMlPerKg=(isKidney||seniorMode)?30:(s?.profile?.sex==='female'?33:35);
  const baseMl=Math.round(effectiveWeight*baseMlPerKg);
  const activityMl=isKidney?0:(s?.profile?.activity==='moderate'?350:s?.profile?.activity==='active'?500:0);
@@ -112,7 +116,7 @@ export function dailyWaterTarget(s,date=userToday(s)){
  const maternal=s?.profile?.maternalStatus||'none';
  const maternalMl=isPregnantStatus(maternal)?300:maternal==='breastfeeding'?600:0;
  const goutMl=(!isKidney&&hasGout)?500:0;
- const clinicalMl=isKidney?0:((hasDiabetes?250:0)+(hasIbs?150:0));
+ const clinicalMl=isKidney?0:((hasDiabetes?250:0)+(hasIbs?150:0)+(hasKidneyStones?1000:0)+(hasHyperthyroid?500:0)+(hasGallbladder?250:0));
  const region=s?.preferences?.region||s?.profile?.region||s?.profile?.region_id||'egypt';
  const warmClimateMl=(!isKidney&&['egypt','gulf'].includes(region))?200:0;
  const isRamadanActive=Boolean(s?.ramadanMode?.enabled&&!(s.ramadanMode.startDate&&date<s.ramadanMode.startDate)&&!(s.ramadanMode.endDate&&date>s.ramadanMode.endDate));
@@ -2491,7 +2495,24 @@ export function evaluateEligibility(d={}){
   dietType:d.dietType||'balanced',
   excludedGroups:Array.isArray(d.excludedGroups)?d.excludedGroups:[]
  });
- const {reasons,notes,questions,unsupportedInjuries,maternal}=gate;
+  const {reasons,notes,questions,unsupportedInjuries,maternal}=gate;
+ const calculatedBmi=(Number.isFinite(weightNum)&&Number.isFinite(heightNum)&&heightNum>=120&&heightNum<=230)?weightNum/((heightNum/100)**2):null;
+ const clinicalMatrix=resolveClinicalNutritionProfile({
+  diseases,
+  maternalStatus:maternal,
+  age:Number.isInteger(ageNum)?ageNum:null,
+  sex:d.sex||null,
+  bmi:calculatedBmi,
+  dietType:d.dietType||'balanced',
+  ramadanActive:Boolean(d.ramadanMode?.enabled),
+  clinicalFlags:d.clinicalFlags&&typeof d.clinicalFlags==='object'?d.clinicalFlags:{},
+  labs:d.labs&&typeof d.labs==='object'?d.labs:{}
+ });
+ // Escalate high-acuity clinical matrix triggers not already covered by standard screening gates (keep existing pregnancy+T2D advisory non-blocking)
+ const hardMatrixEscalation=clinicalMatrix.conflictEscalations.length>0||clinicalMatrix.triggeredHighAcuity.some(t=>t.selfGuidedPlanAllowed===false&&!(t.triggerId==='pregnancy_high_risk_comorbidity'&&diseases.includes('diabetes_t2')&&!diseases.includes('diabetes_t1')&&!diseases.includes('kidney')&&!diseases.includes('hyperthyroid')&&!d.clinicalFlags?.preeclampsia));
+ if(hardMatrixEscalation&&!reasons.some(r=>['MULTI_CONDITION_CLINICAL_REVIEW','CLINICAL_OR_INJURY_REQUIRES_REVIEW','CLINICAL_REVIEW_REQUIRED'].includes(r.code))){
+  reasons.push({code:'CLINICAL_REVIEW_REQUIRED',severity:'requires_review',message:'Declared clinical thresholds or overlapping therapeutic constraints require direct CuraFit Specialist Team review before plan generation.'});
+ }
  if(d.serviceTrack!=='nutrition_only'&&injuries.length>0&&injuries.length<4&&!unsupportedInjuries.length){
   try{
    const safeDraft=normalizeWeekdayDraft({...d,injuries,diseases,age:Number.isInteger(ageNum)?ageNum:30,seniorMode:Number.isInteger(ageNum)&&ageNum>=70,maternalStatus:maternal});
@@ -2531,6 +2552,19 @@ export function evaluateEligibility(d={}){
    diseases:diseases.filter(x=>SUPPORTED_WELLNESS_CONDITIONS.has(x)),
    injuries:injuries.filter(x=>SUPPORTED_MILD_INJURIES.has(x)),
    maternalStatus:maternal
+  },
+  clinicalMatrix:{
+   schemaVersion:clinicalMatrix.schemaVersion,
+   activeConditions:clinicalMatrix.activeConditions,
+   activeLifeStages:clinicalMatrix.activeLifeStages,
+   mergedBounds:clinicalMatrix.mergedBounds,
+   blockedDiets:clinicalMatrix.blockedDiets,
+   cautionDiets:clinicalMatrix.cautionDiets,
+   recommendedDiets:clinicalMatrix.recommendedDiets,
+   mealFrequencyRule:clinicalMatrix.mealFrequencyRule,
+   triggeredHighAcuity:clinicalMatrix.triggeredHighAcuity,
+   conflictEscalations:clinicalMatrix.conflictEscalations,
+   requiresSpecialistReview:clinicalMatrix.requiresSpecialistReview
   },
   permittedFunctions:status==='requires_review'?['browse_food_catalog','browse_exercise_catalog','export_clinical_summary']:['generate_plan','log_execution','adaptive_review'],
   clinicalSummary:status==='requires_review'?{generatedAt:isoNow(),...(rawBirthDate?{birthDate:rawBirthDate}:{}),age:Number.isFinite(ageNum)?ageNum:null,weightKg:Number.isFinite(weightNum)?weightNum:null,heightCm:Number.isFinite(heightNum)?heightNum:null,declaredDiseases:diseases,declaredInjuries:injuries,maternalStatus:maternal,parqRedFlag:parqRedFlag??null,note:'CuraFit Specialist Team screening summary suitable for sharing with a physician, registered dietitian, or physical therapist.'}:null

@@ -291,12 +291,36 @@ export function estimateNeeds(input) {
   if (diseases.has("vitamin_d_deficiency")) {
     addNote("PLAN_VITAMIN_D_SYNERGY", "Vitamin D support active: pair vitamin-D-rich foods (eggs, fatty fish when permitted, fortified dairy) with healthy fats alongside clinician-guided supplementation.");
   }
+  const lowProteinLimited = diseases.has("kidney") || diseases.has("gout") || diseases.has("kidney_stones");
+  if (diseases.has("hyperthyroid") && !lowProteinLimited) {
+    factor = Math.max(factor, 1.2);
+    notes.push("Hyperthyroid support active: protein floor >= 1.2 g/kg, excess iodine sources limited, and regular frequent meals prioritized.");
+  }
+  if (diseases.has("osteoporosis") && !lowProteinLimited) {
+    factor = Math.max(factor, 1.0);
+    notes.push("Osteoporosis bone-health support active: protein >= 1.0 g/kg and sodium moderated (<= 2000 mg/day) alongside calcium-rich food pairings.");
+  }
+  if (diseases.has("kidney_stones")) {
+    factor = Math.min(factor, 1.0);
+    notes.push("Calcium-oxalate stone prevention active: protein moderated (<= 1.0 g/kg), sodium capped (<= 2000 mg/day), and high-oxalate foods excluded.");
+  }
+  if (diseases.has("gallbladder")) {
+    notes.push("Biliary-friendly plan active: dietary fat moderated (<= 25% of energy) and fried or heavy saturated-fat foods excluded.");
+  }
+  if (diseases.has("h_pylori_gastritis")) {
+    notes.push("Gastritis mucosal-gentle plan active: irritating acidic, spicy, fried, and caffeinated triggers excluded with moderated fat.");
+  }
+  if (diseases.has("gerd")) {
+    notes.push("Reflux-friendly plan active: dietary fat moderated (<= 25% of energy) and common LES-relaxing or acidic triggers excluded.");
+  }
 
-  let fatShare = diseases.has("cholesterol")
-    ? CLINICAL_CONSTANTS.CHOLESTEROL_FAT_SHARE
-    : diseases.has("fatty_liver")
-      ? 0.28
-      : CLINICAL_CONSTANTS.STANDARD_FAT_SHARE;
+  let fatShare = (diseases.has("gallbladder") || diseases.has("h_pylori_gastritis") || diseases.has("gerd"))
+    ? 0.25
+    : diseases.has("cholesterol")
+      ? CLINICAL_CONSTANTS.CHOLESTEROL_FAT_SHARE
+      : diseases.has("fatty_liver")
+        ? 0.28
+        : CLINICAL_CONSTANTS.STANDARD_FAT_SHARE;
   const maternalProteinAddon = maternalStatus === "pregnant_t2" || maternalStatus === "pregnant"
     ? CLINICAL_CONSTANTS.PREGNANCY_T2_EXTRA_PROTEIN_G
     : maternalStatus === "pregnant_t3"
@@ -395,7 +419,9 @@ export function estimateNeeds(input) {
     ? CLINICAL_CONSTANTS.PROTEIN_CAP_KIDNEY
     : diseases.has("gout")
       ? CLINICAL_CONSTANTS.PROTEIN_CAP_GOUT
-      : CLINICAL_CONSTANTS.PROTEIN_MAX_STANDARD;
+      : diseases.has("kidney_stones")
+        ? 1.0
+        : CLINICAL_CONSTANTS.PROTEIN_MAX_STANDARD;
   const clinicianGuided = diseases.has("kidney");
 
   return {

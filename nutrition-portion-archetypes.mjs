@@ -6,7 +6,7 @@ import foodPortionsRegistry from './data/food-portions-registry.json' with { typ
 
 export const STANDARD_FRACTION_MULTIPLIERS = Object.freeze([0.25, 0.5, 0.75, 1, 1.5, 2]);
 
-const UNIT_KEY_LABELS = Object.freeze({
+const BASE_UNIT_KEY_LABELS = {
   baladi_loaf: { ar: 'رغيف بلدي', en: 'Baladi Loaf', handAr: '≈ رغيف قياسي كامل', handEn: '≈ 1 standard loaf' },
   arabic_loaf: { ar: 'رغيف خبز عربي', en: 'Arabic Flatbread', handAr: '≈ رغيف عربي متوسط', handEn: '≈ 1 medium flatbread' },
   pita_loaf: { ar: 'رغيف خبز شامي', en: 'Levantine Pita', handAr: '≈ رغيف شامي متوسط', handEn: '≈ 1 medium pita' },
@@ -53,7 +53,28 @@ const UNIT_KEY_LABELS = Object.freeze({
   clove: { ar: 'فص ثوم', en: 'Garlic Clove', handAr: '≈ فص واحد متوسط', handEn: '≈ 1 medium clove' },
   serving: { ar: 'حصة منزلية معتدلة', en: 'Standard Serving', handAr: '≈ حصة فردية متوازنة', handEn: '≈ 1 standard serving' },
   half_serving: { ar: 'نصف حصة', en: 'Half Serving', handAr: '≈ نصف طبق فردي', handEn: '≈ 1/2 standard serving' }
-});
+};
+
+for (const arch of (foodPortionsRegistry.portionArchetypes || [])) {
+  if (!arch?.unitKey) continue;
+  const existing = BASE_UNIT_KEY_LABELS[arch.unitKey];
+  BASE_UNIT_KEY_LABELS[arch.unitKey] = {
+    ...(existing || {}),
+    ar: existing?.ar || arch.labelArSingular,
+    dual: arch.labelArDual || null,
+    plural: arch.labelArPlural || null,
+    en: existing?.en || arch.labelEn,
+    handAr: existing?.handAr || arch.handCueAr || null,
+    handEn: existing?.handEn || arch.handCueEn || null,
+    unitType: arch.unitType || existing?.unitType || null,
+    regionGrams: arch.regionGrams || null,
+    quickMultipliers: arch.quickMultipliers || STANDARD_FRACTION_MULTIPLIERS,
+    ...(arch.foodGramsMap ? { foodGramsMap: arch.foodGramsMap } : {}),
+    ...(arch.sizeGramsMap ? { sizeGramsMap: arch.sizeGramsMap } : {})
+  };
+}
+
+const UNIT_KEY_LABELS = Object.freeze(BASE_UNIT_KEY_LABELS);
 
 function hasAnyWord(text, words) {
   const lower = String(text || '').toLowerCase();
@@ -71,13 +92,24 @@ export function normalizeRegionId(region) {
 
 export function resolveYieldMetadata(item) {
   const state = String(item?.state || 'ready_to_eat').toLowerCase();
-  const slugAndEn = `${item?.id || ''} ${item?.slug || ''} ${item?.planningKey || ''} ${item?.name_en || ''}`.toLowerCase();
+  const planningKey = String(item?.planningKey || item?.key || '').trim();
+  const slugAndEn = `${item?.id || ''} ${item?.slug || ''} ${planningKey} ${item?.name_en || ''}`.toLowerCase();
   const cats = Array.isArray(item?.categories) ? item.categories.join(' ').toLowerCase() : '';
   const override = deepResearchOverrides.byId?.[item?.id] || deepResearchOverrides.bySlug?.[item?.slug] || null;
   if (override?.cookedYieldRatio) {
     return {
       state: state === 'raw' ? 'raw' : 'cooked',
       cookedYieldRatio: Number(override.cookedYieldRatio),
+      rawToCookedAvailable: true
+    };
+  }
+  const v6YieldDetail = resolveCookingYieldByPlanningKey(planningKey || item?.slug);
+  if (v6YieldDetail && !cats.includes('beverages') && !item?.beverage) {
+    const isRawOrDry = state === 'raw' || hasAnyWord(slugAndEn, ['raw', 'dry', 'uncooked']);
+    return {
+      state: isRawOrDry ? 'raw' : 'cooked',
+      cookedYieldRatio: Number(v6YieldDetail.yieldFactor),
+      yieldId: v6YieldDetail.yieldId || null,
       rawToCookedAvailable: true
     };
   }
@@ -641,6 +673,59 @@ export function getPortionRegistry() {
   return Array.isArray(foodPortionsRegistry.portionRegistry) ? foodPortionsRegistry.portionRegistry : [];
 }
 
+export function getPortionArchetypes() {
+  return Array.isArray(foodPortionsRegistry.portionArchetypes) ? foodPortionsRegistry.portionArchetypes : [];
+}
+
+export function getPortionArchetypeByUnitKey(unitKey, region = 'egypt') {
+  const key = String(unitKey || '').trim();
+  const arch = key ? foodPortionsRegistry.archetypeByUnitKey?.[key] || null : null;
+  if (!arch) return null;
+  const normReg = normalizeRegionId(region);
+  const regKey = normReg === 'global' ? 'egypt' : normReg;
+  const resolvedGrams = Number(arch.regionGrams?.[regKey] ?? arch.regionGrams?.egypt ?? 0) || null;
+  return { ...arch, resolvedRegion: regKey, resolvedGrams };
+}
+
+export function getRegionalPortionOverrides(region = null) {
+  const all = foodPortionsRegistry.regionalOverrides || {};
+  if (region == null || region === '') return all;
+  const normReg = normalizeRegionId(region);
+  const key = normReg === 'global' ? 'egypt' : normReg;
+  return all[key] || all.egypt || null;
+}
+
+export function getUnitKeyLabels() {
+  return UNIT_KEY_LABELS;
+}
+
 export function getCookingYieldsRegistry() {
   return Array.isArray(foodPortionsRegistry.cookingYields) ? foodPortionsRegistry.cookingYields : [];
+}
+
+export function resolveCookingYieldByPlanningKey(key) {
+  const k = String(key || '').trim();
+  if (!k) return null;
+  const detail = foodPortionsRegistry.yieldDetailsByPlanningKey?.[k] || null;
+  if (detail) return detail;
+  const num = foodPortionsRegistry.yieldByPlanningKey?.[k];
+  return Number.isFinite(Number(num)) ? { yieldId: null, yieldFactor: Number(num) } : null;
+}
+
+export function resolveDensityGramsForUnit(unitKey, foodKey = null, region = 'egypt') {
+  const key = String(unitKey || '').trim();
+  if (!key) return null;
+  const arch = foodPortionsRegistry.archetypeByUnitKey?.[key] || null;
+  if (!arch) return null;
+  const fk = foodKey ? String(foodKey).trim().toLowerCase() : null;
+  if (fk && arch.foodGramsMap && Object.hasOwn(arch.foodGramsMap, fk)) {
+    return Number(arch.foodGramsMap[fk]);
+  }
+  if (arch.sizeGramsMap && Object.hasOwn(arch.sizeGramsMap, 'medium')) {
+    return Number(arch.sizeGramsMap.medium);
+  }
+  const normReg = normalizeRegionId(region);
+  const regKey = normReg === 'global' ? 'egypt' : normReg;
+  const regGrams = arch.regionGrams?.[regKey] ?? arch.regionGrams?.egypt;
+  return Number.isFinite(Number(regGrams)) ? Number(regGrams) : null;
 }

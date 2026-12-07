@@ -13,6 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isForbiddenNonHalalItem } from '../ingest-nutrition-enrichment.mjs';
+import { getUnitKeyLabels } from '../../nutrition-portion-archetypes.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const AR_RE = /[\u0600-\u06FF]/;
@@ -99,6 +100,33 @@ export function runRuntimeHygieneAudit() {
     for (const dish of (menaV5.dishes || [])) {
       if (isForbiddenNonHalalItem(dish)) {
         issues.push(`[NON_HALAL_CATALOG_ITEM] data/mena-clinical-dishes-v5.json id=${dish.id} name="${dish.name_en || dish.name_ar}"`);
+      }
+    }
+  }
+
+  const unitLabels = getUnitKeyLabels();
+  const portionsRegPath = path.join(ROOT, 'data/food-portions-registry.json');
+  if (fs.existsSync(portionsRegPath)) {
+    const portionsReg = JSON.parse(fs.readFileSync(portionsRegPath, 'utf8'));
+    for (const arch of (portionsReg.portionArchetypes || [])) {
+      if (!arch.unitKey || !Object.hasOwn(unitLabels, arch.unitKey)) {
+        issues.push(`[UNREGISTERED_UNIT_KEY] portionArchetypes id=${arch.id} unitKey="${arch.unitKey}"`);
+      }
+    }
+  }
+
+  const menaV6Path = path.join(ROOT, 'data/mena-adaptive-meals-v6.json');
+  if (fs.existsSync(menaV6Path)) {
+    const menaV6 = JSON.parse(fs.readFileSync(menaV6Path, 'utf8'));
+    for (const meal of (menaV6.meals || [])) {
+      if (isForbiddenNonHalalItem(meal)) {
+        issues.push(`[NON_HALAL_CATALOG_ITEM] data/mena-adaptive-meals-v6.json id=${meal.id} name="${meal.name_en || meal.name_ar}"`);
+      }
+      if ((meal.regions || []).includes('saudi_gulf')) {
+        issues.push(`[NON_CANONICAL_REGION] data/mena-adaptive-meals-v6.json id=${meal.id} contains saudi_gulf`);
+      }
+      if (!meal.unit_key || !Object.hasOwn(unitLabels, meal.unit_key)) {
+        issues.push(`[MISSING_UNIT_KEY] data/mena-adaptive-meals-v6.json id=${meal.id} unit_key="${meal.unit_key}"`);
       }
     }
   }

@@ -9,6 +9,7 @@ import library from '../data/planning-library.json' with {type:'json'};
 import rawIndex from '../data/index.json' with {type:'json'};
 import egyptianCurated from '../data/egyptian-curated-catalog.json' with {type:'json'};
 import menaClinicalV5 from '../data/mena-clinical-dishes-v5.json' with {type:'json'};
+import menaAdaptiveV6 from '../data/mena-adaptive-meals-v6.json' with {type:'json'};
 import recipeEstimates from '../data/recipe_estimates.json' with {type:'json'};
 import meta from '../data/meta.json' with {type:'json'};
 import { normalize as normalizeAr, nameScore } from '../core.mjs';
@@ -24,8 +25,11 @@ import {
   resolveStructuredAllergens,
   classifyFoodArchetype,
   normalizeRegionId,
-  getCuratedMenaDishes
+  getCuratedMenaDishes,
+  getPortionArchetypes,
+  getCookingYieldsRegistry
 } from '../nutrition-portion-archetypes.mjs';
+import { CLINICAL_MATRIX_CONDITIONS, CLINICAL_MATRIX_VERSION } from '../clinical-nutrition-matrix.mjs';
 
 // Extended Egyptian Arabic / Gulf / Transliteration synonym & colloquial dictionary
 export const EGYPTIAN_SYNONYMS = {
@@ -350,6 +354,109 @@ function hydrateMenaItem(entry, region = 'egypt', includePortions = true) {
   };
 }
 
+function hydrateMenaV6Item(meal, region = 'egypt', includePortions = true) {
+  const normReg = normalizeRegionId(region || 'egypt');
+  const cats = [...new Set(['dishes', ...(meal.meal_slots || [])])];
+  const p100 = meal.nutrition_per_100g_cooked || {};
+  const values = {
+    energy: p100.energy != null ? String(p100.energy) : '0',
+    protein: p100.protein != null ? String(p100.protein) : '0',
+    carbs: p100.carbs != null ? String(p100.carbs) : '0',
+    fat: p100.fat != null ? String(p100.fat) : '0',
+    fiber: p100.fiber != null ? String(p100.fiber) : null,
+    saturated: p100.saturated != null ? String(p100.saturated) : null,
+    sugars: p100.sugars != null ? String(p100.sugars) : null,
+    sodium: p100.sodium != null ? String(p100.sodium) : null,
+    potassium: p100.potassium != null ? String(p100.potassium) : null,
+    phosphorus: p100.phosphorus != null ? String(p100.phosphorus) : null,
+    iron: p100.iron != null ? String(p100.iron) : null
+  };
+  const portions = includePortions
+    ? (meal.portions || []).map(p => ({
+        id: p.id,
+        unitKey: p.unitKey || p.unit_key,
+        label: p.labelEn || p.label_en,
+        labelAr: p.labelAr || p.label_ar,
+        labelEn: p.labelEn || p.label_en,
+        grams: Number(p.grams),
+        unit: p.unit || 'g',
+        isDefault: Boolean(p.isDefault ?? p.is_default),
+        isGramOption: Boolean(p.isGramOption),
+        handCueAr: p.handCueAr || null,
+        handCueEn: p.handCueEn || null
+      }))
+    : [];
+  const defaultPortion = portions.find(p => p.isDefault) || portions[0] || null;
+  const searchNames = buildCuratedSearchNames({
+    name_ar: meal.name_ar,
+    name_en: meal.name_en,
+    slug: meal.id
+  });
+  return {
+    id: meal.id,
+    key: meal.id,
+    slug: meal.id,
+    planningKey: null,
+    name: meal.name_ar,
+    name_ar: meal.name_ar,
+    name_en: meal.name_en,
+    aliases: searchNames,
+    status: 'approved',
+    reviewStatus: 'Approved',
+    qualityTier: 'CuraFit MENA Adaptive Meal Reference (T1)',
+    dataTier: 'T1',
+    approvedForPlanning: true,
+    isApproximate: false,
+    kind: 'recipe',
+    beverage: false,
+    state: 'cooked',
+    archetype: 'composite_dish',
+    yieldMeta: { state: 'cooked', cookedYieldRatio: 1.0, rawToCookedAvailable: false },
+    allergens: meal.standard_allergens || [],
+    clinicalCautions: meal.clinical_cautions || [],
+    categories: cats,
+    mealSlots: meal.meal_slots || [],
+    budgetTier: meal.budget_tier || 'medium',
+    prepMinutes: meal.prep_minutes || 15,
+    portionLabelAr: meal.portion_label_ar,
+    portionLabelEn: meal.portion_label_en,
+    handCueAr: meal.hand_cue_ar || null,
+    handCueEn: meal.hand_cue_en || null,
+    region: meal.regions?.includes(normReg) ? normReg : (meal.regions?.[0] || 'egypt'),
+    regions: meal.regions || ['egypt'],
+    source: 'curafit-mena-v6',
+    sourceMeta: {
+      id: 'curafit-mena-v6',
+      title: 'CuraFit MENA Adaptive Clinical Meals Database (v6)',
+      region: 'MENA',
+      license: 'CuraFit Reference'
+    },
+    basis: '100g',
+    basis_label: '100g',
+    quantity_basis: { amount: 100, unit: 'g', grams_available: true },
+    volume_evidence: null,
+    portion_units: [...new Set(portions.map(p => p.unitKey))],
+    portions,
+    defaultPortionId: defaultPortion?.id || null,
+    servingGrams: Number(meal.serving_grams_cooked || defaultPortion?.grams || 100),
+    servingUnitKey: defaultPortion?.unitKey || meal.unit_key || 'medium_plate',
+    values,
+    servingValues: meal.nutrition_per_serving || null,
+    ingredients: (meal.ingredients || []).map(ing => ({
+      ingredientKey: ing.ingredient_key,
+      planningKey: ing.planning_key || null,
+      nameAr: ing.name_ar,
+      nameEn: ing.name_en,
+      gramsPerServing: ing.grams_per_serving,
+      stateBasis: ing.state_basis,
+      role: ing.role,
+      substituteGroup: ing.substitute_group || null,
+      allowedSubstitutes: ing.allowed_substitutes || [],
+      cookingYieldFactor: ing.cooking_yield_factor
+    }))
+  };
+}
+
 function hydrateLegacyItem(item, lookup, region = 'egypt', includePortions = true) {
   const normReg = normalizeRegionId(region || 'egypt');
   const planIng = lookup.planningByFoodId.get(item.id);
@@ -543,6 +650,10 @@ function ensureLookupIndex() {
   for (const entry of menaAll) {
     if (!byId.has(entry.id)) byId.set(entry.id, { kind: 'mena', raw: entry });
   }
+  const menaV6All = menaAdaptiveV6.meals || [];
+  for (const meal of menaV6All) {
+    if (!byId.has(meal.id)) byId.set(meal.id, { kind: 'mena_v6', raw: meal });
+  }
   for (const item of rawIndex) {
     if (!byId.has(item.id)) byId.set(item.id, { kind: 'legacy', raw: item });
     const planIng = planningByFoodId.get(item.id);
@@ -560,7 +671,8 @@ function ensureLookupIndex() {
     estimateById,
     byId,
     curatedAll,
-    menaAll
+    menaAll,
+    menaV6All
   };
   return _lookupCache;
 }
@@ -613,10 +725,34 @@ function ensureSearchIndex() {
       beverage: false,
       categories: buildMenaCategories(entry),
       region: entry.region || 'MENA',
+      regions: entry.regions || ['gulf', 'levant'],
       source: entry.recordId ? 'curafit-mena-v5' : 'curafit-mena-v4',
       _curated: true,
       _noisyUsda: false,
       _searchNorms: buildSearchNorms(buildCuratedSearchNames(entry))
+    });
+  }
+
+  for (const meal of lookup.menaV6All) {
+    const normName = normalizeAr(meal.name_ar || '');
+    if (normName && seenSearchNames.has(normName)) continue;
+    if (normName) seenSearchNames.add(normName);
+    searchItems.push({
+      _kind: 'mena_v6',
+      _raw: meal,
+      id: meal.id,
+      planningKey: null,
+      name: meal.name_ar,
+      kind: 'recipe',
+      status: 'approved',
+      beverage: false,
+      categories: [...new Set(['dishes', ...(meal.meal_slots || [])])],
+      region: meal.regions?.[0] || 'egypt',
+      regions: meal.regions || ['egypt'],
+      source: 'curafit-mena-v6',
+      _curated: true,
+      _noisyUsda: false,
+      _searchNorms: buildSearchNorms([meal.name_ar, meal.name_en, meal.id.replace(/_/g, ' ')])
     });
   }
 
@@ -753,11 +889,16 @@ export function getFoodCatalogManifest() {
       estimatedBeverages: meta.estimated_beverage_count,
       egyptCatalogEntities: meta.catalog_count,
       menaV5ClinicalDishes: (menaClinicalV5.dishes || []).length,
+      menaV6AdaptiveMeals: (menaAdaptiveV6.meals || []).length,
+      portionArchetypes: getPortionArchetypes().length,
+      cookingYields: getCookingYieldsRegistry().length,
+      clinicalMatrixConditions: CLINICAL_MATRIX_CONDITIONS.length,
+      clinicalMatrixVersion: CLINICAL_MATRIX_VERSION,
       regionalServingModels: REGIONAL_RECIPES.length,
       regionalDishModels: REGIONAL_RECIPES.filter(r=>r.model_kind==='dish_serving').length,
       regionalMealCombinations: REGIONAL_RECIPES.filter(r=>r.model_kind==='meal_combination').length,
       regionalServingModelsByRegion: Object.fromEntries(['egypt','gulf','levant','maghreb'].map(r=>[r,REGIONAL_RECIPES.filter(x=>x.regions.includes(r)).length])),
-      totalIndexed: rawIndex.length + REGIONAL_RECIPES.length
+      totalIndexed: rawIndex.length + REGIONAL_RECIPES.length + (menaAdaptiveV6.meals || []).length
     },
     externalDatabaseAdapter: {
       connected: Boolean(externalCatalogSnapshot),
@@ -788,9 +929,10 @@ function fastNormScore(norm, qNorm, qTokens) {
   return 100 + wholeWordBonus + (norm.startsWith(qNorm) ? 30 : 0) + qNorm.length / Math.max(norm.length, 1);
 }
 
-function strictItemMatchScore(item, rawQuery, expandedTokenized) {
+function strictItemMatchScore(item, rawQuery, expandedTokenized, regionKey = null) {
   if (!rawQuery) {
-    const base = (item._curated ? 1200 : 0) + (item.planningKey ? 500 : 0) + (item.region === 'EG' ? 100 : 0) + (item.status === 'approved' ? 50 : 0);
+    const regBonus = regionKey && regionKey !== 'egypt' && Array.isArray(item.regions) && item.regions.includes(regionKey) ? 120 : 0;
+    const base = (item._curated ? 1200 : 0) + (item.planningKey ? 500 : 0) + (item.region === 'EG' ? 100 : 0) + regBonus + (item.status === 'approved' ? 50 : 0);
     return item._noisyUsda ? Math.max(1, base - 250) : Math.max(1, base);
   }
   if (!Array.isArray(expandedTokenized) || !expandedTokenized.length) return 0;
@@ -814,6 +956,7 @@ function strictItemMatchScore(item, rawQuery, expandedTokenized) {
   if (item._curated) best += 45;
   if (item.planningKey) best += 20;
   if (item.region === 'EG') best += 15;
+  if (regionKey && Array.isArray(item.regions) && item.regions.includes(regionKey)) best += 15;
   if (item._noisyUsda) best = Math.max(1, best - 200);
   return best;
 }
@@ -821,6 +964,7 @@ function strictItemMatchScore(item, rawQuery, expandedTokenized) {
 function hydrateDescriptor(desc, lookup, region, { includePortions = true, includeIngredients = false } = {}) {
   if (desc._kind === 'curated') return hydrateCuratedItem(desc._raw, region, includePortions);
   if (desc._kind === 'mena') return hydrateMenaItem(desc._raw, region, includePortions);
+  if (desc._kind === 'mena_v6') return hydrateMenaV6Item(desc._raw, region, includePortions);
   if (desc._kind === 'regional') return hydrateRegionalItem(desc._raw, region, { includePortions, includeIngredients });
   return hydrateLegacyItem(desc._raw, lookup, region, includePortions);
 }
@@ -860,9 +1004,10 @@ export function searchFoodCatalog(options = {}) {
   const approvedScored = [];
   const estimatedScored = [];
 
+  const normRegFilter = normalizeRegionId(regionFilter || 'egypt');
   for (let i = 0; i < pool.length; i++) {
     const item = pool[i];
-    const s = strictItemMatchScore(item, q, expandedTokenized);
+    const s = strictItemMatchScore(item, q, expandedTokenized, normRegFilter);
     if (s <= 0) continue;
     if (item.status === 'approved') approvedScored.push([item, s]);
     else estimatedScored.push([item, s]);

@@ -6,7 +6,15 @@ import { dateOffset } from './coaching-shared.mjs';
 import foodPortionsRegistry from './data/food-portions-registry.json' with { type: 'json' };
 
 export const PORTION_REGISTRY = Object.freeze(foodPortionsRegistry.portionRegistry || []);
+export const PORTION_ARCHETYPES = Object.freeze(foodPortionsRegistry.portionArchetypes || []);
 export const COOKING_YIELD_REGISTRY = Object.freeze(foodPortionsRegistry.cookingYields || []);
+export const COOKING_YIELD_DETAILS = Object.freeze(foodPortionsRegistry.yieldDetailsByPlanningKey || {});
+
+export function resolveCookingYieldDetailForGrocery(canonicalKey) {
+  const k = typeof canonicalKey === 'string' ? canonicalKey.trim() : '';
+  if (!k) return null;
+  return COOKING_YIELD_DETAILS[k] || null;
+}
 
 /**
  * Canonical supermarket staple key mapping collapsing cooking-method variants into the single

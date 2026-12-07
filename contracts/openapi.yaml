@@ -760,13 +760,42 @@ paths:
                 unit_system: { type: string, enum: [metric, imperial] }
                 region: { type: string, enum: [egypt, gulf, levant, maghreb] }
                 region_id: { type: string, enum: [egypt, gulf, levant, maghreb] }
+                clinicalFlags:
+                  type: object
+                  additionalProperties: true
+                  description: Optional clinical safety/medication screening flags (e.g. taking_sglt2_inhibitor, frailty, dysphagia).
+                labs:
+                  type: object
+                  additionalProperties: true
+                  description: Optional clinical laboratory values (e.g. eGFR, uacr, serum_K, triglycerides_mg_dl).
       responses:
         "200":
-          description: Eligibility result
+          description: Eligibility result including deterministic clinical nutrition rule matrix summary
           content:
             application/json:
               schema:
-                type: object
+                allOf:
+                  - $ref: "#/components/schemas/SuccessEnvelope"
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          status: { type: string, enum: [eligible, needs_input, requires_review] }
+                          clinicalMatrix:
+                            type: object
+                            properties:
+                              schemaVersion: { type: string }
+                              activeConditions: { type: array, items: { type: string } }
+                              activeLifeStages: { type: array, items: { type: string } }
+                              mergedBounds: { type: object, additionalProperties: true }
+                              blockedDiets: { type: array, items: { type: string } }
+                              cautionDiets: { type: array, items: { type: string } }
+                              recommendedDiets: { type: array, items: { type: string } }
+                              mealFrequencyRule: { type: object, additionalProperties: true }
+                              triggeredHighAcuity: { type: array, items: { type: object, additionalProperties: true } }
+                              conflictEscalations: { type: array, items: { type: string } }
+                              requiresSpecialistReview: { type: boolean }
         "400":
           $ref: "#/components/responses/ValidationError"
   /v1/sync/changes:
@@ -1092,7 +1121,7 @@ paths:
   /v1/catalog/manifest:
     get:
       operationId: getCatalogManifest
-      summary: Pinned exercise and food provenance
+      summary: Pinned exercise and food provenance including v6 MENA adaptive meals, portion archetypes, cooking yields, and clinical rule matrix counts
       responses:
         "200":
           description: Pinned exercise and food provenance
@@ -1100,6 +1129,19 @@ paths:
             application/json:
               schema:
                 type: object
+                properties:
+                  foodCatalog:
+                    type: object
+                    properties:
+                      counts:
+                        type: object
+                        additionalProperties: true
+                        properties:
+                          menaV6AdaptiveMeals: { type: integer }
+                          portionArchetypes: { type: integer }
+                          cookingYields: { type: integer }
+                          clinicalMatrixConditions: { type: integer }
+                          clinicalMatrixVersion: { type: string }
   /v1/catalog/muscles:
     get:
       operationId: listMuscles
