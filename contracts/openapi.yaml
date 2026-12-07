@@ -1155,7 +1155,10 @@ paths:
                 ifStartHour: { type: integer, minimum: 6, maximum: 16, description: Eating window start hour (06:00..16:00) for intermittent fasting. }
                 carbCycling: { type: boolean, description: Optional opt-in carb cycling (+10% calories/carbs on training days, -5% on rest days, preserving daily protein). }
                 batchPrepMode: { type: boolean, description: Optional batch meal preparation preference. }
-                excludedGroups: { type: array, items: { type: string } }
+                excludedGroups:
+                  type: array
+                  items: { type: string }
+                  description: Food exclusion and allergy groups (supports major allergies, protein groups, lifestyle exclusions such as white_flour, baladi_bread, added_sugar, fried_foods, caffeine, and specific ingredient keys).
                 diseases: { type: array, items: { type: string } }
                 injuries: { type: array, items: { type: string } }
                 parqRedFlag: { type: boolean }
@@ -2829,7 +2832,10 @@ paths:
                 diseases: { type: array, items: { type: string } }
                 maternalStatus: { type: string }
                 allergies: { type: array, items: { type: string } }
-                excludedGroups: { type: array, items: { type: string } }
+                excludedGroups:
+                  type: array
+                  items: { type: string }
+                  description: Food exclusion and allergy groups including white_flour, baladi_bread, added_sugar, fried_foods, caffeine, and specific ingredient keys.
                 ifPreset: { type: string, enum: ["12_12", "14_10", "16_8", "18_6"] }
                 eatingStart: { type: string }
                 externalTrainingDays: { type: array, items: { type: integer, minimum: 0, maximum: 6 } }
@@ -2838,7 +2844,7 @@ paths:
                 serviceTrack: { type: string, enum: [nutrition_only, workouts_only, nutrition_and_workouts] }
       responses:
         "200":
-          description: Live recalculated targets, deltas, hydration targets, decision explanations, and routineCompatibility summary
+          description: Live recalculated targets, deltas, hydration targets, decision explanations, smart slot-level Today refresh metadata (todayRefreshMode, loggedTodaySlotsCount, refreshedTodaySlotsCount), and routineCompatibility summary
           content:
             application/json:
               schema:

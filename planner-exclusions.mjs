@@ -289,8 +289,43 @@ export const EXCLUSIONS = [
     [],
     ["زبده", "سمنه", "سمن", "butter", "ghee"],
   ),
-  row("honey", "العسل", "المكسرات والإضافات", [], ["عسل", "honey"]),
-  row("sugar", "السكر المضاف", "المكسرات والإضافات", [], ["سكر", "sugar"]),
+  row("honey", "العسل", "المكسرات والإضافات", ["honey"], ["عسل", "honey"]),
+  row("sugar", "السكر المضاف", "المكسرات والإضافات", ["honey"], ["سكر", "سكر مضاف", "شربات", "added sugar", "sugar"]),
+  row(
+    "added_sugar",
+    "السكر المضاف",
+    "المكسرات والإضافات",
+    ["honey"],
+    ["سكر", "سكر مضاف", "عسل", "شربات", "حلويات", "مياه غازيه", "بيبسي", "كولا", "added sugar", "sugar", "soda", "syrup"],
+  ),
+  row(
+    "white_flour",
+    "الدقيق الأبيض والمخبوزات البيضاء",
+    "النشويات",
+    ["bread", "pasta"],
+    ["دقيق ابيض", "طحين ابيض", "فينو", "توست ابيض", "مخبوزات", "بشاميل", "معجنات", "عيش بلدي", "مكرونه", "white flour", "refined flour", "fino", "pastry", "white bread", "pasta"],
+  ),
+  row(
+    "baladi_bread",
+    "العيش البلدي",
+    "النشويات",
+    ["bread"],
+    ["عيش بلدي", "خبز بلدي", "رغيف بلدي", "baladi bread", "egyptian pita", "baladi"],
+  ),
+  row(
+    "fried_foods",
+    "المقليات",
+    "المكسرات والإضافات",
+    ["falafel", "friedegg"],
+    ["مقلي", "مقليات", "طعميه", "فلافل", "بطاطس مقليه", "بانيه مقلي", "بيض مقلي", "fried", "deep fried", "falafel"],
+  ),
+  row(
+    "caffeine",
+    "الكافيين",
+    "المكسرات والإضافات",
+    [],
+    ["كافيين", "قهوه", "شاي", "نسكافيه", "اسبريسو", "لاتيه", "كابتشينو", "بيبسي", "كولا", "caffeine", "coffee", "tea", "espresso", "latte", "nescafe", "cola"],
+  ),
   row(
     "coconut",
     "جوز الهند",
@@ -373,11 +408,13 @@ export const EXCLUSION_CROSS_CONTACT_WARNINGS = Object.freeze({
   })
 });
 export function expandedKeys(p) {
+  const groups = Array.isArray(p) ? p : (p?.excludedGroups || []);
+  const directKeys = Array.isArray(p) ? [] : (p?.excludedKeys || []);
   return [
     ...new Set([
-      ...(p.excludedKeys || []),
-      ...((p.excludedKeys || []).includes("tomato") ? ["tomatocooked"] : []),
-      ...(p.excludedGroups || []).flatMap(
+      ...directKeys,
+      ...(directKeys.includes("tomato") ? ["tomatocooked"] : []),
+      ...groups.flatMap(
         (id) => EXCLUSIONS.find((g) => g.id === String(id).toLowerCase())?.keys || [],
       ),
     ]),
@@ -396,12 +433,22 @@ export function excludedTaste(food, p, library) {
   const names = [food.name, food.english, ...(food.names || [])].map(
     preferenceText,
   );
+  const isWholeGrainName = names.some((n) => /قمح كامل|اسمر|شوفان|whole wheat|wholemeal|brown/.test(n));
+  const isDecafOrHerbal = names.some((n) => /اعشاب|ينسون|نعناع|بابونج|كركديه|خالي من الكافيين|herbal|decaf|chamomile|anise|mint/.test(n));
   return EXCLUSIONS.filter(
     (g) =>
       (p.excludedGroups || []).includes(g.id) &&
       !(
         ["fava", "legumes"].includes(g.id) &&
         names.some((n) => /فول سوداني|peanuts?/.test(n))
+      ) &&
+      !(
+        ["white_flour", "baladi_bread"].includes(g.id) &&
+        isWholeGrainName
+      ) &&
+      !(
+        g.id === "caffeine" &&
+        isDecafOrHerbal
       ) &&
       g.aliases.some((a) =>
         names.some((n) =>

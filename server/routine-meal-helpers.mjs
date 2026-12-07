@@ -223,7 +223,7 @@ export function resolveDailyDrink(rawDrink, s, index = 0) {
   const excluded = new Set(rawExcluded);
   const containsDairy = Boolean(milkSpec.isDairy || preset?.hasBuiltInDairy);
   const warnings = [];
-  if (excluded.has('dairy') && containsDairy) {
+  if ((excluded.has('dairy') || excluded.has('milk')) && containsDairy) {
     warnings.push({
       itemId: drinkId,
       itemNameEn: nameEn,
@@ -245,6 +245,45 @@ export function resolveDailyDrink(rawDrink, s, index = 0) {
       severity: 'warning',
       reasonCode: 'LACTOSE_DAIRY_ALERT',
       message: `${nameEn} contains dairy; switch to lactose-free or plant milk for digestive comfort.`,
+      suggestedAlternatives: []
+    });
+  }
+  if (excluded.has('caffeine') && totalCaffeineMg > 0) {
+    warnings.push({
+      itemId: drinkId,
+      itemNameEn: nameEn,
+      itemNameAr: nameAr,
+      slot: 'drinks',
+      code: 'CUSTOM_MEAL_ALLERGY_BLOCKED',
+      severity: 'blocked',
+      reasonCode: 'EXCLUDED_CAFFEINE',
+      message: `${nameEn} contains caffeine (${totalCaffeineMg} mg/day), which conflicts with your caffeine exclusion; switch to herbal tea.`,
+      suggestedAlternatives: [{ ingredientKey: 'herbal_tea', foodId: 'herbal_tea', nameEn: 'Herbal Tea (Caffeine-Free)', nameAr: 'مشروب أعشاب خالي من الكافيين' }]
+    });
+  }
+  if ((excluded.has('added_sugar') || excluded.has('sugar')) && (sugarSpoons > 0 || preset?.drinkKey === 'soda' || preset?.drinkKey === 'nescafe_3in1')) {
+    warnings.push({
+      itemId: drinkId,
+      itemNameEn: nameEn,
+      itemNameAr: nameAr,
+      slot: 'drinks',
+      code: 'CUSTOM_MEAL_ALLERGY_BLOCKED',
+      severity: 'blocked',
+      reasonCode: 'EXCLUDED_ADDED_SUGAR',
+      message: `${nameEn} includes added sugar, which conflicts with your added-sugar exclusion; remove sugar spoons or choose an unsweetened drink.`,
+      suggestedAlternatives: [{ ingredientKey: 'herbal_tea', foodId: 'herbal_tea', nameEn: 'Unsweetened Herbal Tea', nameAr: 'مشروب أعشاب بدون سكر' }]
+    });
+  }
+  if ((excluded.has('citrus') || excluded.has('orange')) && preset?.drinkKey === 'fresh_juice') {
+    warnings.push({
+      itemId: drinkId,
+      itemNameEn: nameEn,
+      itemNameAr: nameAr,
+      slot: 'drinks',
+      code: 'CUSTOM_MEAL_ALLERGY_BLOCKED',
+      severity: 'warning',
+      reasonCode: 'EXCLUDED_CITRUS',
+      message: `${nameEn} may include citrus or orange; confirm a safe fruit base or choose herbal tea instead.`,
       suggestedAlternatives: []
     });
   }
@@ -479,6 +518,10 @@ export function getQuickRoutineStaples(s) {
   const contraindicated = medicalContraindicatedKeys(profile);
   const diseases = new Set(Array.isArray(profile.diseases) ? profile.diseases : []);
   const excluded = new Set([...(prefs.excludedGroups || []), ...(profile.allergies || [])].map(x => String(x || '').toLowerCase()));
+  const mergedPrefs = {
+    ...prefs,
+    excludedGroups: [...new Set([...(prefs.excludedGroups || []), ...(profile.allergies || [])])]
+  };
   const blockGluten = diseases.has('celiac') || excluded.has('gluten');
   const glutenKeys = new Set(['bread', 'wholebread', 'toast', 'pasta', 'bulgur', 'couscous', 'oats']);
 
@@ -486,7 +529,7 @@ export function getQuickRoutineStaples(s) {
     .filter(item => item.items.every(k => {
       if (blockGluten && glutenKeys.has(k)) return false;
       const ing = library.ingredients[k];
-      return ing && !contraindicated.has(k) && ingredientAllowed(ing, prefs, profile);
+      return ing && !contraindicated.has(k) && ingredientAllowed(ing, mergedPrefs, profile);
     }))
     .map(item => ({
       id: item.id,
@@ -509,6 +552,10 @@ export function getQuickRoutineStaples(s) {
   const dinner = filterSlot(RAW_QUICK_STAPLES.dinner);
   const snack = filterSlot(RAW_QUICK_STAPLES.snack);
 
+  const excludeCaffeine = excluded.has('caffeine');
+  const excludeAddedSugar = excluded.has('added_sugar') || excluded.has('sugar');
+  const excludeDairy = excluded.has('dairy') || excluded.has('milk');
+
   return {
     slots: {
       breakfast,
@@ -519,14 +566,21 @@ export function getQuickRoutineStaples(s) {
       iftar: lunch,
       ramadan_snack: snack
     },
-    drinkPresets: Object.values(DAILY_DRINK_PRESETS).map(d => ({
-      drinkKey: d.drinkKey,
-      nameEn: d.nameEn,
-      nameAr: d.nameAr,
-      defaultVolumeMl: d.defaultVolumeMl,
-      defaultMilkType: d.defaultMilkType,
-      caffeineMgPerCup: d.caffeineMgPerCup,
-      hydrationFactor: d.hydrationFactor
-    }))
+    drinkPresets: Object.values(DAILY_DRINK_PRESETS)
+      .filter(d => {
+        if (excludeCaffeine && d.caffeineMgPerCup > 0) return false;
+        if (excludeAddedSugar && (d.drinkKey === 'soda' || d.drinkKey === 'nescafe_3in1')) return false;
+        if (excludeDairy && (d.hasBuiltInDairy || d.drinkKey === 'milk_glass')) return false;
+        return true;
+      })
+      .map(d => ({
+        drinkKey: d.drinkKey,
+        nameEn: d.nameEn,
+        nameAr: d.nameAr,
+        defaultVolumeMl: d.defaultVolumeMl,
+        defaultMilkType: (excludeDairy && d.defaultMilkType === 'whole') ? 'plant' : d.defaultMilkType,
+        caffeineMgPerCup: d.caffeineMgPerCup,
+        hydrationFactor: d.hydrationFactor
+      }))
   };
 }

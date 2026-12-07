@@ -329,11 +329,11 @@ function evaluateItemClinicalSafety(item, s) {
   ].map(x => String(x || '').trim().toLowerCase()).filter(Boolean);
   const excluded = new Set(rawExcluded);
   const excludedItemKeys = new Set([
-    ...expandedKeys(rawExcluded),
+    ...expandedKeys({ excludedGroups: rawExcluded, excludedKeys: s?.preferences?.excludedKeys || [] }),
     ...(Array.isArray(s?.preferences?.excludedKeys) ? s.preferences.excludedKeys : [])
   ]);
   const contraindicated = medicalContraindicatedKeys(profile);
-  const keys = new Set(item.subIngredientKeys || []);
+  const keys = new Set([...(item.subIngredientKeys || []), ...(item.planningKey ? [item.planningKey] : [])]);
   const blob = item.searchBlob || '';
   const warnings = [];
   const add = (code, severity, reasonCode, message) => {
@@ -369,12 +369,28 @@ function evaluateItemClinicalSafety(item, s) {
   if ((diseases.has('celiac') || excluded.has('gluten')) && !isGlutenFreeText && ([...keys].some(k => ['bread', 'wholebread', 'toast', 'pasta', 'bulgur', 'couscous', 'oats', 'tabbouleh', 'fattoush'].includes(k)) || structuredTags.has('gluten') || ALLERGEN_REGEX.gluten.test(blob))) {
     add('CUSTOM_MEAL_CELIAC_BLOCKED', 'blocked', 'CELIAC_GLUTEN_CONTRAINDICATED', `${item.nameEn} contains wheat, gluten, or unverified oats and is blocked for celiac safety.`);
   }
+  const isWholeGrainText = /whole.?wheat|wholemeal|brown.?bread|brown.?rice|قمح\s*كامل|عيش\s*أسمر|عيش\s*اسمر|\bسن\b/i.test(blob);
+  const isDecafOrHerbalText = /decaf|herbal|mint|anise|chamomile|hibiscus|أعشاب|اعشاب|ينسون|نعناع|بابونج|كركديه|خالي\s*من\s*الكافيين/i.test(blob);
   const extraExclusionChecks = [
     ['peanuts', () => structuredTags.has('peanuts') || [...keys].some(k => k === 'peanuts' || k === 'peanutbutter') || /\b(peanut|peanuts|peanut.?butter|groundnut)\b|فول\s*سوداني|زبدة\s*سوداني/i.test(blob)],
     ['tree_nuts', () => structuredTags.has('tree_nuts') || [...keys].some(k => ['almonds', 'walnuts', 'cashews'].includes(k)) || /\b(almond|walnut|cashew|pistachio|hazelnut|pecan|macadamia)\b|لوز|عين\s*جمل|كاجو|فستق|بندق/i.test(blob)],
     ['shellfish', () => structuredTags.has('shellfish') || keys.has('shrimp') || /\b(shrimp|prawn|crab|lobster|calamari|squid|mussel|oyster|shellfish)\b|جمبري|كابوريا|سبيط|كاليماري/i.test(blob)],
     ['sesame', () => structuredTags.has('sesame') || keys.has('tahini') || keys.has('babaghanouj') || /\b(sesame|tahini|halawa|hummus|dukkah)\b|سمسم|طحينة|حلاوة/i.test(blob)],
-    ['offal', () => keys.has('liver') || /\b(liver|kidney|organ|gizzard|spleen|offal)\b|كبدة|كلاوي|قوانص/i.test(blob)]
+    ['offal', () => keys.has('liver') || /\b(liver|kidney|organ|gizzard|spleen|offal)\b|كبدة|كلاوي|قوانص/i.test(blob)],
+    ['red_meat', () => item.proteinGroup === 'meat' || [...keys].some(k => ['beef', 'lamb', 'shawarma_beef', 'liver'].includes(k)) || ALLERGEN_REGEX.meat.test(blob)],
+    ['poultry', () => item.proteinGroup === 'chicken' || [...keys].some(k => ['chicken', 'chickenthigh', 'chickenboiled', 'turkey', 'shawarma_chicken'].includes(k)) || ALLERGEN_REGEX.chicken.test(blob)],
+    ['oats', () => keys.has('oats') || /\b(oats?|oatmeal|porridge)\b|شوفان/i.test(blob)],
+    ['white_flour', () => [...keys].some(k => ['bread', 'pasta'].includes(k)) || (!isWholeGrainText && /\b(white.?flour|refined.?flour|fino|white.?bread|baguette|croissant|pastry|bechamel|macaroni|spaghetti|pasta|baladi)\b|دقيق\s*أبيض|دقيق\s*ابيض|فينو|عيش\s*بلدي|مكرون[ةه]|بشاميل|معجنات/i.test(blob))],
+    ['baladi_bread', () => keys.has('bread') || (!isWholeGrainText && /\bbaladi\b|عيش\s*بلدي|خبز\s*بلدي/i.test(blob))],
+    ['bread', () => [...keys].some(k => ['bread', 'wholebread', 'toast'].includes(k)) || /\b(bread|pita|toast|fino|baladi|baguette)\b|عيش|خبز|توست|فينو/i.test(blob)],
+    ['added_sugar', () => keys.has('honey') || /\b(sugar|honey|syrup|soda|cola|candy|pastry|halawa|jam|nutella)\b|سكر|عسل|شربات|مرب[ىي]|حلاو[ةه]|بيبسي|كولا/i.test(blob)],
+    ['sugar', () => keys.has('honey') || /\b(sugar|honey|syrup|soda|cola|candy|pastry|halawa|jam|nutella)\b|سكر|عسل|شربات|مرب[ىي]|حلاو[ةه]|بيبسي|كولا/i.test(blob)],
+    ['fried_foods', () => [...keys].some(k => ['falafel', 'friedegg'].includes(k)) || /\b(fried|deep.?fried|falafel|taameya|chips|fries|pane)\b|مقل[يية]|طعمي[ةه]|فلافل|بانيه\s*مقل|بطاطس\s*مقل/i.test(blob)],
+    ['caffeine', () => !isDecafOrHerbalText && /\b(coffee|espresso|latte|cappuccino|nescafe|black.?tea|green.?tea|tea|cola|pepsi|energy.?drink|caffeine)\b|قهوة|شاي|نسكافيه|كابتشينو|لاتيه|اسبريسو|بيبسي|كولا|كافيين/i.test(blob)],
+    ['spicy', () => /\b(spicy|chili|chilli|hot.?sauce|harissa|jalapeno)\b|حار|شطة|شطه|هريسة|فلفل\s*حار/i.test(blob)],
+    ['butter', () => /\b(butter|ghee|samna)\b|زبد[ةه]|سمن[ةه]?/i.test(blob)],
+    ['coconut', () => /\bcoconut\b|جوز\s*(?:ال)?هند/i.test(blob)],
+    ['molokhia', () => /\bmolokhia\b|ملوخي[ةه]/i.test(blob)]
   ];
   for (const [grp, matcher] of extraExclusionChecks) {
     if (excluded.has(grp) && matcher()) {
@@ -668,7 +684,7 @@ export function buildCustomHybridMealPlan(s, body = {}, { previewOnly = false, n
   const clinicalWarnings = [];
   const seenWarningKey = new Set();
   const pushUniqueWarning = (w) => {
-    const wk = `${w.itemId || w.slot || 'day'}:${w.code}`;
+    const wk = `${w.itemId || w.slot || 'day'}:${w.code}:${w.reasonCode || ''}`;
     if (!seenWarningKey.has(wk)) {
       seenWarningKey.add(wk);
       clinicalWarnings.push(w);

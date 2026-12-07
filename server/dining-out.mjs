@@ -16,6 +16,7 @@ import {
 } from '../coaching-shared.mjs';
 import { CLINICAL_CONSTANTS } from '../clinical-constants.mjs';
 import { apiError } from '../coaching-error.mjs';
+import { expandedKeys } from '../planner-exclusions.mjs';
 
 export const DINING_OUT_CATEGORIES = Object.freeze([
   'grill',
@@ -524,6 +525,25 @@ function dishAllowedForUser(dish, s) {
   if ((excluded.has('fava') || diseases.has('favism')) && tags.has('fava')) return false;
   if (excluded.has('legumes') && (tags.has('legumes') || tags.has('fava'))) return false;
   if (excluded.has('sesame') && tags.has('sesame')) return false;
+  const dishBlob = `${dish.nameEn || ''} ${dish.nameAr || ''} ${dish.orderingTipsEn || ''}`;
+  const isWholeGrainDish = /whole.?wheat|wholemeal|brown.?rice|قمح\s*كامل|عيش\s*أسمر|أسمر/i.test(dishBlob);
+  if (excluded.has('soy') && (tags.has('soy') || /\bsoy|edamame|tofu\b|صويا/i.test(dishBlob))) return false;
+  if (excluded.has('oats') && (tags.has('oats') || /\boats?|oatmeal\b|شوفان/i.test(dishBlob))) return false;
+  if (excluded.has('offal') && /\b(liver|kidney|offal)\b|كبدة|كلاوي/i.test(dishBlob)) return false;
+  if (excluded.has('bread') && (tags.has('bread') || tags.has('gluten') || /\b(bread|pita|baladi|fino|bun|wrap|sandwich|toast|croissant)\b|عيش|خبز|توست|فينو/i.test(dishBlob))) return false;
+  if (excluded.has('white_flour') && !isWholeGrainDish && (tags.has('white_flour') || tags.has('gluten') || /\b(pita|baladi|fino|bun|wrap|pasta|macaroni|bechamel|pizza|pastry|croissant|koshary)\b|دقيق\s*أبيض|فينو|عيش\s*بلدي|مكرون[ةه]|بيتزا|كشري/i.test(dishBlob))) return false;
+  if (excluded.has('baladi_bread') && !isWholeGrainDish && (tags.has('baladi_bread') || /\bbaladi\b|عيش\s*بلدي|خبز\s*بلدي/i.test(dishBlob))) return false;
+  if ((excluded.has('added_sugar') || excluded.has('sugar')) && (tags.has('sugar') || /\b(sugar|honey|syrup|soda|cola|dessert|pastry|kunafa|basbousa|baklava)\b|سكر|عسل|حلويات|كنافة|بسبوسة|بقلاوة/i.test(dishBlob))) return false;
+  if (excluded.has('fried_foods') && (tags.has('fried') || /\b(fried|deep.?fried|falafel|taameya|fries|crispy|pane)\b|مقل[يية]|طعمي[ةه]|فلافل|بانيه/i.test(dishBlob))) return false;
+  if (excluded.has('caffeine') && dish.category === 'cafe' && !/herbal|decaf|mint|anise|chamomile|أعشاب|ينسون|نعناع/i.test(dishBlob) && /\b(coffee|espresso|latte|cappuccino|mocha|macchiato|tea|matcha)\b|قهوة|شاي|لاتيه|اسبريسو|كابتشينو/i.test(dishBlob)) return false;
+  if (excluded.has('spicy') && /\b(spicy|chili|harissa)\b|حار|شطة/i.test(dishBlob)) return false;
+  if (excluded.has('butter') && /\b(butter|ghee|samna)\b|زبد[ةه]|سمن[ةه]?/i.test(dishBlob)) return false;
+  if (excluded.has('coconut') && /\bcoconut\b|جوز\s*(?:ال)?هند/i.test(dishBlob)) return false;
+  if (excluded.has('molokhia') && /\bmolokhia\b|ملوخي[ةه]/i.test(dishBlob)) return false;
+  const expanded = new Set(expandedKeys({ excludedGroups: [...excluded], excludedKeys: s?.preferences?.excludedKeys || [] }));
+  if ((expanded.has('bread') || expanded.has('pasta')) && !isWholeGrainDish && tags.has('gluten')) {
+    if (/\b(pasta|spaghetti|macaroni|koshary|baladi|pita)\b|مكرون[ةه]|كشري|عيش\s*بلدي/i.test(dishBlob)) return false;
+  }
 
   // Clinical guardrails
   if (diseases.has('gout') && (dish.purineHigh || /\b(tuna|salmon|liver|shrimp)\b/i.test(dish.nameEn || ''))) return false;

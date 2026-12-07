@@ -1707,6 +1707,15 @@
       "severity": "attention",
       "params": [],
       "message": "Carb cycling disabled for pregnancy or glycemic stability."
+    },
+    "TODAY_UNLOGGED_SLOTS_REFRESHED": {
+      "domain": "nutrition",
+      "severity": "info",
+      "params": [
+        "preservedCount",
+        "refreshedCount"
+      ],
+      "message": "Logged meals for today stay preserved, while your remaining unlogged meals today and upcoming week were updated immediately."
     }
   }
 }

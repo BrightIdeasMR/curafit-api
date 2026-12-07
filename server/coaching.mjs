@@ -274,6 +274,73 @@ function parseOptionalParqRedFlag(d){
 function assertNoConflictingConditions(diseases){
  assertNoConflictingDiabetes(diseases);
 }
+function clinicalAutoExcludedForDiseases(declaredDiseases=[]){
+ return [...new Set([
+  ...(declaredDiseases.includes('favism')?['fava']:[]),
+  ...(declaredDiseases.includes('lactose_intolerance')?['dairy','milk','yogurt','cheese']:[]),
+  ...(declaredDiseases.includes('celiac')?['gluten']:[])
+ ])];
+}
+function mergeTodayPreservingLoggedSlots(prevToday,newToday,todayEntries=[]){
+ if(!prevToday||!newToday){
+  return {mergedToday:newToday,preservedLoggedSlotsCount:0,refreshedTodaySlotsCount:newToday?.meals?.length||0};
+ }
+ const loggedMealIds=new Set(todayEntries.filter(e=>e.mealId).map(e=>String(e.mealId)));
+ const prevMeals=Array.isArray(prevToday.meals)?prevToday.meals:[];
+ for(const entry of todayEntries){
+  if(entry?.source==='planned'&&!entry.mealId&&entry.slot){
+   const matched=prevMeals.find(m=>m.slot===entry.slot&&!loggedMealIds.has(String(m.id)));
+   if(matched)loggedMealIds.add(String(matched.id));
+  }
+ }
+ const loggedBySlot=new Map();
+ const leftoverLogged=[];
+ for(const pm of prevMeals){
+  if(!loggedMealIds.has(String(pm.id)))continue;
+  const arr=loggedBySlot.get(pm.slot)||[];
+  arr.push(pm);
+  loggedBySlot.set(pm.slot,arr);
+ }
+ const mergedMeals=[];
+ let preservedLoggedSlotsCount=0;
+ let refreshedTodaySlotsCount=0;
+ for(const nm of (newToday.meals||[])){
+  const slotQueue=loggedBySlot.get(nm.slot);
+  if(slotQueue&&slotQueue.length){
+   mergedMeals.push(structuredClone(slotQueue.shift()));
+   preservedLoggedSlotsCount++;
+  }else{
+   mergedMeals.push(nm);
+   refreshedTodaySlotsCount++;
+  }
+ }
+ for(const rem of loggedBySlot.values()){
+  for(const pm of rem){
+   leftoverLogged.push(structuredClone(pm));
+   preservedLoggedSlotsCount++;
+  }
+ }
+ if(leftoverLogged.length)mergedMeals.push(...leftoverLogged);
+ const loggedDrinkIds=new Set(todayEntries.filter(e=>e.plannedDrinkId).map(e=>String(e.plannedDrinkId)));
+ const preservedDrinks=(Array.isArray(prevToday.plannedDrinks)?prevToday.plannedDrinks:[])
+  .filter(pd=>loggedDrinkIds.has(String(pd.id)))
+  .map(pd=>structuredClone(pd));
+ const preservedDrinkKeys=new Set(preservedDrinks.map(pd=>String(pd.drinkId||pd.id)));
+ const refreshedDrinks=(Array.isArray(newToday.plannedDrinks)?newToday.plannedDrinks:[])
+  .filter(pd=>!preservedDrinkKeys.has(String(pd.drinkId||pd.id)));
+ const mergedDrinks=[...preservedDrinks,...refreshedDrinks];
+ const summary=sumSnapshots([...mergedMeals.map(m=>m.snapshot),...mergedDrinks.map(pd=>pd.snapshot)]);
+ return {
+  mergedToday:{
+   ...newToday,
+   meals:mergedMeals,
+   ...(mergedDrinks.length?{plannedDrinks:mergedDrinks}:{}),
+   summary
+  },
+  preservedLoggedSlotsCount,
+  refreshedTodaySlotsCount
+ };
+}
 function buildNutritionPrefs(d,declaredDiseases,region,unitSystem='metric'){
  const dietType=d.dietType||'balanced';
  if(!Object.hasOwn(DIETS,dietType)){
@@ -294,12 +361,11 @@ function buildNutritionPrefs(d,declaredDiseases,region,unitSystem='metric'){
   });
  }
  const fixed=FIXED_DIET_MEALS[dietType];
+ const userExcludedGroups=[...new Set([...rawExcluded,...mappedAllergies])];
+ const clinicalAutoExcludedGroups=clinicalAutoExcludedForDiseases(declaredDiseases);
  const excludedGroups=[...new Set([
-  ...rawExcluded,
-  ...mappedAllergies,
-  ...(declaredDiseases.includes('favism')?['fava']:[]),
-  ...(declaredDiseases.includes('lactose_intolerance')?['dairy','milk','yogurt','cheese']:[]),
-  ...(declaredDiseases.includes('celiac')?['gluten']:[])
+  ...userExcludedGroups,
+  ...clinicalAutoExcludedGroups
  ])];
  const baseProteins=dietType==='vegan'?['legumes','nuts']:dietType==='vegetarian'?['legumes','eggs','dairy','nuts']:['legumes','eggs','dairy','chicken','fish','meat','nuts'];
  const proteins=declaredDiseases.includes('lactose_intolerance')?baseProteins.filter(p=>p!=='dairy'):baseProteins;
@@ -345,6 +411,8 @@ function buildNutritionPrefs(d,declaredDiseases,region,unitSystem='metric'){
   proteins,
   excludedKeys:[],
   excludedFoodIds:[],
+  ...(userExcludedGroups.length?{userExcludedGroups}:{}),
+  ...(clinicalAutoExcludedGroups.length?{clinicalAutoExcludedGroups}:{}),
   excludedGroups,
   ...(rawAllergies.length?{allergies:rawAllergies}:{})
  };
@@ -1570,6 +1638,7 @@ export function command(input,action,p){
   }
   if(p.carbCycling!==undefined){nextProfile.carbCycling=boolean(p.carbCycling,'carbCycling');nextPrefs.carbCycling=nextProfile.carbCycling;changedFields.push('carbCycling');needsNutritionRefresh=true;}
   if(p.batchPrepMode!==undefined){nextProfile.batchPrepMode=boolean(p.batchPrepMode,'batchPrepMode');nextPrefs.batchPrepMode=nextProfile.batchPrepMode;changedFields.push('batchPrepMode');needsNutritionRefresh=true;}
+  const prevDiseases=Array.isArray(s.profile?.diseases)?[...s.profile.diseases]:[];
   if(p.diseases!==undefined||p.conditions!==undefined){
    const dList=clean(p.diseases??p.conditions);
    assertNoConflictingConditions(dList);
@@ -1609,11 +1678,21 @@ export function command(input,action,p){
   if(p.workoutLocation!==undefined){nextWpPrefs.workoutLocation=String(p.workoutLocation);changedFields.push('workoutLocation');needsWorkoutRefresh=true;}
   if(p.homeEquipment!==undefined){nextWpPrefs.homeEquipment=normalizeHomeEquipment(stringList(p.homeEquipment,'homeEquipment',20));changedFields.push('homeEquipment');needsWorkoutRefresh=true;}
   if(p.sessionDuration!==undefined){nextWpPrefs.sessionDuration=integer(p.sessionDuration,20,120,'sessionDuration');changedFields.push('sessionDuration');needsWorkoutRefresh=true;}
-  if(p.dietType!==undefined||p.allergies!==undefined||p.excludedGroups!==undefined||p.ifPreset!==undefined||p.eatingStart!==undefined){
+  if(p.dietType!==undefined||p.allergies!==undefined||p.excludedGroups!==undefined||p.ifPreset!==undefined||p.eatingStart!==undefined||p.diseases!==undefined||p.conditions!==undefined){
+   const prevAuto=new Set(clinicalAutoExcludedForDiseases(prevDiseases));
+   const existingUserExcluded=Array.isArray(nextPrefs.userExcludedGroups)
+    ?nextPrefs.userExcludedGroups
+    :(nextPrefs.excludedGroups||[]).filter(g=>!prevAuto.has(String(g).toLowerCase()));
+   const nextUserExcludedInput=p.excludedGroups!==undefined
+    ?p.excludedGroups
+    :(p.allergies!==undefined?[]:existingUserExcluded);
+   const nextAllergiesInput=p.allergies!==undefined
+    ?p.allergies
+    :(p.excludedGroups!==undefined?[]:(nextPrefs.allergies||[]));
    const rebuilt=buildNutritionPrefs({
     dietType:p.dietType??nextPrefs.diet,
-    allergies:p.allergies??nextPrefs.allergies??[],
-    excludedGroups:p.excludedGroups??nextPrefs.excludedGroups??[],
+    allergies:nextAllergiesInput,
+    excludedGroups:nextUserExcludedInput,
     budget:nextPrefs.budget,
     mealsCount:nextPrefs.meals,
     carbCycling:nextPrefs.carbCycling,
@@ -1622,6 +1701,10 @@ export function command(input,action,p){
     ifPreset:p.ifPreset??nextPrefs.ifPreset
    },nextProfile.diseases||[],nextPrefs.region||nextProfile.region||'egypt',nextProfile.unitSystem||'metric');
    Object.assign(nextPrefs,rebuilt);
+   if(!rebuilt.userExcludedGroups?.length)delete nextPrefs.userExcludedGroups;
+   if(!rebuilt.clinicalAutoExcludedGroups?.length)delete nextPrefs.clinicalAutoExcludedGroups;
+   if(!rebuilt.allergies?.length)delete nextPrefs.allergies;
+   nextProfile.allergies=rebuilt.allergies||[];
    changedFields.push('dietAndExclusions');needsNutritionRefresh=true;energyTargetsChanged=true;
   }
   const effectiveWeight=updatedWeightKg??resolveEffectiveWeightKg(s);
@@ -1682,6 +1765,9 @@ export function command(input,action,p){
   if(nextProfile.maternalStatus==='breastfeeding'&&nextProfile.goal==='lose')nextProfile.goalPace='slow';
   let workoutRegenerated=false;
   let nutritionRegenerated=false;
+  let todayRefreshMode='unchanged';
+  let preservedLoggedSlotsCount=0;
+  let refreshedTodaySlotsCount=0;
   if(needsWorkoutRefresh){
    if(nextTrack==='nutrition_only'){
     if(s.workoutPlan){s.workoutArchives||=[];s.workoutArchives.push(s.workoutPlan);s.workoutPlan=null;}
@@ -1706,23 +1792,41 @@ export function command(input,action,p){
   s.onboarding={...(s.onboarding||{}),serviceTrack:nextTrack,workoutPrefs:nextWpPrefs};
   if(needsNutritionRefresh&&nextTrack!=='workouts_only'){
    const prevPlan=activePlan(s);
-   const hasLogsToday=(s.foodEntries||[]).some(e=>e.date===currDate);
-   const startDate=hasLogsToday?dateOffset(currDate,1):currDate;
-   const forked=generateWeeklyPlanWithRoutine(s,nextProfile,nextPrefs,startDate,crypto.randomUUID(),null,{calibrationEvents,skipRoutine:p.routineAction==='pause_routine'});
+   const todayEntries=(s.foodEntries||[]).filter(e=>e.date===currDate);
+   const hasLogsToday=todayEntries.length>0;
+   const forked=generateWeeklyPlanWithRoutine(s,nextProfile,nextPrefs,currDate,crypto.randomUUID(),null,{calibrationEvents,skipRoutine:p.routineAction==='pause_routine'});
    if(hasLogsToday&&prevPlan){
     const prevToday=prevPlan.days.find(d=>d.date===currDate);
-    if(prevToday){forked.days.pop();forked.days.unshift(structuredClone(prevToday));}
+    const newToday=forked.days[0];
+    if(prevToday&&newToday?.date===currDate){
+     const merged=mergeTodayPreservingLoggedSlots(prevToday,newToday,todayEntries);
+     forked.days[0]=merged.mergedToday;
+     preservedLoggedSlotsCount=merged.preservedLoggedSlotsCount;
+     refreshedTodaySlotsCount=merged.refreshedTodaySlotsCount;
+     if(refreshedTodaySlotsCount>0){
+      pushCalEvent('TODAY_UNLOGGED_SLOTS_REFRESHED','nutrition','Logged meals for today stay preserved, while remaining unlogged meals today and the upcoming week were updated immediately.');
+     }
+    }else if(prevToday){
+     forked.days.pop();forked.days.unshift(structuredClone(prevToday));
+     preservedLoggedSlotsCount=prevToday.meals?.length||0;
+     refreshedTodaySlotsCount=0;
+    }
+    todayRefreshMode=refreshedTodaySlotsCount>0?'unlogged_slots_today':'preserve_logged_today';
+   }else{
+    todayRefreshMode='full_today';
+    refreshedTodaySlotsCount=forked.days[0]?.meals?.length||0;
    }
-   forked.start_date=forked.days[0]?.date||startDate;
-   forked.effective_from=startDate;forked.created_at=isoNow();forked.parent_id=prevPlan?.id||null;
+   const effectiveStart=todayRefreshMode==='preserve_logged_today'?dateOffset(currDate,1):currDate;
+   forked.start_date=forked.days[0]?.date||currDate;
+   forked.effective_from=effectiveStart;forked.created_at=isoNow();forked.parent_id=prevPlan?.id||null;
    forked.changeReason='Profile and clinical settings updated';
    if(prevPlan?.id)migratePlanGroceryChecks(s,prevPlan.id,forked.id,forked.created_at);
-   s.plans.push(forked);s.active_plan_id=forked.id;s.nutritionAdjustment=null;s.nutritionContextStartedOn=startDate;
+   s.plans.push(forked);s.active_plan_id=forked.id;s.nutritionAdjustment=null;s.nutritionContextStartedOn=effectiveStart;
    nutritionRegenerated=true;
   }else if(nextTrack==='workouts_only'){
    s.active_plan_id=null;
   }
-  const propSummary={changedFields,nutritionRegenerated,workoutRegenerated,hydrationUpdated:true,at:isoNow()};
+  const propSummary={changedFields,nutritionRegenerated,workoutRegenerated,hydrationUpdated:true,todayRefreshMode,preservedLoggedSlotsCount,refreshedTodaySlotsCount,at:isoNow()};
   s.lastCalibrationEvents=calibrationEvents;
   s.lastPropagationSummary=propSummary;
   s.history.push({kind:'profile_clinical_update',at:propSummary.at,changedFields,calibrationEvents,propagationSummary:propSummary});
@@ -2434,6 +2538,7 @@ export function previewClinicalProfile(inputState,p={}){
  const blockingConflicts=[];
  const pushBlock=(code,field,message)=>blockingConflicts.push({code,field,message});
 
+ const prevDiseases=Array.isArray(s.profile?.diseases)?[...s.profile.diseases]:[];
  try{
   if(p.region!==undefined||p.regionId!==undefined||p.region_id!==undefined){
    const r=resolveRegionInput(p,nextPrefs.region||nextProfile.region||'egypt',{allowAny:false});
@@ -2479,11 +2584,21 @@ export function previewClinicalProfile(inputState,p={}){
    nextTrack=p.serviceTrack;
    nextProfile.allowZeroExternalTraining=nextTrack==='nutrition_only';
   }
-  if(p.dietType!==undefined||p.allergies!==undefined||p.excludedGroups!==undefined||p.ifPreset!==undefined||p.eatingStart!==undefined){
+  if(p.dietType!==undefined||p.allergies!==undefined||p.excludedGroups!==undefined||p.ifPreset!==undefined||p.eatingStart!==undefined||p.diseases!==undefined||p.conditions!==undefined){
+   const prevAuto=new Set(clinicalAutoExcludedForDiseases(prevDiseases));
+   const existingUserExcluded=Array.isArray(nextPrefs.userExcludedGroups)
+    ?nextPrefs.userExcludedGroups
+    :(nextPrefs.excludedGroups||[]).filter(g=>!prevAuto.has(String(g).toLowerCase()));
+   const nextUserExcludedInput=p.excludedGroups!==undefined
+    ?p.excludedGroups
+    :(p.allergies!==undefined?[]:existingUserExcluded);
+   const nextAllergiesInput=p.allergies!==undefined
+    ?p.allergies
+    :(p.excludedGroups!==undefined?[]:(nextPrefs.allergies||[]));
    const rebuilt=buildNutritionPrefs({
     dietType:p.dietType??nextPrefs.diet,
-    allergies:p.allergies??nextPrefs.allergies??[],
-    excludedGroups:p.excludedGroups??nextPrefs.excludedGroups??[],
+    allergies:nextAllergiesInput,
+    excludedGroups:nextUserExcludedInput,
     budget:nextPrefs.budget,
     mealsCount:nextPrefs.meals,
     carbCycling:nextPrefs.carbCycling,
@@ -2492,6 +2607,10 @@ export function previewClinicalProfile(inputState,p={}){
     ifPreset:p.ifPreset??nextPrefs.ifPreset
    },nextProfile.diseases||[],nextPrefs.region||nextProfile.region||'egypt',nextProfile.unitSystem||'metric');
    Object.assign(nextPrefs,rebuilt);
+   if(!rebuilt.userExcludedGroups?.length)delete nextPrefs.userExcludedGroups;
+   if(!rebuilt.clinicalAutoExcludedGroups?.length)delete nextPrefs.clinicalAutoExcludedGroups;
+   if(!rebuilt.allergies?.length)delete nextPrefs.allergies;
+   nextProfile.allergies=rebuilt.allergies||[];
   }
  }catch(err){
   pushBlock(err?.code||'VALIDATION_ERROR',err?.fieldErrors?.[0]?.field||null,err?.message||'Invalid settings selection.');
@@ -2573,7 +2692,14 @@ export function previewClinicalProfile(inputState,p={}){
  const waterTarget=dailyWaterTarget(previewState,currDate);
  const {restDayWaterTarget,workoutDayWaterTarget}=resolveRestAndWorkoutWaterTargets(previewState,currDate);
  const fixedDietDef=FIXED_DIET_MEALS[nextPrefs.diet]||null;
- const preserveToday=(s.foodEntries||[]).some(e=>e.date===currDate);
+ const todayEntries=(s.foodEntries||[]).filter(e=>e.date===currDate);
+ const preserveToday=todayEntries.length>0;
+ const prevTodayMeals=currentPlan?.days?.find(d=>d.date===currDate)?.meals||[];
+ const loggedMealIdSet=new Set(todayEntries.filter(e=>e.mealId).map(e=>String(e.mealId)));
+ const loggedTodaySlotsCount=prevTodayMeals.filter(m=>loggedMealIdSet.has(String(m.id))).length;
+ const expectedMealsCount=fixedDietDef?fixedDietDef.meals:nextPrefs.meals;
+ const refreshedTodaySlotsCount=Math.max(0,expectedMealsCount-loggedTodaySlotsCount);
+ const todayRefreshMode=!preserveToday?'full_today':(refreshedTodaySlotsCount>0?'unlogged_slots_today':'preserve_logged_today');
  const recentUpdatesCount=(s.history||[]).filter(h=>h.kind==='profile_clinical_update'&&h.at&&Date.parse(h.at)>=clockNow()-7*86400000).length;
  const routineCompatibility=nextTrack==='workouts_only'
   ?{hasRoutine:Boolean(s.routineMealProfile),enabled:false,compatible:true,conflicts:[],warningsCount:0}
@@ -2607,7 +2733,10 @@ export function previewClinicalProfile(inputState,p={}){
   resolvedGoalPace:nextProfile.goalPace,
   activeProteinPillars,
   preserveToday,
-  effectiveFrom:preserveToday?dateOffset(currDate,1):currDate,
+  todayRefreshMode,
+  loggedTodaySlotsCount,
+  refreshedTodaySlotsCount,
+  effectiveFrom:todayRefreshMode==='preserve_logged_today'?dateOffset(currDate,1):currDate,
   targets:computedTargets,
   currentTargets,
   delta,

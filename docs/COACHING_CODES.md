@@ -254,3 +254,4 @@ Generated automatically from [`contracts/coaching-codes.json`](../contracts/coac
 | `RAMADAN_VOLUME_MAINTENANCE_HOLD` | `training` | `info` | — | Weekly set increases are held steady during Ramadan mode to support fasting recovery. |
 | `DINING_OUT_REST_OF_DAY_REBALANCED` | `nutrition` | `info` | `remainingKcal` | Remaining unlogged meals for today were gently rescaled toward {remainingKcal} kcal while keeping protein steady. |
 | `WORKOUT_PAIN_ALTERNATIVES_QUEUED` | `training` | `attention` | `affectedRegions` | Load progression is paused for the painful joint region and joint-friendly alternatives are ready for your next set. |
+| `TODAY_UNLOGGED_SLOTS_REFRESHED` | `nutrition` | `info` | `preservedCount`, `refreshedCount` | Logged meals for today stay preserved, while your remaining unlogged meals today and upcoming week were updated immediately. |
