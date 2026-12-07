@@ -12,7 +12,15 @@ export async function migrateLocal(db){
   if(await db.prepare('SELECT name FROM local_schema_migrations WHERE name=?').bind(name).first())continue;
   // Pre-0.8 local previews already applied migration zero without a journal.
   const legacy=name.startsWith('0000')&&await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='coaching_accounts'").first();
-  if(!legacy)for(const sql of (await readFile('drizzle/'+name,'utf8')).split('--> statement-breakpoint'))if(sql.trim())await db.prepare(sql.trim()).run();
+  if(!legacy){
+   const chunks=(await readFile('drizzle/'+name,'utf8')).split('--> statement-breakpoint').map(s=>s.trim()).filter(Boolean);
+   const allPureInserts=chunks.length>1&&chunks.every(s=>/^INSERT\s+/i.test(s.replace(/^(?:--[^\r\n]*\r?\n\s*)*/,'')));
+   if(allPureInserts&&typeof db.batch==='function'){
+    await db.batch(chunks.map(s=>db.prepare(s)));
+   }else{
+    for(const sql of chunks)await db.prepare(sql).run();
+   }
+  }
   await db.prepare('INSERT INTO local_schema_migrations(name) VALUES(?)').bind(name).run();
  }
 }

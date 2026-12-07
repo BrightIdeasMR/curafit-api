@@ -1460,7 +1460,7 @@ paths:
           schema: { type: string }
       responses:
         "200":
-          description: Barcode nutrition entry (provenance is verified_brand | openfoodfacts | seeded_reference | pending_review; isApproximate is true for pending_review and seeded_reference; optional inorganicPhosphorusAdditive flag indicates KDIGO 2024 phosphate additives)
+          description: Barcode nutrition entry (provenance is verified_brand | curated_label_v6 | openfoodfacts | seeded_reference | pending_review; isApproximate is true for pending_review and seeded_reference; optional potassium, phosphorus, iron fields and inorganicPhosphorusAdditive flag indicate KDIGO 2024 clinical tracking)
           content:
             application/json:
               schema:

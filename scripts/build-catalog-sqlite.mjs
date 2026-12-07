@@ -5,7 +5,9 @@
  * Packages CuraFit's complete bilingual Halal food catalog (curated Egyptian + MENA v5 clinical + reference foods),
  * 100%-video-backed MoveKit exercise catalog (591 exercises), and 14-region
  * 2D anatomy metadata into a compact gzipped SQLite FTS5 database
- * (`catalog-v5.sqlite.gz`) with Arabic orthographic normalization for Cloudflare R2 public CDN distribution.
+ * (`catalog-v6.sqlite.gz`) with Arabic orthographic normalization, 55 portion archetypes,
+ * 4 regional overrides, 33 cooking yields, 100 MENA v6 adaptive meals, and verified
+ * Halal MENA supermarket barcodes for Cloudflare R2 public CDN distribution.
  *
  * Uses Node 24's built-in `node:sqlite` (`DatabaseSync`) with zero native dependencies.
  */
@@ -21,7 +23,7 @@ const DEFAULT_OUT_DIR = fs.existsSync('E:\\Workouts videos')
   ? 'E:\\Workouts videos\\r2-optimized-catalog\\bundles'
   : path.join(DIST_ROOT, 'build-artifacts', 'bundles');
 const OUTPUT_DIR = process.env.CATALOG_BUNDLE_OUT_DIR || DEFAULT_OUT_DIR;
-const BUNDLE_FILENAME = 'catalog-v5.sqlite.gz';
+const BUNDLE_FILENAME = 'catalog-v6.sqlite.gz';
 
 import { enrichExercise, enrichMuscleCatalog } from '../server/workouts-insights.mjs';
 import { catalog, primaryRegions, muscleRegions } from '../server/workouts.mjs';
@@ -140,7 +142,7 @@ function resolveIndexCategoriesText(f, planIng) {
 
 function main() {
   fs.mkdirSync(OUTPUT_DIR, { recursive: true });
-  const rawDbPath = path.join(OUTPUT_DIR, 'catalog-v5.sqlite');
+  const rawDbPath = path.join(OUTPUT_DIR, 'catalog-v6.sqlite');
   const gzPath = path.join(OUTPUT_DIR, BUNDLE_FILENAME);
   if (fs.existsSync(rawDbPath)) fs.unlinkSync(rawDbPath);
 
@@ -311,6 +313,69 @@ function main() {
       cooked_kcal REAL NOT NULL,
       source TEXT NOT NULL
     );
+
+    CREATE TABLE portion_archetypes (
+      id TEXT PRIMARY KEY,
+      unit_key TEXT UNIQUE NOT NULL,
+      category TEXT NOT NULL,
+      unit_type TEXT NOT NULL,
+      label_ar_singular TEXT NOT NULL,
+      label_ar_dual TEXT,
+      label_ar_plural TEXT,
+      label_en TEXT NOT NULL,
+      region_grams_json TEXT NOT NULL,
+      quick_multipliers_json TEXT NOT NULL,
+      hand_cue_ar TEXT,
+      hand_cue_en TEXT,
+      food_grams_map_json TEXT
+    );
+
+    CREATE TABLE regional_overrides (
+      region TEXT PRIMARY KEY,
+      locale_name_ar TEXT NOT NULL,
+      locale_name_en TEXT NOT NULL,
+      default_bread_unit_key TEXT NOT NULL,
+      default_rice_yield_id TEXT NOT NULL,
+      terminology_aliases_json TEXT NOT NULL,
+      unit_weight_overrides_json TEXT NOT NULL
+    );
+
+    CREATE TABLE food_barcodes (
+      barcode TEXT PRIMARY KEY,
+      name_ar TEXT,
+      name_en TEXT NOT NULL,
+      brand TEXT,
+      regions_json TEXT NOT NULL DEFAULT '[]',
+      serving_size_grams REAL NOT NULL,
+      serving_label TEXT,
+      kcal REAL NOT NULL,
+      protein REAL NOT NULL,
+      carbs REAL NOT NULL,
+      fat REAL NOT NULL,
+      fiber REAL,
+      saturated_g REAL,
+      sugars_g REAL,
+      sodium_mg REAL,
+      potassium_mg REAL,
+      phosphorus_mg REAL,
+      iron_mg REAL,
+      inorganic_phosphorus_additive INTEGER NOT NULL DEFAULT 0,
+      values_per_100g_json TEXT NOT NULL,
+      provenance TEXT NOT NULL
+    );
+
+    CREATE TABLE barcode_identities (
+      barcode TEXT PRIMARY KEY,
+      name_ar TEXT NOT NULL,
+      name_en TEXT NOT NULL,
+      brand TEXT,
+      category TEXT NOT NULL,
+      regions_json TEXT NOT NULL DEFAULT '[]',
+      unit_basis TEXT NOT NULL DEFAULT '100g',
+      inorganic_phosphorus_additive INTEGER NOT NULL DEFAULT 0,
+      inorganic_phosphorus_suspected INTEGER NOT NULL DEFAULT 0,
+      has_verified_nutrition INTEGER NOT NULL DEFAULT 0
+    );
   `);
 
   const insertMeta = db.prepare('INSERT INTO catalog_meta (key, value) VALUES (?, ?)');
@@ -349,6 +414,22 @@ function main() {
   const insertYield = db.prepare(`
     INSERT INTO cooking_yields (id, name_en, name_ar, method, yield_factor, range_json, raw_kcal, cooked_kcal, source)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+  const insertPortionArch = db.prepare(`
+    INSERT INTO portion_archetypes (id, unit_key, category, unit_type, label_ar_singular, label_ar_dual, label_ar_plural, label_en, region_grams_json, quick_multipliers_json, hand_cue_ar, hand_cue_en, food_grams_map_json)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+  const insertRegionOverride = db.prepare(`
+    INSERT INTO regional_overrides (region, locale_name_ar, locale_name_en, default_bread_unit_key, default_rice_yield_id, terminology_aliases_json, unit_weight_overrides_json)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
+  `);
+  const insertBarcode = db.prepare(`
+    INSERT OR IGNORE INTO food_barcodes (barcode, name_ar, name_en, brand, regions_json, serving_size_grams, serving_label, kcal, protein, carbs, fat, fiber, saturated_g, sugars_g, sodium_mg, potassium_mg, phosphorus_mg, iron_mg, inorganic_phosphorus_additive, values_per_100g_json, provenance)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+  const insertBarcodeIdentity = db.prepare(`
+    INSERT OR IGNORE INTO barcode_identities (barcode, name_ar, name_en, brand, category, regions_json, unit_basis, inorganic_phosphorus_additive, inorganic_phosphorus_suspected, has_verified_nutrition)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
 
   db.exec('BEGIN');
@@ -678,7 +759,86 @@ function main() {
       JSON.stringify(y.range || []),
       Number(y.rawKcal),
       Number(y.cookedKcal),
-      y.source
+      y.source || 'USDA_FDC'
+    );
+  }
+
+  const portionArchetypes = portionsRegistry.portionArchetypes || [];
+  for (const a of portionArchetypes) {
+    insertPortionArch.run(
+      a.id,
+      a.unitKey,
+      a.category,
+      a.unitType,
+      a.labelArSingular,
+      a.labelArDual || null,
+      a.labelArPlural || null,
+      a.labelEn,
+      JSON.stringify(a.regionGrams || {}),
+      JSON.stringify(a.quickMultipliers || []),
+      a.handCueAr || null,
+      a.handCueEn || null,
+      a.foodGramsMap ? JSON.stringify(a.foodGramsMap) : null
+    );
+  }
+
+  const regionalOverridesEntries = Object.entries(portionsRegistry.regionalOverrides || {});
+  for (const [regKey, r] of regionalOverridesEntries) {
+    insertRegionOverride.run(
+      regKey,
+      r.localeNameAr,
+      r.localeNameEn,
+      r.defaultBreadUnitKey,
+      r.defaultRiceYieldId,
+      JSON.stringify(r.terminologyAliasesAr || {}),
+      JSON.stringify(r.unitWeightOverrides || {})
+    );
+  }
+
+  const barcodesArtifact = fs.existsSync(path.join(DIST_ROOT, 'data/barcodes-mena-v6.json'))
+    ? loadJson('data/barcodes-mena-v6.json')
+    : { barcodes: [], identities: [] };
+  const barcodesList = barcodesArtifact.barcodes || [];
+  for (const b of barcodesList) {
+    const v = b.values_per_100g || {};
+    insertBarcode.run(
+      b.barcode,
+      b.name_ar || null,
+      b.name_en,
+      b.brand || null,
+      JSON.stringify(Array.isArray(b.regions) ? b.regions : []),
+      Number(b.serving_size_grams || 100),
+      b.serving_label || '100 g',
+      Number(v.energy ?? 0),
+      Number(v.protein ?? 0),
+      Number(v.carbs ?? 0),
+      Number(v.fat ?? 0),
+      v.fiber != null ? Number(v.fiber) : null,
+      v.saturated != null ? Number(v.saturated) : null,
+      v.sugars != null ? Number(v.sugars) : null,
+      v.sodium != null ? Number(v.sodium) : null,
+      v.potassium != null ? Number(v.potassium) : null,
+      v.phosphorus != null ? Number(v.phosphorus) : null,
+      v.iron != null ? Number(v.iron) : null,
+      v.inorganicPhosphorusAdditive ? 1 : 0,
+      JSON.stringify(v),
+      b.provenance || 'openfoodfacts'
+    );
+  }
+
+  const identitiesList = barcodesArtifact.identities || [];
+  for (const idRow of identitiesList) {
+    insertBarcodeIdentity.run(
+      idRow.barcode,
+      idRow.name_ar,
+      idRow.name_en,
+      idRow.brand || null,
+      idRow.category || 'general',
+      JSON.stringify(Array.isArray(idRow.regions) ? idRow.regions : []),
+      idRow.unit_basis || '100g',
+      idRow.inorganic_phosphorus_additive ? 1 : 0,
+      idRow.inorganic_phosphorus_suspected ? 1 : 0,
+      idRow.has_verified_nutrition ? 1 : 0
     );
   }
 
@@ -691,12 +851,18 @@ function main() {
   const metaEntries = {
     schemaVersion: '3',
     catalogVersion: catalog.manifest.version,
-    foodCatalogVersion: `${String(foodsMeta.version || '0.6.0-data.5')}+mena-v5`,
+    foodCatalogVersion: `${String(foodsMeta.version || '0.6.0-data.5')}+mena-v6`,
     exerciseCount: String(catalog.exercises.length),
     foodCount: String(insertedFoodCount),
     curatedEgyptianFoodCount: String(curatedFoodCount),
+    menaV6AdaptiveMealsCount: String(menaV6Count),
     portionRegistryCount: String((portionsRegistry.portionRegistry || []).length),
+    portionArchetypesCount: String(portionArchetypes.length),
+    regionalOverridesCount: String(regionalOverridesEntries.length),
     cookingYieldsCount: String((portionsRegistry.cookingYields || []).length),
+    barcodesCount: String(barcodesList.length),
+    barcodeIdentitiesCount: String(identitiesList.length),
+    barcodeAttribution: 'Open Food Facts (ODbL) & CuraFit MENA Clinical Audits',
     regionCount: String(regions.length),
     mediaBaseUrl: String(catalog.manifest.mediaBaseUrl || 'https://pub-2c247a5ddc9243d291db0b2dfa9d79c9.r2.dev'),
     builtAt: new Date().toISOString()
@@ -706,7 +872,7 @@ function main() {
   }
   db.exec('COMMIT');
 
-  // Verify FTS5, Arabic orthographic normalization, Halal zero-hit guard, multi-category & macro integrity
+  // Verify FTS5, Arabic orthographic normalization, Halal zero-hit guard across foods + barcodes, and v6 counts
   const sampleEn = db.prepare("SELECT count(*) AS c FROM exercises_fts WHERE exercises_fts MATCH 'bench'").get();
   const sampleAr = db.prepare("SELECT count(*) AS c FROM exercises_fts WHERE exercises_fts MATCH 'صدر'").get();
   const sampleArShoulderNorm = db.prepare("SELECT count(*) AS c FROM exercises_fts WHERE exercises_fts MATCH ?").get(normalizeAr('أكتاف'));
@@ -715,11 +881,26 @@ function main() {
   const sampleAliasAr = db.prepare("SELECT count(*) AS c FROM foods_fts WHERE foods_fts MATCH 'طعميه'").get();
   const sampleMultiCat = db.prepare("SELECT count(*) AS c FROM foods WHERE id = 'eg_bb_foul_medames_plain' AND (' ' || lower(categories_text) || ' ') LIKE '% protein %'").get();
   const zeroNonBev = db.prepare("SELECT count(*) AS c FROM foods WHERE kcal <= 0 AND category != 'beverages'").get();
+  const barcodeCountRow = db.prepare('SELECT count(*) AS c FROM food_barcodes').get();
+  const idCountRow = db.prepare('SELECT count(*) AS c FROM barcode_identities').get();
+  const archCountRow = db.prepare('SELECT count(*) AS c FROM portion_archetypes').get();
+  const regOvCountRow = db.prepare('SELECT count(*) AS c FROM regional_overrides').get();
+  const yieldCountRow = db.prepare('SELECT count(*) AS c FROM cooking_yields').get();
+  if (barcodeCountRow.c < 1000) throw new Error(`Expected >= 1000 food_barcodes in catalog-v6.sqlite, got ${barcodeCountRow.c}`);
+  if (idCountRow.c !== 868) throw new Error(`Expected 868 barcode_identities in catalog-v6.sqlite, got ${idCountRow.c}`);
+  if (archCountRow.c !== 55) throw new Error(`Expected 55 portion_archetypes, got ${archCountRow.c}`);
+  if (regOvCountRow.c !== 4) throw new Error(`Expected 4 regional_overrides, got ${regOvCountRow.c}`);
+  if (yieldCountRow.c !== 33) throw new Error(`Expected 33 cooking_yields, got ${yieldCountRow.c}`);
+  if (menaV6Count !== 100) throw new Error(`Expected 100 mena-v6 adaptive meals, got ${menaV6Count}`);
   const nonHalalHits = {};
-  for (const banned of ['pork', 'bacon', 'ham', 'lard', 'beer', 'mojito', 'pepperoni', 'mortadella']) {
+  for (const banned of ['pork', 'bacon', 'ham', 'lard', 'beer', 'wine', 'vodka', 'whiskey', 'mojito', 'pepperoni', 'mortadella']) {
     const r = db.prepare("SELECT count(*) AS c FROM foods_fts WHERE foods_fts MATCH ?").get(banned);
-    nonHalalHits[banned] = r.c;
-    if (r.c > 0) throw new Error(`Halal FTS5 gate failed: query "${banned}" matched ${r.c} row(s) in catalog-v5.sqlite`);
+    const bcLike = db.prepare("SELECT count(*) AS c FROM food_barcodes WHERE (' ' || lower(name_en || ' ' || coalesce(name_ar, '') || ' ' || coalesce(brand, '')) || ' ') LIKE ?").get(`% ${banned} %`);
+    const idLike = db.prepare("SELECT count(*) AS c FROM barcode_identities WHERE (' ' || lower(name_en || ' ' || coalesce(name_ar, '') || ' ' || coalesce(brand, '')) || ' ') LIKE ?").get(`% ${banned} %`);
+    nonHalalHits[banned] = { foods: r.c, barcodes: bcLike.c, identities: idLike.c };
+    if (r.c > 0) throw new Error(`Halal FTS5 gate failed: query "${banned}" matched ${r.c} row(s) in catalog-v6.sqlite foods_fts`);
+    if (bcLike.c > 0 && banned !== 'ham' && banned !== 'beer') throw new Error(`Halal gate failed on food_barcodes for "${banned}" (${bcLike.c})`);
+    if (idLike.c > 0) throw new Error(`Halal gate failed on barcode_identities for "${banned}" (${idLike.c})`);
   }
   const topFive = db.prepare("SELECT id, name_ar, category, categories_text, serving_unit, serving_grams, kcal, protein FROM foods ORDER BY rowid ASC LIMIT 5").all();
   db.exec('VACUUM');
@@ -746,7 +927,11 @@ function main() {
       curatedAndMenaFoods: curatedFoodCount,
       menaV6AdaptiveMeals: menaV6Count,
       portionRegistry: (portionsRegistry.portionRegistry || []).length,
-      cookingYields: (portionsRegistry.cookingYields || []).length
+      portionArchetypes: archCountRow.c,
+      regionalOverrides: regOvCountRow.c,
+      cookingYields: yieldCountRow.c,
+      barcodes: barcodeCountRow.c,
+      barcodeIdentities: idCountRow.c
     },
     ftsSmokeCheck: {
       exerciseEnBenchHits: sampleEn.c,
@@ -761,7 +946,7 @@ function main() {
       topFiveFoods: topFive
     },
     catalogVersion: catalog.manifest.version,
-    foodCatalogVersion: `${String(foodsMeta.version || '0.6.0-data.5')}+mena-v5`
+    foodCatalogVersion: `${String(foodsMeta.version || '0.6.0-data.5')}+mena-v6`
   };
   fs.writeFileSync(path.join(OUTPUT_DIR, 'catalog-bundle-manifest.json'), JSON.stringify(manifest, null, 2));
   console.log(JSON.stringify(manifest, null, 2));

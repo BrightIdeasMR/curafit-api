@@ -277,6 +277,13 @@ function sanitizeBarcodeNutrition(rawValues, provenance = 'openfoodfacts') {
     ? null
     : Math.min(50000, Math.round(Number(v.sodium)));
   let sugars = finiteOrNull(v.sugars, 100);
+  const potassium = v.potassium == null || v.potassium === '' || !Number.isFinite(Number(v.potassium)) || Number(v.potassium) < 0
+    ? null
+    : Math.min(10000, Math.round(Number(v.potassium)));
+  const phosphorus = v.phosphorus == null || v.phosphorus === '' || !Number.isFinite(Number(v.phosphorus)) || Number(v.phosphorus) < 0
+    ? null
+    : Math.min(5000, Math.round(Number(v.phosphorus)));
+  const iron = finiteOrNull(v.iron, 100);
 
   if (provenance === 'openfoodfacts') {
     if (carbs != null && sugars != null && sugars > carbs) {
@@ -305,7 +312,10 @@ function sanitizeBarcodeNutrition(rawValues, provenance = 'openfoodfacts') {
     ...(fiber !== null ? { fiber } : (v.fiber === 0 ? { fiber: 0 } : {})),
     ...(saturated !== null ? { saturated } : (v.saturated === 0 ? { saturated: 0 } : {})),
     ...(sodium !== null ? { sodium } : (v.sodium === 0 ? { sodium: 0 } : {})),
-    ...(sugars !== null ? { sugars } : (v.sugars === 0 ? { sugars: 0 } : {}))
+    ...(sugars !== null ? { sugars } : (v.sugars === 0 ? { sugars: 0 } : {})),
+    ...(potassium !== null ? { potassium } : {}),
+    ...(phosphorus !== null ? { phosphorus } : {}),
+    ...(iron !== null ? { iron } : {})
   };
 }
 

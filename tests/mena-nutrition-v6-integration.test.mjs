@@ -2,7 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { Miniflare } from 'miniflare';
+import { migrateLocal } from '../scripts/local-migrations.mjs';
 import { empty, generate, previewPlan, evaluateEligibility, dailyWaterTarget } from '../server/coaching.mjs';
+import { lookupBarcode } from '../server/nutrition-tools.mjs';
+import { isValidGs1 } from '../scripts/ingest-mena-barcodes-v6.mjs';
 import { getFoodCatalogItem, searchFoodCatalog, getFoodCatalogManifest } from '../server/food-catalog.mjs';
 import {
   getPortionRegistry,
@@ -270,3 +274,78 @@ function mealNameSample(meals, region) {
   const hit = meals.find(m => m.regions.includes(region));
   return hit.name_ar.split(' ').slice(0, 3).join(' ');
 }
+
+test('OpenFoodFacts + Doc 4 MENA v6 barcodes & Migration 0014: >=2000 Halal GS1/Atwater-valid SKUs, 868 Doc 4 identities, preserves seeded_reference, serves live D1 lookup & clinical micros', async () => {
+  const barcodesArtifact = JSON.parse(readFileSync(resolve(ROOT, 'data/barcodes-mena-v6.json'), 'utf8'));
+  assert.equal(barcodesArtifact.schema_version, '2026.12-barcodes-mena-v6');
+  assert.ok(barcodesArtifact.barcodes.length >= 2050, `Expected >= 2050 v6 barcodes, got ${barcodesArtifact.barcodes.length}`);
+  assert.equal(barcodesArtifact.counts.seeded_reference, 50);
+  assert.equal(barcodesArtifact.counts.curated_label_v6, 25);
+  assert.ok(barcodesArtifact.counts.openfoodfacts >= 2000, `Expected >= 2000 openfoodfacts SKUs, got ${barcodesArtifact.counts.openfoodfacts}`);
+  assert.equal(barcodesArtifact.identities.length, 868, 'Expected all 868 Doc 4 verified barcode identities');
+  for (const r of ['egypt', 'gulf', 'levant', 'maghreb']) {
+    assert.ok(barcodesArtifact.counts.by_region[r] > 100, `Expected > 100 barcodes for ${r}, got ${barcodesArtifact.counts.by_region[r]}`);
+  }
+
+  for (const b of barcodesArtifact.barcodes) {
+    assert.equal(isValidGs1(b.barcode), true, `Invalid GS1 checksum: ${b.barcode}`);
+    assert.equal(isForbiddenNonHalalItem({ ...b, aliases: b.brand ? [b.brand] : [] }), false, `Non-Halal barcode: ${b.barcode} ${b.name_en}`);
+    const v = b.values_per_100g || {};
+    assert.ok(Number.isFinite(Number(v.energy)) && Number(v.energy) >= 0 && Number(v.energy) <= 900);
+    assert.ok(Number.isFinite(Number(v.protein)) && Number(v.protein) >= 0 && Number(v.protein) <= 100);
+    assert.ok(Number.isFinite(Number(v.carbs)) && Number(v.carbs) >= 0 && Number(v.carbs) <= 100);
+    assert.ok(Number.isFinite(Number(v.fat)) && Number(v.fat) >= 0 && Number(v.fat) <= 100);
+  }
+
+  for (const idRow of barcodesArtifact.identities) {
+    assert.equal(isValidGs1(idRow.barcode), true, `Invalid Doc 4 identity GS1 checksum: ${idRow.barcode}`);
+    assert.equal(isForbiddenNonHalalItem({ ...idRow, aliases: idRow.brand ? [idRow.brand] : [] }), false, `Non-Halal Doc 4 identity: ${idRow.barcode} ${idRow.name_en}`);
+  }
+
+  const mf = new Miniflare({
+    modules: true,
+    script: 'export default { fetch() { return new Response("ok"); } }',
+    d1Databases: ['DB']
+  });
+  try {
+    const db = await mf.getD1Database('DB');
+    await migrateLocal(db);
+
+    const badVerified = await db.prepare("SELECT COUNT(*) AS c FROM food_barcodes WHERE provenance='verified_brand' AND submitted_by_user_id IS NULL").first();
+    const seededCount = await db.prepare("SELECT COUNT(*) AS c FROM food_barcodes WHERE provenance='seeded_reference'").first();
+    const curatedCount = await db.prepare("SELECT COUNT(*) AS c FROM food_barcodes WHERE provenance='curated_label_v6'").first();
+    const offCount = await db.prepare("SELECT COUNT(*) AS c FROM food_barcodes WHERE provenance='openfoodfacts'").first();
+    assert.equal(Number(badVerified?.c || 0), 0, 'Must never store unsubmitted rows as verified_brand');
+    assert.ok(Number(seededCount?.c || 0) >= 600, `Migration 0014 must preserve >= 600 seeded_reference rows, got ${seededCount?.c}`);
+    assert.ok(Number(curatedCount?.c || 0) >= 20, `Expected >= 20 curated_label_v6 Doc 4 Tier-1 rows after 0014, got ${curatedCount?.c}`);
+    assert.ok(Number(offCount?.c || 0) >= 1500, `Expected >= 1500 openfoodfacts MENA rows after 0014, got ${offCount?.c}`);
+
+    // Curated Almarai SKU stays seeded_reference
+    const almarai = await lookupBarcode(db, { ENABLE_OPENFOODFACTS: 'false' }, '6281007032568');
+    assert.equal(almarai.provenance, 'seeded_reference');
+
+    // Doc 4 Tier-1 Egyptian clinical SKU resolves with exact potassium/phosphorus and null sodium NOT turned into 0
+    const juhaynaGreek = await lookupBarcode(db, { ENABLE_OPENFOODFACTS: 'false' }, '6222014352065');
+    assert.equal(juhaynaGreek.barcode, '6222014352065');
+    assert.equal(juhaynaGreek.provenance, 'curated_label_v6');
+    assert.equal(juhaynaGreek.isApproximate, false);
+    assert.equal(juhaynaGreek.valuesPer100g.potassium, 141);
+    assert.equal(juhaynaGreek.valuesPer100g.phosphorus, 137);
+    assert.equal(juhaynaGreek.valuesPer100g.sodium, undefined);
+
+    // Doc 4 Tier-1 Atyab SKU preserves inorganicPhosphorusAdditive flag for CKD safety
+    const atyab = await lookupBarcode(db, { ENABLE_OPENFOODFACTS: 'false' }, '6224001184468');
+    assert.equal(atyab.isApproximate, false);
+    assert.equal(atyab.inorganicPhosphorusAdditive, true);
+
+    // Newly harvested Egypt/MENA OpenFoodFacts SKU resolves instantly from D1 without external network
+    const sampleOff = barcodesArtifact.barcodes.find(x => x.provenance === 'openfoodfacts' && x.regions.includes('egypt'));
+    assert.ok(sampleOff);
+    const offHit = await lookupBarcode(db, { ENABLE_OPENFOODFACTS: 'false' }, sampleOff.barcode);
+    assert.equal(offHit.barcode, sampleOff.barcode);
+    assert.equal(offHit.provenance, 'openfoodfacts');
+    assert.equal(offHit.isApproximate, false);
+  } finally {
+    await mf.dispose();
+  }
+});

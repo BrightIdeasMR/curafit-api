@@ -12,8 +12,21 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { isForbiddenNonHalalItem } from '../ingest-nutrition-enrichment.mjs';
+import { isForbiddenNonHalalItem, isValidEan13 } from '../ingest-nutrition-enrichment.mjs';
 import { getUnitKeyLabels } from '../../nutrition-portion-archetypes.mjs';
+
+function isValidGs1Code(rawCode) {
+  const code = String(rawCode || '').trim();
+  if (!/^\d{8,14}$/.test(code) || ![8, 12, 13, 14].includes(code.length)) return false;
+  if (code.length === 13) return isValidEan13(code);
+  const digits = code.split('').map(Number);
+  const check = digits.pop();
+  let sum = 0;
+  for (let i = digits.length - 1, pos = 0; i >= 0; i--, pos++) {
+    sum += digits[i] * (pos % 2 === 0 ? 3 : 1);
+  }
+  return check === (10 - (sum % 10)) % 10;
+}
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const AR_RE = /[\u0600-\u06FF]/;
@@ -128,6 +141,43 @@ export function runRuntimeHygieneAudit() {
       if (!meal.unit_key || !Object.hasOwn(unitLabels, meal.unit_key)) {
         issues.push(`[MISSING_UNIT_KEY] data/mena-adaptive-meals-v6.json id=${meal.id} unit_key="${meal.unit_key}"`);
       }
+    }
+  }
+
+  const barcodesV6Path = path.join(ROOT, 'data/barcodes-mena-v6.json');
+  if (fs.existsSync(barcodesV6Path)) {
+    const barcodesV6 = JSON.parse(fs.readFileSync(barcodesV6Path, 'utf8'));
+    for (const bc of (barcodesV6.barcodes || [])) {
+      if (!isValidGs1Code(bc.barcode)) {
+        issues.push(`[INVALID_BARCODE_GS1] data/barcodes-mena-v6.json barcode=${bc.barcode}`);
+      }
+      if (isForbiddenNonHalalItem({ ...bc, aliases: bc.brand ? [bc.brand] : [] })) {
+        issues.push(`[NON_HALAL_BARCODE] data/barcodes-mena-v6.json barcode=${bc.barcode} name="${bc.name_en || bc.name_ar}"`);
+      }
+      const v = bc.values_per_100g || {};
+      for (const mk of ['energy', 'protein', 'carbs', 'fat']) {
+        if (!Number.isFinite(Number(v[mk])) || Number(v[mk]) < 0) {
+          issues.push(`[INVALID_BARCODE_MACRO] data/barcodes-mena-v6.json barcode=${bc.barcode} invalid ${mk}`);
+        }
+      }
+    }
+    for (const idRow of (barcodesV6.identities || [])) {
+      if (!isValidGs1Code(idRow.barcode)) {
+        issues.push(`[INVALID_IDENTITY_GS1] data/barcodes-mena-v6.json identity barcode=${idRow.barcode}`);
+      }
+      if (isForbiddenNonHalalItem({ ...idRow, aliases: idRow.brand ? [idRow.brand] : [] })) {
+        issues.push(`[NON_HALAL_IDENTITY] data/barcodes-mena-v6.json identity barcode=${idRow.barcode} name="${idRow.name_en || idRow.name_ar}"`);
+      }
+    }
+  }
+
+  const doc4SourcePath = path.join(ROOT, 'data/sources/curafit-barcodes-doc4-v6.json');
+  if (fs.existsSync(doc4SourcePath)) {
+    const doc4 = JSON.parse(fs.readFileSync(doc4SourcePath, 'utf8'));
+    const t1 = doc4.tier1_items || [];
+    const t2 = doc4.tier2_items || [];
+    if (t1.length !== 29 || t2.length !== 839) {
+      issues.push(`[DOC4_COUNT_MISMATCH] expected 29 tier1 + 839 tier2, got ${t1.length} + ${t2.length}`);
     }
   }
 
