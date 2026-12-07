@@ -79,7 +79,7 @@ export function firstWeekMessages(state,today,notes){
   }
   if(n.role==='nutrition'&&n.key==='food-complete'){
    n.params={...(n.params||{}),isFirstWeek:true,day};
-   n.actionCode='BRIEF_ACTION_CONFIRM_DAY';
+   n.actionCode='BRIEF_ACTION_VIEW_DIARY';
    n.action='Double-check that your diary includes every meal and drink you consumed today.';
   }
   if(n.role==='training'&&n.key==='unknown'){

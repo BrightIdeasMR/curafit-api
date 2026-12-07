@@ -1156,6 +1156,12 @@
       "params": [],
       "message": "Confirm Food Day"
     },
+    "BRIEF_ACTION_VIEW_DIARY": {
+      "domain": "brief",
+      "severity": "normal",
+      "params": [],
+      "message": "View Food Diary"
+    },
     "BRIEF_ACTION_LOG_WEIGHT": {
       "domain": "brief",
       "severity": "normal",

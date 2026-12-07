@@ -176,6 +176,7 @@ Generated automatically from [`contracts/coaching-codes.json`](../contracts/coac
 | `HYDRATION_RAMADAN_PACING` | `hydration` | `info` | — | Ramadan hydration pacing: spread fluids steadily between Iftar and Suhoor instead of drinking large amounts at once. |
 | `BRIEF_ACTION_LOG_MEAL` | `brief` | `normal` | — | Log Next Meal |
 | `BRIEF_ACTION_CONFIRM_DAY` | `brief` | `normal` | — | Confirm Food Day |
+| `BRIEF_ACTION_VIEW_DIARY` | `brief` | `normal` | — | View Food Diary |
 | `BRIEF_ACTION_LOG_WEIGHT` | `brief` | `normal` | — | Log Weight |
 | `BRIEF_ACTION_RECOVERY_CHECKIN` | `brief` | `normal` | — | Recovery Check-In |
 | `BRIEF_ACTION_START_WORKOUT` | `brief` | `normal` | — | Start Workout |
