@@ -25,6 +25,7 @@ import {validateCustomWorkoutPlan} from './custom-workout-builder.mjs';
 import {buildCustomHybridMealPlan,getQuickRoutineStaples} from './custom-meal-builder.mjs';
 import {parseMealCapture,consultSpecialistTeam,listConsultationHistory} from './specialist-care.mjs';
 import {analyzeProgressPhotoDiff,listPhotoAnalyses,deletePhotoAnalysis} from './photo-analysis.mjs';
+import {isAdminSecretAuthorized,resolveGlobalRamadanSeason,updateGlobalRamadanSeason} from './seasonal-campaigns.mjs';
 
 import {loadAccount,saveAccount,deriveSyncDeltas,canonicalCommandDigest,exportFullAccountData,deleteFullAccountData,backfillAccountToNormalizedTables,sha256Hex} from './store.mjs';
 import {apiError} from '../coaching-error.mjs';
@@ -135,7 +136,7 @@ async function hydrateAuthPayloadAvatar(payload,origin,env){
 
 const HEALTH_CONSENT_GATED_ACTIONS=new Set(['generate','review','adaptation','renew_plan','comeback_restart','cycle_settings','cycle_log','cycle_gentle_session','post_feast_rebalance','save_custom_workout_plan','commit_custom_meal_plan','dining_out_log','profile_clinical_update']);
 const AUTO_REVIEW_ACTIONS=new Set(['recovery','weight','food','food_entry','food_entry_batch','food_entry_update','food_complete','food_delete','copy_meal','dining_out_log','session','session_delete','workout','workout_delete','coaching_feedback','renew_plan','comeback_restart','timezone','confirm_health','confirm_schedule']);
-const PRESERVE_ADAPTATIONS_ACTIONS=new Set(['water','steps','activity','notification_preferences','voice_coaching_preferences','workout_ui_mode','profile_update','food_favorite','grocery_toggle','grocery_batch_toggle','fasting_log','cycle_gentle_session','body_measurement','streak_freeze','recipe_save','recipe_delete','cardio_log','cardio_delete','cycle_settings','post_feast_rebalance']);
+const PRESERVE_ADAPTATIONS_ACTIONS=new Set(['water','steps','activity','notification_preferences','voice_coaching_preferences','workout_ui_mode','profile_update','food_favorite','grocery_toggle','grocery_batch_toggle','fasting_log','voluntary_fast_mode','cycle_gentle_session','body_measurement','streak_freeze','recipe_save','recipe_delete','cardio_log','cardio_delete','cycle_settings','post_feast_rebalance']);
 const REBASE_ADAPTATIONS_ACTIONS=new Set([...PRESERVE_ADAPTATIONS_ACTIONS,'cycle_log','ramadan_mode','seasonal_flex','ad_hoc_exercise','open_workout_session','coaching_ack','coaching_decision','coaching_outcome']);
 const ROUTINE_ENTITLEMENT_ACTIONS=new Set(['profile_clinical_update','profile_update','ramadan_mode','renew_plan','adaptation','commit_custom_meal_plan','generate','comeback_restart']);
 const MAX_BATCH_COMMANDS=25;
@@ -397,6 +398,19 @@ async function handleWorkerFetch(request,env,url,reqId){
    const provider=url.pathname.endsWith('/google')?'google':'apple';
    const oauthRes=await authenticateSocialOAuth(env.DB,env,provider,body,request);
    return json(await hydrateAuthPayloadAvatar(oauthRes.data,url.origin,env),oauthRes.status,{},reqId);
+  }
+
+  if(url.pathname==='/v1/admin/seasonal-campaigns'||url.pathname==='/v1/admin/seasonal-campaigns/ramadan'){
+   if(!isAdminSecretAuthorized(request,env))return errorJson('Token lacks required authorization scope.',403,reqId,{code:'AUTH_SCOPE_REQUIRED'});
+   if(!env.DB)return errorJson('Database binding is temporarily unavailable.',503,reqId,{code:'DATABASE_UNAVAILABLE',retryable:true});
+   if(url.pathname==='/v1/admin/seasonal-campaigns'){
+    if(request.method!=='GET')return errorJson('Only GET is allowed for /v1/admin/seasonal-campaigns.',405,reqId,{code:'METHOD_NOT_ALLOWED',params:{allowedMethod:'GET'}},{Allow:'GET'});
+    return json({ramadanSeason:await resolveGlobalRamadanSeason(env.DB,env,localDate(clockNow(),'Africa/Cairo'))},200,{},reqId);
+   }
+   if(request.method!=='POST')return errorJson('Only POST is allowed for /v1/admin/seasonal-campaigns/ramadan.',405,reqId,{code:'METHOD_NOT_ALLOWED',params:{allowedMethod:'POST'}},{Allow:'POST'});
+   if(!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type')||''))return errorJson('Content-Type must be application/json.',415,reqId,{code:'UNSUPPORTED_MEDIA_TYPE'});
+   const body=JSON.parse(await requestJson(request));
+   return json({ramadanSeason:await updateGlobalRamadanSeason(env.DB,body,'admin_dashboard')},200,{},reqId);
   }
 
   const auth=await authenticateRequest(request,env);
@@ -934,6 +948,12 @@ async function handleWorkerFetch(request,env,url,reqId){
    const body=JSON.parse(await requestJson(request));
    return json(await applyDevSandboxEntitlement(env.DB,env,s,user,body,currDate),200,{},reqId);
   }
+  if(request.method==='POST'&&url.pathname==='/v1/dev/seasonal-campaigns/ramadan'){
+   if(env?.ALLOW_DEV_ENTITLEMENT_SANDBOX!=='true')return errorJson('API endpoint not found.',404,reqId,{code:'ROUTE_NOT_FOUND'});
+   if(!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type')||''))return errorJson('Content-Type must be application/json.',415,reqId,{code:'UNSUPPORTED_MEDIA_TYPE'});
+   const body=JSON.parse(await requestJson(request));
+   return json({ramadanSeason:await updateGlobalRamadanSeason(env.DB,body,`dev_sandbox:${user}`)},200,{},reqId);
+  }
   if(request.method==='POST'&&url.pathname==='/v1/subscriptions/retention-intent'){
    if(!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type')||''))return errorJson('Content-Type must be application/json.',415,reqId,{code:'UNSUPPORTED_MEDIA_TYPE'});
    const body=JSON.parse(await requestJson(request));
@@ -1172,22 +1192,27 @@ async function handleWorkerFetch(request,env,url,reqId){
 
   if(request.method==='GET'){
    if(url.pathname==='/v1/bootstrap'){
-    const [consents,entitlements,userRow,badgeEval]=await Promise.all([
+    const [consents,entitlements,userRow,badgeEval,globalRamadanSeason]=await Promise.all([
      listUserConsents(env.DB,user),
      resolveEntitlements(env.DB,s,user,currDate,env),
      env.DB.prepare('SELECT avatar_url FROM coaching_users WHERE user_id=?').bind(user).first().catch(()=>null),
-     syncAndEvaluateBadges(env.DB,s,user,clockNow(),{readOnly:true}).catch(()=>({newlyUnlockedBadges:[]}))
+     syncAndEvaluateBadges(env.DB,s,user,clockNow(),{readOnly:true}).catch(()=>({newlyUnlockedBadges:[]})),
+     resolveGlobalRamadanSeason(env.DB,env,currDate)
     ]);
     const rawAvatar=userRow?.avatar_url??s.profile?.avatarUrl??null;
     const signedAvatarUrl=await signAvatarUrlIfNeeded(url.origin,rawAvatar,user,env);
-    const bootPayload=presentBootstrap(s,{consents,entitlements,signedAvatarUrl,pushConfigured:hasPushConfigured(env),newlyUnlockedBadges:badgeEval.newlyUnlockedBadges});
+    const bootPayload=presentBootstrap(s,{consents,entitlements,signedAvatarUrl,pushConfigured:hasPushConfigured(env),newlyUnlockedBadges:badgeEval.newlyUnlockedBadges,globalRamadanSeason});
     const fp=await sha256Hex(JSON.stringify([
      s.revision,currDate,entitlements.tier,entitlements.status,entitlements.updatedAt,
      entitlements.quotas||null,
      consents.map(c=>`${c.consentType}:${c.accepted}:${c.at}`),
      rawAvatar||'',bootPayload.todaySummary?.recovery?.status||'',
      bootPayload.todaySummary?.fastingState?.phase||'',
+     bootPayload.todaySummary?.fastingState?.mode||'',
      bootPayload.todaySummary?.seasonalContext?.mode||'standard',
+     bootPayload.todaySummary?.seasonalContext?.ramadanSeasonActive||false,
+     bootPayload.todaySummary?.seasonalContext?.ramadanSeasonId||'',
+     bootPayload.todaySummary?.seasonalContext?.ramadanPromptAvailable||false,
      bootPayload.pendingAdaptations?.length||0,
      bootPayload.unreadCoachingInboxCount||0,
      bootPayload.newlyUnlockedBadges?.length||0,
@@ -1221,11 +1246,12 @@ async function handleWorkerFetch(request,env,url,reqId){
     return json(computeWeeklyWrapped(s,url.searchParams.get('weekEnd')||null,clockNow()),200,{ETag:`W/"rev-${s.revision}-${wkEnd}"`},reqId);
    }
    if(url.pathname==='/v1/widgets/snapshot'){
-    const snapFasting=getFastingState(s,clockNow());
+    const globalRamadanSeason=await resolveGlobalRamadanSeason(env.DB,env,currDate);
+    const snapFasting=getFastingState(s,clockNow(),globalRamadanSeason);
     const activeChallenge=await resolveActiveChallengeForWidget(env.DB,s,user,clockNow());
-    const widgetEtag=`W/"rev-${s.revision}-${currDate}-${snapFasting.phase}-${snapFasting.seasonalContext?.mode||'standard'}-${activeChallenge?.id||'none'}-${activeChallenge?.progressPct??0}"`;
+    const widgetEtag=`W/"rev-${s.revision}-${currDate}-${snapFasting.phase}-${snapFasting.mode}-${snapFasting.seasonalContext?.mode||'standard'}-${globalRamadanSeason.active}-${globalRamadanSeason.seasonId||''}-${activeChallenge?.id||'none'}-${activeChallenge?.progressPct??0}"`;
     if(request.headers.get('If-None-Match')===widgetEtag)return new Response(null,{status:304,headers:{...SECURITY_HEADERS,ETag:widgetEtag,'X-Request-Id':reqId}});
-    return json(buildWidgetSnapshot(s,clockNow(),{activeChallenge}),200,{ETag:widgetEtag},reqId);
+    return json(buildWidgetSnapshot(s,clockNow(),{activeChallenge,globalRamadanSeason}),200,{ETag:widgetEtag},reqId);
    }
    if(url.pathname==='/v1/measurements')return json(paginateDateCollection(s.bodyMeasurements||[],url),200,{},reqId);
    if(url.pathname==='/v1/recipes')return json(listCustomRecipes(s,{offset:url.searchParams.get('offset'),limit:url.searchParams.get('limit'),q:url.searchParams.get('q')}),200,{},reqId);
@@ -1237,7 +1263,10 @@ async function handleWorkerFetch(request,env,url,reqId){
     const reviewRes=splitReview({...s,recovery:readyState},currDate);
     return json(reviewRes?{due:true,...reviewRes}:{due:false,kind:'not_due',code:'SPLIT_REVIEW_NOT_DUE',params:{},text:'8-week Full Body split review is available after 8 weeks and 16+ completed workouts on a 4+ day Full Body program.'},200,{},reqId);
    }
-   if(url.pathname==='/v1/nutrition/fasting-state')return json(getFastingState(s,clockNow()),200,{},reqId);
+   if(url.pathname==='/v1/nutrition/fasting-state'){
+    const globalRamadanSeason=await resolveGlobalRamadanSeason(env.DB,env,currDate);
+    return json(getFastingState(s,clockNow(),globalRamadanSeason),200,{},reqId);
+   }
    if(url.pathname==='/v1/coaching/inbox')return json(coachingInbox(s,clockNow(),{pushConfigured:hasPushConfigured(env)}),200,{},reqId);
    if(url.pathname==='/v1/coaching/history')return json(paginateDateCollection(s.coachingCases||[],url),200,{},reqId);
    if(url.pathname==='/v1/coaching/brief'){

@@ -20,6 +20,7 @@ import {applyDiningOutLog,applyPostFeastRebalance} from './dining-out.mjs';
 import {applyOpenWorkoutSession} from './workouts-adaptive-sessions.mjs';
 import {applySaveCustomWorkoutPlan} from './custom-workout-builder.mjs';
 import {applyCommitCustomMealPlan,buildCustomHybridMealPlan,buildRoutinePayloadForState,evaluateRoutineCompatibility,isProForRoutine} from './custom-meal-builder.mjs';
+import {isVoluntaryFastActiveOnDate} from './nutrition-tools.mjs';
 import {canonicalGroceryKey,groceryAliasKeysFor} from '../grocery-consolidation.mjs';
 import {resolveClinicalNutritionProfile} from '../clinical-nutrition-matrix.mjs';
 import {apiError} from '../coaching-error.mjs';
@@ -1328,7 +1329,7 @@ export function command(input,action,p){
  const tz=userTz(s),currDate=userToday(s);
  if(settingsActions.has(action)){const result=applySettingsCommand(s,action,p);if(['steps','activity'].includes(action))syncWaterLogTargetForDate(result,p?.date||currDate);result.lastReview=null;if(['steps','activity'].includes(action)&&p?.preservePending!==true)discardPending(result);return result;}
  if(action!=='review')s.lastReview=null;
- if(!['review','adaptation','timezone','notification_preferences','voice_coaching_preferences','workout_ui_mode','profile_update','profile_clinical_update','food_favorite','grocery_toggle','grocery_batch_toggle','fasting_log','ramadan_mode','seasonal_flex','cycle_gentle_session','body_measurement','streak_freeze','post_feast_rebalance','open_workout_session','save_custom_workout_plan','commit_custom_meal_plan'].includes(action))discardPending(s);
+ if(!['review','adaptation','timezone','notification_preferences','voice_coaching_preferences','workout_ui_mode','profile_update','profile_clinical_update','food_favorite','grocery_toggle','grocery_batch_toggle','fasting_log','ramadan_mode','voluntary_fast_mode','seasonal_flex','cycle_gentle_session','body_measurement','streak_freeze','post_feast_rebalance','open_workout_session','save_custom_workout_plan','commit_custom_meal_plan'].includes(action))discardPending(s);
  if(action==='confirm_schedule'){
   if(!needsScheduleConfirmation(s))throw apiError('SCHEDULE_ALREADY_CONFIRMED','Workout schedule weekday convention has already been confirmed.',{status:400});
   const map=plainRecord(p.dayMap,'dayMap'),before=s.workoutPlan;
@@ -2137,36 +2138,39 @@ export function command(input,action,p){
   const atIso=p.at&&Number.isFinite(Date.parse(p.at))?new Date(Date.parse(p.at)).toISOString():isoNow();
   const fs={...(s.fastingState||{mode:'if_16_8',phase:'eating',windowStart:'12:00',windowEnd:'20:00',startedAt:null,targetEndAt:null,streakDays:0})};
   const presetRaw=p.preset!=null?String(p.preset):null;
-  if(presetRaw&&!['12_12','14_10','16_8','18_6','ramadan'].includes(presetRaw))throw apiError('INVALID_FASTING_REQUEST','preset must be 12_12, 14_10, 16_8, 18_6, or ramadan.',{status:400});
+  if(presetRaw&&!['12_12','14_10','16_8','18_6','ramadan','voluntary_fast'].includes(presetRaw))throw apiError('INVALID_FASTING_REQUEST','preset must be 12_12, 14_10, 16_8, 18_6, ramadan, or voluntary_fast.',{status:400});
   const diseases=new Set(s.profile.diseases||[]);
   const isMaternal=isPregnantStatus(s.profile.maternalStatus)||s.profile.maternalStatus==='breastfeeding';
   const highRisk=isMaternal||diseases.has('diabetes')||diseases.has('diabetes_t1')||diseases.has('diabetes_t2')||diseases.has('kidney');
   const ramadanModeActiveNow=Boolean(s.ramadanMode?.enabled&&!(s.ramadanMode.startDate&&currDate<s.ramadanMode.startDate)&&!(s.ramadanMode.endDate&&currDate>s.ramadanMode.endDate));
-  const effectivePreset=presetRaw||(fs.preset)||(ramadanModeActiveNow?'ramadan':'16_8');
+  const voluntaryFastActiveNow=!ramadanModeActiveNow&&isVoluntaryFastActiveOnDate(s.voluntaryFastMode,currDate);
+  const effectivePreset=presetRaw||(fs.preset)||(ramadanModeActiveNow?'ramadan':(voluntaryFastActiveNow?'voluntary_fast':'16_8'));
   const windowHoursFor=pr=>pr==='12_12'?12:pr==='14_10'?10:pr==='18_6'?6:8;
   if(p.op==='adjust_window'){
    if(isMaternal)throw apiError('MEDICAL_DIET_CONFLICT','Intermittent fasting windows are disabled during pregnancy or breastfeeding.',{status:400});
    if(highRisk&&p.medicalClearanceAcknowledged!==true)throw apiError('RAMADAN_MEDICAL_CLEARANCE_REQUIRED','Confirm medical clearance before adjusting fasting windows with declared diabetes or kidney sensitivity.',{status:400});
    const h=integer(p.ifStartHour??12,0,23,'ifStartHour');
-   const pr=effectivePreset==='ramadan'?'16_8':effectivePreset;
+   const pr=(effectivePreset==='ramadan'||effectivePreset==='voluntary_fast')?'16_8':effectivePreset;
    const wh=windowHoursFor(pr);
    fs.preset=pr;fs.windowHours=wh;fs.mode=`if_${pr}`;
    fs.windowStart=`${String(h).padStart(2,'0')}:00`;fs.windowEnd=`${String((h+wh)%24).padStart(2,'0')}:00`;
    if(s.preferences)s.preferences.eatingStart=fs.windowStart;
   }else if(p.op==='start'){
-   // Require active ramadanMode for Ramadan fasting so preset:'ramadan' cannot bypass maternal IF block (BE-P0-14)
    if(effectivePreset==='ramadan'&&!ramadanModeActiveNow)throw apiError('INVALID_FASTING_REQUEST','Enable ramadan_mode before starting a Ramadan fasting timer.',{status:400});
+   if(effectivePreset==='voluntary_fast'&&!voluntaryFastActiveNow)throw apiError('INVALID_FASTING_REQUEST','Configure voluntary_fast_mode for today before starting a voluntary fasting timer.',{status:400});
    const isRamadan=ramadanModeActiveNow;
-   if(!isRamadan&&isMaternal)throw apiError('MEDICAL_DIET_CONFLICT','Intermittent fasting is disabled during pregnancy or breastfeeding.',{status:400});
-   if(highRisk&&p.medicalClearanceAcknowledged!==true&&!s.ramadanMode?.medicalClearanceAcknowledged)throw apiError('RAMADAN_MEDICAL_CLEARANCE_REQUIRED','Confirm medical clearance before starting a fasting timer with declared high-risk or maternal sensitivity.',{status:400});
-   const pr=isRamadan?'ramadan':effectivePreset;
+   const isVoluntary=!isRamadan&&(effectivePreset==='voluntary_fast'||voluntaryFastActiveNow);
+   if(!isRamadan&&!isVoluntary&&isMaternal)throw apiError('MEDICAL_DIET_CONFLICT','Intermittent fasting is disabled during pregnancy or breastfeeding.',{status:400});
+   if(highRisk&&p.medicalClearanceAcknowledged!==true&&!(isRamadan&&s.ramadanMode?.medicalClearanceAcknowledged)&&!(isVoluntary&&s.voluntaryFastMode?.medicalClearanceAcknowledged))throw apiError('RAMADAN_MEDICAL_CLEARANCE_REQUIRED','Confirm medical clearance before starting a fasting timer with declared high-risk or maternal sensitivity.',{status:400});
+   const pr=isRamadan?'ramadan':(isVoluntary?'voluntary_fast':effectivePreset);
    const defaultFastHours=pr==='12_12'?12:pr==='14_10'?14:pr==='18_6'?18:16;
-   fs.preset=pr;fs.windowHours=isRamadan?null:windowHoursFor(pr);fs.mode=isRamadan?'ramadan':`if_${pr}`;
+   fs.preset=pr;fs.windowHours=(isRamadan||isVoluntary)?null:windowHoursFor(pr);fs.mode=(isRamadan||isVoluntary)?pr:`if_${pr}`;
    fs.phase='fasting';fs.startedAt=atIso;
    let targetHours=p.targetHours!=null?number(p.targetHours,8,24,'targetHours'):defaultFastHours;
-   if(isRamadan&&p.targetHours==null){
-    const [sh,sm]=(s.ramadanMode?.suhoorCutoffTime||'04:20').split(':').map(Number);
-    const [ih,im]=(s.ramadanMode?.iftarTime||'18:05').split(':').map(Number);
+   if((isRamadan||isVoluntary)&&p.targetHours==null){
+    const dawnCfg=isRamadan?s.ramadanMode:s.voluntaryFastMode;
+    const [sh,sm]=(dawnCfg?.suhoorCutoffTime||'04:20').split(':').map(Number);
+    const [ih,im]=(dawnCfg?.iftarTime||'18:05').split(':').map(Number);
     const diffMins=((ih*60+im)-(sh*60+sm)+1440)%1440;
     if(diffMins>=480&&diffMins<=1200)targetHours=Math.round((diffMins/60)*100)/100;
    }
@@ -2182,6 +2186,11 @@ export function command(input,action,p){
   }
   s.fastingState=fs;
  }else if(action==='ramadan_mode'){
+  if(p.dismissSeasonPrompt===true){
+   const dismissedId=p.seasonId!=null?String(p.seasonId).trim().slice(0,64):currDate;
+   s.ramadanMode={...(s.ramadanMode||{enabled:false,iftarTime:'18:05',suhoorCutoffTime:'04:20',workoutTiming:'post_iftar',medicalClearanceAcknowledged:false,startDate:null,endDate:null}),promptDismissedSeasonId:dismissedId||currDate};
+   return s;
+  }
   const enabled=boolean(p.enabled,'enabled');
   const iftarTime=p.iftarTime??s.ramadanMode?.iftarTime??'18:05';
   const suhoorCutoffTime=p.suhoorCutoffTime??p.suhoorTime??s.ramadanMode?.suhoorCutoffTime??'04:20';
@@ -2193,7 +2202,9 @@ export function command(input,action,p){
   if(enabled&&highRisk&&p.medicalClearanceAcknowledged!==true)throw apiError('RAMADAN_MEDICAL_CLEARANCE_REQUIRED','Confirm medical clearance before enabling Ramadan fasting mode with declared high-risk conditions.',{status:400});
   const prevRamadanEnabled=Boolean(s.ramadanMode?.enabled);
   const startDate=enabled?(p.startDate&&validDate(p.startDate)?p.startDate:(s.ramadanMode?.enabled&&s.ramadanMode?.startDate?s.ramadanMode.startDate:currDate)):null;
-  s.ramadanMode={enabled,iftarTime,suhoorCutoffTime,workoutTiming,medicalClearanceAcknowledged:p.medicalClearanceAcknowledged===true,startDate,endDate};
+  const seasonId=p.seasonId!=null?String(p.seasonId).trim().slice(0,64):(s.ramadanMode?.seasonId||null);
+  const promptDismissedSeasonId=!enabled&&seasonId?seasonId:(enabled?null:(s.ramadanMode?.promptDismissedSeasonId||null));
+  s.ramadanMode={enabled,iftarTime,suhoorCutoffTime,workoutTiming,medicalClearanceAcknowledged:p.medicalClearanceAcknowledged===true,startDate,endDate,...(seasonId?{seasonId}:{}),...(promptDismissedSeasonId?{promptDismissedSeasonId}:{})};
   if(enabled){
    s.fastingState={...(s.fastingState||{}),mode:'ramadan',windowStart:iftarTime,windowEnd:suhoorCutoffTime};
    for(const a of s.adaptations||[])if(a.status==='pending'&&a.kind==='calories'&&a.delta<0)a.status='superseded';
@@ -2245,6 +2256,33 @@ export function command(input,action,p){
    nextPlan.changeReason=enabled?'Ramadan meal schedule activated':'Standard meal schedule restored after Ramadan';
    migratePlanGroceryChecks(s,prevPlan.id,nextPlan.id,nextPlan.created_at);
    s.plans.push(nextPlan);s.active_plan_id=nextPlan.id;
+  }
+ }else if(action==='voluntary_fast_mode'){
+  const enabled=boolean(p.enabled,'enabled');
+  const scheduleType=p.scheduleType!=null?String(p.scheduleType):'weekly_days';
+  if(!['single_day','weekly_days'].includes(scheduleType))throw apiError('INVALID_FASTING_REQUEST','voluntary_fast_mode scheduleType must be single_day or weekly_days.',{status:400});
+  const iftarTime=p.iftarTime??s.voluntaryFastMode?.iftarTime??'18:05';
+  const suhoorCutoffTime=p.suhoorCutoffTime??p.suhoorTime??s.voluntaryFastMode?.suhoorCutoffTime??'04:20';
+  const workoutTiming=p.workoutTiming??s.voluntaryFastMode?.workoutTiming??'post_iftar';
+  if(!HHMM_RE.test(iftarTime)||!HHMM_RE.test(suhoorCutoffTime)||!['pre_iftar','post_iftar','post_taraweeh'].includes(workoutTiming))throw apiError('INVALID_RAMADAN_CONFIG','Voluntary fasting requires valid HH:mm iftar and suhoor times and workoutTiming.',{status:400});
+  const rawDates=Array.isArray(p.dates)?p.dates:(scheduleType==='single_day'&&enabled?[currDate]:[]);
+  if(rawDates.length>14)throw apiError('INVALID_FASTING_REQUEST','Voluntary fasting dates list supports up to 14 dates.',{status:400});
+  const cleanDates=[...new Set(rawDates.map(d=>{if(!validDate(d))throw apiError('INVALID_DATE','Invalid calendar date format; expected YYYY-MM-DD.',{status:400,params:{field:'dates'}});return d;}).filter(d=>d>=currDate))].sort();
+  const rawWeekdays=Array.isArray(p.weekdays)?p.weekdays:[];
+  const cleanWeekdays=[...new Set(rawWeekdays.map(w=>integer(w,0,6,'weekdays')))].sort((a,b)=>a-b);
+  if(enabled&&scheduleType==='single_day'&&!cleanDates.length)throw apiError('INVALID_FASTING_REQUEST','Provide at least one upcoming date for single_day voluntary fasting.',{status:400});
+  if(enabled&&scheduleType==='weekly_days'&&!cleanWeekdays.length&&!cleanDates.length)throw apiError('INVALID_FASTING_REQUEST','Select at least one weekday or date when enabling voluntary fasting.',{status:400});
+  const diseases=new Set(s.profile.diseases||[]);
+  const highRisk=isPregnantStatus(s.profile.maternalStatus)||s.profile.maternalStatus==='breastfeeding'||diseases.has('diabetes')||diseases.has('diabetes_t1')||diseases.has('diabetes_t2')||diseases.has('kidney');
+  if(enabled&&highRisk&&p.medicalClearanceAcknowledged!==true)throw apiError('RAMADAN_MEDICAL_CLEARANCE_REQUIRED','Confirm medical clearance before enabling fasting mode with declared high-risk conditions.',{status:400});
+  s.voluntaryFastMode={enabled,scheduleType,dates:cleanDates,weekdays:cleanWeekdays,iftarTime,suhoorCutoffTime,workoutTiming,medicalClearanceAcknowledged:p.medicalClearanceAcknowledged===true};
+  if(!enabled&&s.fastingState?.mode==='voluntary_fast'){
+   const startStr=s.preferences?.eatingStart||'12:00';
+   const [hh,mm]=startStr.split(':').map(Number);
+   const savedIf=normalizeFastingPreset(s.preferences?.ifPreset??s.preferences?.fasting,'16_8');
+   const wh=savedIf?.windowHours||8;
+   const endStr=`${String((hh+wh)%24).padStart(2,'0')}:${String(mm||0).padStart(2,'0')}`;
+   s.fastingState={...(s.fastingState||{}),mode:s.preferences?.diet==='intermittent_fasting'?`if_${savedIf.preset}`:'off',preset:s.preferences?.diet==='intermittent_fasting'?savedIf.preset:null,windowHours:s.preferences?.diet==='intermittent_fasting'?wh:null,phase:'eating',startedAt:null,targetEndAt:null,windowStart:startStr,windowEnd:endStr};
   }
  }else if(action==='body_measurement'){
   const date=dateForLog(p.date||currDate,s);

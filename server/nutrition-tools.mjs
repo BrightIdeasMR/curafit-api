@@ -585,42 +585,82 @@ export async function submitBarcode(db, userId, body = {}) {
   return { barcode: ean, ean, nameEn, status: 'pending_review', createdAt: now };
 }
 
-export function getFastingState(s, now = clockNow()) {
+export function isVoluntaryFastActiveOnDate(voluntaryFast, dateIso) {
+  if (!voluntaryFast?.enabled || !dateIso) return false;
+  const scheduleType = voluntaryFast.scheduleType === 'single_day' ? 'single_day' : 'weekly_days';
+  if (scheduleType === 'single_day') {
+    return Array.isArray(voluntaryFast.dates) && voluntaryFast.dates.includes(dateIso);
+  }
+  const weekday = new Date(`${dateIso}T12:00:00Z`).getUTCDay();
+  const matchesWeekday = Array.isArray(voluntaryFast.weekdays) && voluntaryFast.weekdays.includes(weekday);
+  const matchesExtraDate = Array.isArray(voluntaryFast.dates) && voluntaryFast.dates.includes(dateIso);
+  return Boolean(matchesWeekday || matchesExtraDate);
+}
+
+export function normalizeVoluntaryFastConfig(raw) {
+  const src = raw && typeof raw === 'object' ? raw : {};
+  return {
+    enabled: Boolean(src.enabled),
+    scheduleType: src.scheduleType === 'single_day' ? 'single_day' : 'weekly_days',
+    dates: Array.isArray(src.dates) ? src.dates : [],
+    weekdays: Array.isArray(src.weekdays) ? src.weekdays : [],
+    iftarTime: src.iftarTime || '18:05',
+    suhoorCutoffTime: src.suhoorCutoffTime || '04:20',
+    workoutTiming: src.workoutTiming || 'post_iftar',
+    medicalClearanceAcknowledged: src.medicalClearanceAcknowledged === true
+  };
+}
+
+export function getFastingState(s, now = clockNow(), globalRamadanSeason = null) {
   const tz = s.profile?.timezone || 'Africa/Cairo';
   const today = localDate(now, tz);
-  const storedRamadan = s.ramadanMode || { enabled: false, iftarTime: '18:05', suhoorCutoffTime: '04:20', workoutTiming: 'post_iftar', medicalClearanceAcknowledged: false, startDate: null, endDate: null };
+  const storedRamadan = s.ramadanMode || { enabled: false, iftarTime: '18:05', suhoorCutoffTime: '04:20', workoutTiming: 'post_iftar', medicalClearanceAcknowledged: false, endDate: null };
   const ramadanNotStarted = Boolean(storedRamadan.enabled && storedRamadan.startDate && today < storedRamadan.startDate);
   const ramadanExpired = Boolean(storedRamadan.enabled && storedRamadan.endDate && today > storedRamadan.endDate);
   const ramadan = ramadanExpired
     ? { ...storedRamadan, enabled: false, autoRevertedOn: storedRamadan.endDate }
     : (ramadanNotStarted ? { ...storedRamadan, enabled: false, scheduledStartDate: storedRamadan.startDate } : storedRamadan);
+  const voluntaryFastConfig = s.voluntaryFastMode ? normalizeVoluntaryFastConfig(s.voluntaryFastMode) : undefined;
+  const voluntaryFastActiveToday = !ramadan.enabled && isVoluntaryFastActiveOnDate(voluntaryFastConfig, today);
   const fs = s.fastingState || { mode: 'off', phase: 'eating', windowStart: '12:00', windowEnd: '20:00', startedAt: null, targetEndAt: null, streakDays: 0 };
   const activeIfMode = (fs.mode && fs.mode.startsWith('if_')) ? fs.mode : (s.preferences?.diet === 'intermittent_fasting' ? 'if_16_8' : 'off');
-  const mode = ramadan.enabled ? 'ramadan' : activeIfMode;
-  const eatingHours = mode === 'ramadan'
+  const mode = ramadan.enabled
+    ? 'ramadan'
+    : (voluntaryFastActiveToday ? 'voluntary_fast' : activeIfMode);
+  const isDawnToSunsetFast = mode === 'ramadan' || mode === 'voluntary_fast';
+  const eatingHours = isDawnToSunsetFast
     ? null
     : (fs.windowHours || (mode === 'if_12_12' ? 12 : mode === 'if_14_10' ? 10 : mode === 'if_18_6' ? 6 : mode === 'if_16_8' ? 8 : null));
-  const fastingHours = mode === 'ramadan'
+  const fastingHours = isDawnToSunsetFast
     ? null
     : (eatingHours != null ? 24 - eatingHours : null);
   const windowHours = eatingHours;
-  const windowStart = ramadan.enabled ? ramadan.iftarTime : (fs.windowStart || s.preferences?.eatingStart || '12:00');
+  const windowStart = ramadan.enabled
+    ? ramadan.iftarTime
+    : (voluntaryFastActiveToday ? voluntaryFastConfig.iftarTime : (fs.windowStart || s.preferences?.eatingStart || '12:00'));
   const computedEnd = (() => {
     const [hh, mm] = String(windowStart).split(':').map(Number);
     if (!Number.isFinite(hh) || !Number.isFinite(mm)) return '20:00';
     return `${String((hh + (windowHours || 8)) % 24).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
   })();
-  const windowEnd = ramadan.enabled ? ramadan.suhoorCutoffTime : (fs.windowEnd || computedEnd);
-  let phase = fs.phase || 'eating';
-  const effectiveStartedAt = ramadan.enabled && fs.mode !== 'ramadan' ? null : (fs.startedAt || null);
-  const effectiveTargetEndAt = ramadan.enabled && fs.mode !== 'ramadan' ? null : (fs.targetEndAt || null);
-  if (mode !== 'off' && !effectiveStartedAt) {
+  const windowEnd = ramadan.enabled
+    ? ramadan.suhoorCutoffTime
+    : (voluntaryFastActiveToday ? voluntaryFastConfig.suhoorCutoffTime : (fs.windowEnd || computedEnd));
+  let phase = mode === 'off' ? 'eating' : (fs.phase || 'eating');
+  const timerMatchesMode = (ramadan.enabled && fs.mode === 'ramadan') ||
+    (voluntaryFastActiveToday && fs.mode === 'voluntary_fast') ||
+    (!isDawnToSunsetFast && mode !== 'off' && fs.mode !== 'ramadan' && fs.mode !== 'voluntary_fast');
+  const effectiveStartedAt = !timerMatchesMode ? null : (fs.startedAt || null);
+  const effectiveTargetEndAt = !timerMatchesMode ? null : (fs.targetEndAt || null);
+  if (mode === 'off') {
+    phase = 'eating';
+  } else if (!effectiveStartedAt) {
     const parts = localTimeParts(now, tz);
     const cur = parts.time.slice(0, 5);
     if (windowStart <= windowEnd) {
       phase = (cur >= windowStart && cur < windowEnd) ? 'eating' : 'fasting';
     } else {
-      // Overnight eating window (Ramadan Iftar -> Suhoor)
+      // Overnight eating window (dawn-to-sunset Iftar -> Suhoor)
       phase = (cur >= windowStart || cur < windowEnd) ? 'eating' : 'fasting';
     }
   }
@@ -631,6 +671,15 @@ export function getFastingState(s, now = clockNow()) {
     today > storedRamadan.endDate &&
     !flexActive &&
     !flex?.dismissedAfterEndDate
+  );
+  const ramadanSeasonActive = Boolean(globalRamadanSeason?.active);
+  const ramadanSeasonId = globalRamadanSeason?.seasonId || null;
+  const promptDismissedId = storedRamadan.promptDismissedSeasonId || null;
+  const activePromptKey = ramadanSeasonId || globalRamadanSeason?.startDate || 'active';
+  const ramadanPromptAvailable = Boolean(
+    ramadanSeasonActive &&
+    !ramadan.enabled &&
+    promptDismissedId !== activePromptKey
   );
   const activePlanObj = activePlan(s);
   const maternalStatus = s.profile?.maternalStatus || 'none';
@@ -648,11 +697,20 @@ export function getFastingState(s, now = clockNow()) {
     endDate: ramadan.enabled ? (ramadan.endDate || null) : (flexActive ? (flex.endDate || null) : null),
     maintenanceTargetKcal,
     eidTransitionAvailable,
-    hydrationWindowActive: ramadan.enabled ? phase === 'eating' : false
+    hydrationWindowActive: isDawnToSunsetFast ? phase === 'eating' : false,
+    ramadanSeasonActive,
+    ...(ramadanSeasonActive ? {
+      ramadanSeasonId,
+      ramadanSeasonStartDate: globalRamadanSeason?.startDate || null,
+      ramadanSeasonEndDate: globalRamadanSeason?.endDate || null
+    } : {}),
+    ramadanPromptAvailable
   };
   return {
     mode,
-    preset: fs.preset || (mode === 'ramadan' ? 'ramadan' : (mode.startsWith('if_') ? mode.slice(3) : null)),
+    preset: (mode === 'ramadan' || mode === 'voluntary_fast')
+      ? mode
+      : (fs.preset || (mode.startsWith('if_') ? mode.slice(3) : null)),
     windowHours,
     eatingHours,
     fastingHours,
@@ -663,6 +721,8 @@ export function getFastingState(s, now = clockNow()) {
     targetEndAt: effectiveTargetEndAt,
     ramadanConfig: ramadan,
     ramadanMode: ramadan,
+    voluntaryFastConfig,
+    voluntaryFastActiveToday,
     seasonalContext,
     streakDays: fs.streakDays || 0
   };

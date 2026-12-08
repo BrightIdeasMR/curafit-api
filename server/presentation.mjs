@@ -161,8 +161,10 @@ export const presentBootstrap=(s,extras={})=>{
    ...(extras.signedAvatarUrl!==undefined?{avatarUrl:extras.signedAvatarUrl}:{})
   };
  })();
- const fastingState=getFastingState(s,clockNow());
- const {ramadanMode:fastingRamadanMode,ramadanConfig:_compactRamadanConfig,seasonalContext:fastingSeasonalContext,...compactFastingState}=fastingState;
+ const fastingState=getFastingState(s,clockNow(),extras.globalRamadanSeason||null);
+ const {ramadanMode:fastingRamadanMode,ramadanConfig:_compactRamadanConfig,seasonalContext:rawSeasonalContext,voluntaryFastActiveToday:rawVolActive,...compactFastingBase}=fastingState;
+ const compactFastingState={...compactFastingBase,...(rawVolActive?{voluntaryFastActiveToday:true}:{})};
+ const fastingSeasonalContext=rawSeasonalContext?(()=>{const {ramadanSeasonActive,ramadanPromptAvailable,...rest}=rawSeasonalContext;return {...rest,...(ramadanSeasonActive?{ramadanSeasonActive:true}:{}),...(ramadanPromptAvailable?{ramadanPromptAvailable:true}:{})};})():null;
  const cycleState=bootstrapCycleSummary(s,clockNow());
  const dashboardDensity=s.preferences?.dashboardDensity||s.profile?.dashboardDensity||'simple';
  const effectiveTargetKcal=fastingState.seasonalContext?.maintenanceTargetKcal??todayDiary.planEnergy;

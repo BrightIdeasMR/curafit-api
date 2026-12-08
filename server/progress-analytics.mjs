@@ -374,7 +374,7 @@ export function buildWidgetSnapshot(s, now = clockNow(), extras = {}) {
   const plan = activePlan(s);
   const planDay = plan?.days?.find(d => d.date === date);
   const targets = planDay?.targets || plan?.targets || null;
-  const fasting = getFastingState(s, now);
+  const fasting = getFastingState(s, now, extras?.globalRamadanSeason || null);
   const baseTargetKcal = diary.planEnergy != null ? Number(diary.planEnergy) : (targets?.energy != null ? Number(targets.energy) : null);
   const targetKcal = fasting.seasonalContext?.maintenanceTargetKcal != null ? Number(fasting.seasonalContext.maintenanceTargetKcal) : baseTargetKcal;
   const consumedKcal = diary.totals.energy != null ? Number(diary.totals.energy) : 0;

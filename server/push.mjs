@@ -8,7 +8,7 @@ import { createApiError, logEvent } from './logger.mjs';
 import { isoNow, clockNow } from './clock.mjs';
 import { localTimeParts, validTimeZone, normalizeLocale, dateOffset } from '../coaching-shared.mjs';
 import { computeStreakAndEngagement } from './progress-analytics.mjs';
-import { getFastingState } from './nutrition-tools.mjs';
+import { getFastingState, isVoluntaryFastActiveOnDate } from './nutrition-tools.mjs';
 import { computeWorkoutPrs } from './workouts-insights.mjs';
 import { dailyWaterTarget } from './coaching.mjs';
 import { computeEffectiveHydrationForDate } from './hydration-credit.mjs';
@@ -82,6 +82,13 @@ export function isFastingFoodHydrationSuppressed(account, hhmm, today, nowMs = c
     const suhoor = account.ramadanMode.suhoorCutoffTime || '04:20';
     const iftar = account.ramadanMode.iftarTime || '18:05';
     // Suppress food & hydration reminders throughout Ramadan daylight fasting hours
+    if (isTimeInSpan(hhmm, suhoor, iftar)) return true;
+  }
+  const voluntaryActive = !ramadanActive && isVoluntaryFastActiveOnDate(account.voluntaryFastMode, today);
+  if (voluntaryActive) {
+    const suhoor = account.voluntaryFastMode.suhoorCutoffTime || '04:20';
+    const iftar = account.voluntaryFastMode.iftarTime || '18:05';
+    // Suppress food & hydration reminders during dawn-to-sunset voluntary fasting hours
     if (isTimeInSpan(hhmm, suhoor, iftar)) return true;
   }
   const fs = account.profile ? getFastingState(account, nowMs) : (account.fastingState || {});
@@ -285,9 +292,11 @@ function resolveScheduledWorkoutTimeHhmm(account, today) {
   const explicit = prefs.preferredWorkoutTime || account?.onboarding?.workoutPrefs?.preferredWorkoutTime;
   if (explicit && hhmmToMinutes(explicit) != null) return explicit;
   const ramadanActive = isRamadanActiveOnDate(account?.ramadanMode, today);
-  if (ramadanActive) {
-    const iftarMins = hhmmToMinutes(account.ramadanMode.iftarTime || '18:05') ?? (18 * 60 + 5);
-    const timing = account.ramadanMode.workoutTiming || 'post_iftar';
+  const voluntaryActive = !ramadanActive && isVoluntaryFastActiveOnDate(account?.voluntaryFastMode, today);
+  if (ramadanActive || voluntaryActive) {
+    const cfg = ramadanActive ? account.ramadanMode : account.voluntaryFastMode;
+    const iftarMins = hhmmToMinutes(cfg.iftarTime || '18:05') ?? (18 * 60 + 5);
+    const timing = cfg.workoutTiming || 'post_iftar';
     if (timing === 'pre_iftar') return minutesToHhmm(iftarMins - 60);
     if (timing === 'post_taraweeh') return '21:30';
     return minutesToHhmm(iftarMins + 90);
@@ -870,10 +879,12 @@ export async function runScheduledNotifications(env, nowMs = Date.now()) {
         } catch {}
       }
       const ramadanActive = isRamadanActiveOnDate(account?.ramadanMode, today);
+      const voluntaryActive = !ramadanActive && isVoluntaryFastActiveOnDate(account?.voluntaryFastMode, today);
 
-      // 1. Ramadan Suhoor reminder (exempt from Quiet Hours when exemptSuhoorFromQuietHours is true; bounded to startDate..endDate)
-      if (ramadanActive && prefs.ramadanSuhoorReminder === true) {
-        const suhoorH = Number((account.ramadanMode.suhoorCutoffTime || '04:20').slice(0, 2));
+      // 1. Suhoor reminder during active Ramadan or active Voluntary Fast day (exempt from Quiet Hours when exemptSuhoorFromQuietHours is true)
+      if ((ramadanActive || voluntaryActive) && prefs.ramadanSuhoorReminder === true) {
+        const suhoorClock = (ramadanActive ? account.ramadanMode.suhoorCutoffTime : account.voluntaryFastMode.suhoorCutoffTime) || '04:20';
+        const suhoorH = Number(suhoorClock.slice(0, 2));
         const remindH = (suhoorH + 23) % 24;
         if (hour === remindH && (!quiet || prefs.exemptSuhoorFromQuietHours === true)) {
           if (!(await alreadyNoticed(env.DB, userId, 'push_notice_ramadan_suhoor', today))) {
@@ -1172,8 +1183,10 @@ export async function sendFriendChallengeCheerPush(
     }
     const quiet = isWithinQuietHours(hhmm, prefs.quietHoursStart || '22:00', prefs.quietHoursEnd || '08:00');
     const ramadanActive = isRamadanActiveOnDate(account?.ramadanMode, today);
+    const voluntaryActive = !ramadanActive && isVoluntaryFastActiveOnDate(account?.voluntaryFastMode, today);
     const ramadanDaylight = ramadanActive && isTimeInSpan(hhmm, account.ramadanMode.suhoorCutoffTime || '04:20', account.ramadanMode.iftarTime || '18:05');
-    if (quiet || ramadanDaylight) {
+    const voluntaryDaylight = voluntaryActive && isTimeInSpan(hhmm, account.voluntaryFastMode.suhoorCutoffTime || '04:20', account.voluntaryFastMode.iftarTime || '18:05');
+    if (quiet || ramadanDaylight || voluntaryDaylight) {
       suppressed = true;
       continue;
     }

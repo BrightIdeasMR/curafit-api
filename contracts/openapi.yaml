@@ -1543,10 +1543,69 @@ paths:
   /v1/nutrition/fasting-state:
     get:
       operationId: getFastingState
-      summary: Current intermittent fasting / Ramadan timer state and active window
+      summary: Current intermittent fasting, Ramadan, voluntary/Sunnah fasting timer state, active window, and global Ramadan opt-in season metadata
       responses:
         "200":
-          description: Fasting timer state
+          description: Fasting timer state including voluntaryFastConfig, voluntaryFastActiveToday, and seasonalContext.ramadanSeasonActive / ramadanPromptAvailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessEnvelope"
+  /v1/admin/seasonal-campaigns:
+    get:
+      operationId: getAdminSeasonalCampaigns
+      summary: Read global Dashboard-controlled seasonal campaigns such as the Ramadan opt-in season flag (requires ADMIN_API_SECRET)
+      responses:
+        "200":
+          description: Current global seasonal campaign configuration
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessEnvelope"
+  /v1/admin/seasonal-campaigns/ramadan:
+    post:
+      operationId: updateAdminRamadanSeasonCampaign
+      summary: Enable or disable the global Ramadan opt-in season campaign from the admin dashboard (requires ADMIN_API_SECRET)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [enabled]
+              properties:
+                enabled: { type: boolean }
+                seasonId: { type: string }
+                startDate: { type: string, format: date, nullable: true }
+                endDate: { type: string, format: date, nullable: true }
+                defaultIftarTime: { type: string, example: "18:05" }
+                defaultSuhoorCutoffTime: { type: string, example: "04:20" }
+      responses:
+        "200":
+          description: Updated global Ramadan season configuration
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessEnvelope"
+  /v1/dev/seasonal-campaigns/ramadan:
+    post:
+      operationId: updateDevSandboxRamadanSeasonCampaign
+      summary: Cloud Dev QA endpoint to toggle the global Ramadan opt-in season campaign (gated behind ALLOW_DEV_ENTITLEMENT_SANDBOX=true)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [enabled]
+              properties:
+                enabled: { type: boolean }
+                seasonId: { type: string }
+                startDate: { type: string, format: date, nullable: true }
+                endDate: { type: string, format: date, nullable: true }
+      responses:
+        "200":
+          description: Updated global Ramadan season configuration
           content:
             application/json:
               schema:
@@ -3598,6 +3657,7 @@ components:
             - grocery_batch_toggle
             - fasting_log
             - ramadan_mode
+            - voluntary_fast_mode
             - seasonal_flex
             - dining_out_log
             - post_feast_rebalance
@@ -3638,7 +3698,7 @@ components:
             - coaching_ack
         payload:
           type: object
-          description: Action-specific payload (e.g., commit_custom_meal_plan supports slots, dailyDrinks, autoFillGaps, preserveToday, disableRoutine; food_entry supports breakfast/lunch/dinner/snack/drinks/suhoor/iftar/ramadan_snack).
+          description: Action-specific payload (e.g., commit_custom_meal_plan supports slots, dailyDrinks, autoFillGaps, preserveToday, disableRoutine; food_entry supports breakfast/lunch/dinner/snack/drinks/suhoor/iftar/ramadan_snack; ramadan_mode supports dismissSeasonPrompt and seasonId; voluntary_fast_mode supports enabled, scheduleType [single_day|weekly_days], dates, weekdays [js_sunday_0], iftarTime, suhoorCutoffTime, workoutTiming, medicalClearanceAcknowledged).
     CommandReceiptResponse:
       allOf:
         - $ref: "#/components/schemas/SuccessEnvelope"
