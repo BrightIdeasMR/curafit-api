@@ -667,6 +667,155 @@ function preparePool(lib, prefs, profile = null, includeRegional = true, selecti
   for(const group of groups.values())named.push(...group.sort((a,b)=>rank(a.id)-rank(b.id)||a.id.localeCompare(b.id)).slice(0,4));
   return named;
 }
+const MENA_FALLBACK_REGIONS = ["egypt", "levant", "gulf", "maghreb"];
+const BUDGET_FALLBACK_WARNING_CODE = "PLAN_BUDGET_FALLBACK_ACTIVE";
+const BUDGET_FALLBACK_WARNING_MSG =
+  "To keep every meal aligned with your exclusions, our specialists included a wider budget tier for the limited meal slot while keeping your other meals within your selected budget.";
+const REGIONAL_FALLBACK_WARNING_CODE = "PLAN_REGIONAL_FALLBACK_ACTIVE";
+const REGIONAL_FALLBACK_WARNING_MSG =
+  "To keep every meal aligned with your exclusions, our specialists included compatible dishes from neighboring regional kitchens for the limited meal slot.";
+
+function poolDedupKey(t) {
+  return JSON.stringify(t.items.map((i) => [i.key, Number(i.grams)]).sort());
+}
+
+function buildFallbackMetadata(budgetFallbackUsed, regionalFallbackUsed) {
+  const warnings = [];
+  const warningCodes = [];
+  if (budgetFallbackUsed) {
+    warnings.push(BUDGET_FALLBACK_WARNING_MSG);
+    warningCodes.push(BUDGET_FALLBACK_WARNING_CODE);
+  }
+  if (regionalFallbackUsed) {
+    warnings.push(REGIONAL_FALLBACK_WARNING_MSG);
+    warningCodes.push(REGIONAL_FALLBACK_WARNING_CODE);
+  }
+  return { warnings, warningCodes };
+}
+
+/**
+ * Builds a meal candidate pool that strictly enforces all clinical, dietary, protein-pillar,
+ * and food exclusions on every meal, while expanding ONLY starved meal slots across:
+ * 1) higher budget tiers in the user's region, and then
+ * 2) compatible neighboring MENA regional kitchens for that starved slot.
+ */
+function preparePoolWithSlotFallbacks(
+  lib,
+  prefs,
+  slots,
+  profile = null,
+  includeRegional = true,
+  selectionSeed = null,
+  options = {},
+) {
+  const primaryPool = preparePool(lib, prefs, profile, includeRegional, selectionSeed);
+  const poolMap = new Map();
+  for (const t of primaryPool) {
+    poolMap.set(poolDedupKey(t), { ...t, meal_slots: [...t.meal_slots] });
+  }
+  const mergeSlotTemplates = (templates, slotName) => {
+    for (const t of templates) {
+      const key = poolDedupKey(t);
+      const existing = poolMap.get(key);
+      if (existing) {
+        if (!existing.meal_slots.includes(slotName)) {
+          existing.meal_slots = [...existing.meal_slots, slotName];
+        }
+      } else {
+        poolMap.set(key, { ...t, meal_slots: [slotName] });
+      }
+    }
+  };
+
+  const requiredSlots = [...new Set(slots.map((s) => s.slot))];
+  const userRegion = prefs.region ?? "egypt";
+  const userBudget = prefs.budget ?? "medium";
+  const higherBudgets = ["medium", "high"].filter((b) => tiers[b] > tiers[userBudget]);
+  const otherRegions =
+    userRegion === "any" ? [] : MENA_FALLBACK_REGIONS.filter((r) => r !== userRegion);
+  const regionalBudgetLadder = [userBudget, ...higherBudgets];
+  const budgetFallbackSlots = [];
+  const regionalFallbackSlots = [];
+
+  if (options.expandCrossRegionAllSlots && otherRegions.length) {
+    for (const slotName of requiredSlots) {
+      const regCandidates = [];
+      for (const fallbackRegion of otherRegions) {
+        const regPool = preparePool(
+          lib,
+          { ...prefs, region: fallbackRegion },
+          profile,
+          includeRegional,
+          selectionSeed,
+        ).filter((t) => t.meal_slots.includes(slotName));
+        regCandidates.push(...regPool);
+      }
+      if (regCandidates.length > 0) {
+        mergeSlotTemplates(regCandidates, slotName);
+        if (!regionalFallbackSlots.includes(slotName)) regionalFallbackSlots.push(slotName);
+      }
+    }
+  }
+
+  for (const slotName of requiredSlots) {
+    const hasSlotTemplate = [...poolMap.values()].some((t) =>
+      t.meal_slots.includes(slotName),
+    );
+    if (hasSlotTemplate) continue;
+
+    let resolvedTier1 = false;
+    for (const nextBudget of higherBudgets) {
+      const widened = preparePool(
+        lib,
+        { ...prefs, budget: nextBudget },
+        profile,
+        includeRegional,
+        selectionSeed,
+      ).filter((t) => t.meal_slots.includes(slotName));
+      if (widened.length > 0) {
+        mergeSlotTemplates(widened, slotName);
+        if (!budgetFallbackSlots.includes(slotName)) budgetFallbackSlots.push(slotName);
+        resolvedTier1 = true;
+        break;
+      }
+    }
+    if (resolvedTier1 || !otherRegions.length) continue;
+
+    for (const candidateBudget of regionalBudgetLadder) {
+      const crossRegionCandidates = [];
+      for (const fallbackRegion of otherRegions) {
+        const regPool = preparePool(
+          lib,
+          { ...prefs, region: fallbackRegion, budget: candidateBudget },
+          profile,
+          includeRegional,
+          selectionSeed,
+        ).filter((t) => t.meal_slots.includes(slotName));
+        crossRegionCandidates.push(...regPool);
+      }
+      if (crossRegionCandidates.length > 0) {
+        mergeSlotTemplates(crossRegionCandidates, slotName);
+        if (!regionalFallbackSlots.includes(slotName)) regionalFallbackSlots.push(slotName);
+        if (tiers[candidateBudget] > tiers[userBudget] && !budgetFallbackSlots.includes(slotName)) {
+          budgetFallbackSlots.push(slotName);
+        }
+        break;
+      }
+    }
+  }
+
+  const budgetUsed = Boolean(options.budgetFallbackApplied) || budgetFallbackSlots.length > 0;
+  const regionalUsed = Boolean(options.regionalFallbackApplied) || regionalFallbackSlots.length > 0;
+  const { warnings, warningCodes } = buildFallbackMetadata(budgetUsed, regionalUsed);
+
+  return {
+    pool: [...poolMap.values()],
+    budgetFallbackSlots,
+    regionalFallbackSlots,
+    warnings,
+    warningCodes,
+  };
+}
 export function planningTemplates(lib, prefs, includeRegional = true, profile = null) {
   const region = prefs.region ?? 'egypt';
   let base;
@@ -826,6 +975,26 @@ export function mealAvailability(prefs, lib, profile = null) {
   }
   return {minimum:MIN_MEAL_CHOICES, choices, sufficient:Object.values(choices).every((n) => n >= MIN_MEAL_CHOICES)};
 }
+export function mealAvailabilityWithFallback(prefs, lib, profile = null) {
+  const p = validatePreferences(prefs, lib);
+  const slots = daySlots(p.meals, p.diet);
+  const fallbackRes = preparePoolWithSlotFallbacks(lib, p, slots, profile);
+  const pool = fallbackRes.pool;
+  const choices = {};
+  for (const slot of new Set(slots.map((s) => s.slot))) {
+    choices[slot] = new Set(pool.filter((t) => t.meal_slots.includes(slot))
+      .map((t) => JSON.stringify([...new Set(t.items.map((i) => lib.ingredients[i.key].food_id))].sort()))).size;
+  }
+  return {
+    minimum: MIN_MEAL_CHOICES,
+    choices,
+    sufficient: Object.values(choices).every((n) => n >= MIN_MEAL_CHOICES),
+    warnings: fallbackRes.warnings,
+    warningCodes: fallbackRes.warningCodes,
+    budgetFallbackSlots: fallbackRes.budgetFallbackSlots,
+    regionalFallbackSlots: fallbackRes.regionalFallbackSlots,
+  };
+}
 export function checkPlanFeasibility(profile, prefs, lib, seed = 'preview') {
   const p = validatePreferences(prefs, lib);
   const targets = applyDietMacroTargets(estimateNeeds(profile), p.diet, profile);
@@ -839,8 +1008,9 @@ export function checkPlanFeasibility(profile, prefs, lib, seed = 'preview') {
     const raw = snap?.values?.saturated ?? snap?.estimated_values?.saturated;
     return raw != null && Number.isFinite(Number(raw)) ? Number(raw) * 9 : 0;
   };
-  const tryFeasible = (includeRegional) => {
-    const pool = preparePool(lib, p, profile, includeRegional, seed);
+  const tryFeasible = (includeRegional, effectivePrefs = p, poolOpts = {}) => {
+    const poolResult = preparePoolWithSlotFallbacks(lib, effectivePrefs, slots, profile, includeRegional, seed, poolOpts);
+    const pool = poolResult.pool;
     for (const slot of slots) {
       if (!pool.some((t) => t.meal_slots.includes(slot.slot))) {
         return {
@@ -871,7 +1041,7 @@ export function checkPlanFeasibility(profile, prefs, lib, seed = 'preview') {
     for (const slot of slots) {
       const desired = targets.energy * slot.share;
       const protein = targets.protein * slot.share;
-      const slotPool = egyptianSlotPool(pool, p.region, slot.slot);
+      const slotPool = egyptianSlotPool(pool, effectivePrefs.region, slot.slot);
       const usedSod = sodiumLimitMg != null ? meals.reduce((s, m) => s + Number(m.snapshot.values.sodium || 0), 0) : 0;
       const usedSat = hasCholesterol ? meals.reduce((s, m) => s + snapSatKcal(m.snapshot), 0) : 0;
       const usedCarbs = (p.diet === 'keto' || p.diet === 'low_carb') ? meals.reduce((s, m) => s + Number(m.snapshot.values.carbs || 0), 0) : 0;
@@ -1010,12 +1180,43 @@ export function checkPlanFeasibility(profile, prefs, lib, seed = 'preview') {
         stage: 'NUTRIENT_TARGETS_UNMET'
       };
     }
-    return { feasible: true };
+    return {
+      feasible: true,
+      warnings: poolResult.warnings,
+      warningCodes: poolResult.warningCodes,
+    };
   };
   const primary = tryFeasible(true);
   if (primary.feasible) return primary;
   const fallback = tryFeasible(false);
-  return fallback.feasible ? fallback : primary;
+  if (fallback.feasible) return fallback;
+  const retryableStages = new Set([
+    'NO_CANDIDATE_WITHIN_DIET_LIMITS',
+    'ASSERT_DIET_DAY_FAILED',
+    'NUTRIENT_TARGETS_UNMET',
+  ]);
+  if (retryableStages.has(primary.stage) || retryableStages.has(fallback.stage)) {
+    const higherBudgets = ['medium', 'high'].filter((b) => tiers[b] > tiers[p.budget]);
+    for (const nextBudget of higherBudgets) {
+      const bRes = tryFeasible(true, { ...p, budget: nextBudget }, { budgetFallbackApplied: true });
+      if (bRes.feasible) return bRes;
+    }
+    if ((p.region ?? 'egypt') !== 'any') {
+      for (const candidateBudget of [p.budget, ...higherBudgets]) {
+        const rRes = tryFeasible(
+          true,
+          { ...p, budget: candidateBudget },
+          {
+            expandCrossRegionAllSlots: true,
+            budgetFallbackApplied: tiers[candidateBudget] > tiers[p.budget],
+            regionalFallbackApplied: true,
+          },
+        );
+        if (rRes.feasible) return rRes;
+      }
+    }
+  }
+  return primary;
 }
 export function blockedExclusionSlots(before, after, lib) {
   const previous = mealAvailability(before, lib), next = mealAvailability(after, lib);
@@ -1435,43 +1636,73 @@ const RETRYABLE_MAKE_WEEK_CODES = new Set([
 ]);
 export function makeWeek(profile, prefs, lib, startDate, seed = "1", acceptedEnergy = null) {
   let lastError, bestPlan = null, bestScore = Infinity;
-  for(let attempt=0;attempt<4;attempt++){
-    try{
-      const plan=buildWeek(profile,prefs,lib,startDate,attempt?String(seed)+':restart:'+attempt:seed,acceptedEnergy);
-      plan.id='plan-'+String(seed);
-      // A larger catalog can change greedy choices. Spend the existing bounded
-      // restart budget on quality too; retain the best valid week if no tighter fit exists.
-      const score=plan.days.reduce((sum,day)=>sum+repairObjective(day.summary,day.targets),0);
-      if(score<bestScore){bestPlan=plan;bestScore=score;}
-      if(plan.days.every(day=>!needsNutritionImprovement(day.summary,day.targets)))return plan;
-    }catch(error){
-      const stage=error.fieldErrors?.[0]?.code;
-      const isRetryablePlanErr=error.code==='PLAN_CONSTRAINTS_UNMET'&&['NUTRIENT_TARGETS_UNMET','NO_CANDIDATE_WITHIN_DIET_LIMITS'].includes(stage);
-      if(!isRetryablePlanErr&&!(RETRYABLE_MAKE_WEEK_CODES.has(error.code)&&error.code!=='PLAN_CONSTRAINTS_UNMET'))throw error;
-      lastError=error;
+  const basePrefs = validatePreferences(prefs, lib);
+  const runAttempts = (attemptCount, effectivePrefs, includeRegional, fallbackOpts = {}) => {
+    for (let attempt = 0; attempt < attemptCount; attempt++) {
+      try {
+        const plan = buildWeek(
+          profile,
+          effectivePrefs,
+          lib,
+          startDate,
+          attempt ? String(seed) + ':restart:' + attempt : seed,
+          acceptedEnergy,
+          includeRegional,
+          { ...fallbackOpts, displayPreferences: basePrefs },
+        );
+        plan.id = 'plan-' + String(seed);
+        // A larger catalog can change greedy choices. Spend the existing bounded
+        // restart budget on quality too; retain the best valid week if no tighter fit exists.
+        const score = plan.days.reduce((sum, day) => sum + repairObjective(day.summary, day.targets), 0);
+        if (score < bestScore) { bestPlan = plan; bestScore = score; }
+        if (plan.days.every(day => !needsNutritionImprovement(day.summary, day.targets))) return plan;
+      } catch (error) {
+        const stage = error.fieldErrors?.[0]?.code;
+        const isRetryablePlanErr = error.code === 'PLAN_CONSTRAINTS_UNMET' && ['NUTRIENT_TARGETS_UNMET', 'NO_CANDIDATE_WITHIN_DIET_LIMITS'].includes(stage);
+        if (!isRetryablePlanErr && !(RETRYABLE_MAKE_WEEK_CODES.has(error.code) && error.code !== 'PLAN_CONSTRAINTS_UNMET')) throw error;
+        lastError = error;
+      }
     }
-  }
+    return null;
+  };
+  const primaryMatch = runAttempts(4, basePrefs, true);
+  if (primaryMatch) return primaryMatch;
   // Keep the established regional library as a fallback when new serving models
   // make a constrained vegan/low-budget search settle at a weaker local optimum.
   // This never relaxes exclusions or accepts a failed week.
-  for(let attempt=0;attempt<2;attempt++){
-    try{
-      const plan=buildWeek(profile,prefs,lib,startDate,attempt?String(seed)+':restart:'+attempt:seed,acceptedEnergy,false);
-      plan.id='plan-'+String(seed);
-      if(plan.days.every(day=>!needsNutritionImprovement(day.summary,day.targets)))return plan;
-      const score=plan.days.reduce((sum,day)=>sum+repairObjective(day.summary,day.targets),0);
-      if(score<bestScore){bestPlan=plan;bestScore=score;}
-    }catch(error){
-      if(!RETRYABLE_MAKE_WEEK_CODES.has(error.code))throw error;
-      lastError=error;
+  const secondaryMatch = runAttempts(2, basePrefs, false);
+  if (secondaryMatch) return secondaryMatch;
+  if (!bestPlan && lastError) {
+    const higherBudgets = ['medium', 'high'].filter((b) => tiers[b] > tiers[basePrefs.budget]);
+    for (const nextBudget of higherBudgets) {
+      const budgetMatch = runAttempts(2, { ...basePrefs, budget: nextBudget }, true, { budgetFallbackApplied: true });
+      if (budgetMatch) return budgetMatch;
+      if (bestPlan) return bestPlan;
+    }
+    if ((basePrefs.region ?? 'egypt') !== 'any') {
+      for (const candidateBudget of [basePrefs.budget, ...higherBudgets]) {
+        const regionMatch = runAttempts(
+          2,
+          { ...basePrefs, budget: candidateBudget },
+          true,
+          {
+            expandCrossRegionAllSlots: true,
+            budgetFallbackApplied: tiers[candidateBudget] > tiers[basePrefs.budget],
+            regionalFallbackApplied: true,
+          },
+        );
+        if (regionMatch) return regionMatch;
+        if (bestPlan) return bestPlan;
+      }
     }
   }
-  if(bestPlan)return bestPlan;
+  if (bestPlan) return bestPlan;
   throw lastError;
 }
-function buildWeek(profile, prefs, lib, startDate, seed, acceptedEnergy, includeRegional = true) {
+function buildWeek(profile, prefs, lib, startDate, seed, acceptedEnergy, includeRegional = true, fallbackOpts = {}) {
   let targets = estimateNeeds(profile);
   const p = validatePreferences(prefs, lib),
+    displayPreferences = fallbackOpts.displayPreferences || p,
     slots = daySlots(p.meals, p.diet);
   // Internal renewal target: fit source portions to the accepted energy while
   // preserving protein, instead of scaling a newly generated higher-energy week.
@@ -1501,7 +1732,8 @@ function buildWeek(profile, prefs, lib, startDate, seed, acceptedEnergy, include
   const schedule=fastingTimes(p,slots.length);
   validDate(startDate);
   validDate(addDays(startDate, 6));
-  const pool = preparePool(lib, p, profile, includeRegional, seed),
+  const poolResult = preparePoolWithSlotFallbacks(lib, p, slots, profile, includeRegional, seed, fallbackOpts),
+    pool = poolResult.pool,
     counts = new Map(),
     templateCounts = new Map(),
     previousSlotFamily = new Map(),
@@ -1509,6 +1741,22 @@ function buildWeek(profile, prefs, lib, startDate, seed, acceptedEnergy, include
     days = [],
     warnings = [],
     fitted = new Map();
+  if (poolResult.warningCodes.length) {
+    const existingNotes = targets.notes || [];
+    const existingCodes = targets.noteCodes || [];
+    const addedNotes = [];
+    const addedCodes = [];
+    poolResult.warningCodes.forEach((code, idx) => {
+      if (!existingCodes.includes(code)) {
+        addedCodes.push(code);
+        addedNotes.push(poolResult.warnings[idx]);
+      }
+    });
+    if (addedCodes.length) {
+      targets.notes = [...existingNotes, ...addedNotes];
+      targets.noteCodes = [...existingCodes, ...addedCodes];
+    }
+  }
   for (const slot of slots)
     if (!pool.some((t) => t.meal_slots.includes(slot.slot)))
       throw planCoverageError('NO_ELIGIBLE_MEAL_FOR_SLOT',
@@ -1945,7 +2193,7 @@ function buildWeek(profile, prefs, lib, startDate, seed, acceptedEnergy, include
     id: "plan-" + String(seed),
     start_date: startDate,
     profile: copy(profile),
-    preferences: copy(p),
+    preferences: copy(displayPreferences),
     targets,
     days,
     warnings,
@@ -2113,7 +2361,7 @@ export function assessDay(summary, targets, opts = {}) {
     out.push(`Estimated daily iron (${micros.iron_mg} mg) is modest for anemia support; pair meals with vitamin C and separate tea/coffee by 2 hours.`);
   return out;
 }
-export function alternatives(meal, prefs, lib, limit = 8, profile = null, accept = () => true, templateFilter = null) {
+export function alternatives(meal, prefs, lib, limit = 8, profile = null, accept = () => true, templateFilter = null, allowSlotFallback = true) {
   if (!Number.isInteger(limit) || limit < 0 || limit > 100)
     throw apiError("INVALID_ALTERNATIVE_LIMIT", "Alternative limit must be an integer between 0 and 100.", { status: 400 });
   if (limit === 0) return [];
@@ -2134,47 +2382,72 @@ export function alternatives(meal, prefs, lib, limit = 8, profile = null, accept
   const canonicalSlot = { suhoor: "breakfast", iftar: "lunch", ramadan_snack: "snack", night_snack: "snack" }[meal.slot] || meal.slot;
   const invE = 1 / Math.max(e, 1);
   const invP = 1 / Math.max(protein, 10);
-  const ranked = preparePool(lib, p, profile)
-    .filter(
-      (t) =>
-        t.meal_slots.includes(canonicalSlot) &&
-        t.id !== meal.snapshot.template_id &&
-        (!templateFilter || templateFilter(t)),
-    )
-    .map((t) => {
-      const parts = fitMealParts(t, e, protein, lib, fitOpts);
-      let energy = 0, prot = 0;
-      for (let idx = 0; idx < parts.length; idx++) {
-        const g = Number(parts[idx].grams);
-        if (!Number.isFinite(g) || g <= 0) continue;
-        const vals = lib.ingredients[parts[idx].key].values;
-        energy += (Number(vals.energy) * g) / 100;
-        prot += (Number(vals.protein) * g) / 100;
-      }
-      const energy_delta = round(energy - e);
-      const protein_delta = round(prot - protein);
-      return {
-        t,
-        parts,
-        rankScore: Math.abs(energy_delta) * invE + Math.abs(protein_delta) * invP,
-      };
-    })
-    .sort((a, b) => a.rankScore - b.rankScore);
-  // Apply day-level rules before limiting results, stopping after enough valid choices.
   const result = [];
-  for (const candidate of ranked) {
-    const key = partsIngredientIdentity(candidate.parts, lib);
-    if (seen.has(key)) continue;
-    const snapshot = snapshotTemplate(candidate.t, candidate.parts, lib);
-    const alternative = {
-      snapshot,
-      energy_delta: round(Number(snapshot.values.energy) - e),
-      protein_delta: round(Number(snapshot.values.protein) - protein),
-    };
-    if (!accept(alternative)) continue;
-    seen.add(key);
-    result.push(alternative);
-    if (result.length === limit) break;
+  const appendMatchingAlternatives = (candidatePool) => {
+    const ranked = candidatePool
+      .filter(
+        (t) =>
+          t.meal_slots.includes(canonicalSlot) &&
+          t.id !== meal.snapshot.template_id &&
+          (!templateFilter || templateFilter(t)),
+      )
+      .map((t) => {
+        const parts = fitMealParts(t, e, protein, lib, fitOpts);
+        let energy = 0, prot = 0;
+        for (let idx = 0; idx < parts.length; idx++) {
+          const g = Number(parts[idx].grams);
+          if (!Number.isFinite(g) || g <= 0) continue;
+          const vals = lib.ingredients[parts[idx].key].values;
+          energy += (Number(vals.energy) * g) / 100;
+          prot += (Number(vals.protein) * g) / 100;
+        }
+        const energy_delta = round(energy - e);
+        const protein_delta = round(prot - protein);
+        return {
+          t,
+          parts,
+          rankScore: Math.abs(energy_delta) * invE + Math.abs(protein_delta) * invP,
+        };
+      })
+      .sort((a, b) => a.rankScore - b.rankScore);
+    // Apply day-level rules before limiting results, stopping after enough valid choices.
+    for (const candidate of ranked) {
+      const key = partsIngredientIdentity(candidate.parts, lib);
+      if (seen.has(key)) continue;
+      const snapshot = snapshotTemplate(candidate.t, candidate.parts, lib);
+      const alternative = {
+        snapshot,
+        energy_delta: round(Number(snapshot.values.energy) - e),
+        protein_delta: round(Number(snapshot.values.protein) - protein),
+      };
+      if (!accept(alternative)) continue;
+      seen.add(key);
+      result.push(alternative);
+      if (result.length === limit) return true;
+    }
+    return false;
+  };
+  if (appendMatchingAlternatives(preparePool(lib, p, profile))) return result;
+  if (allowSlotFallback && result.length === 0) {
+    const higherBudgets = ["medium", "high"].filter((b) => tiers[b] > tiers[p.budget]);
+    for (const nextBudget of higherBudgets) {
+      if (appendMatchingAlternatives(preparePool(lib, { ...p, budget: nextBudget }, profile))) {
+        return result;
+      }
+      if (result.length > 0) return result;
+    }
+    const userRegion = p.region ?? "egypt";
+    if (userRegion !== "any") {
+      const otherRegions = MENA_FALLBACK_REGIONS.filter((r) => r !== userRegion);
+      for (const candidateBudget of [p.budget, ...higherBudgets]) {
+        const regPool = [];
+        for (const fallbackRegion of otherRegions) {
+          regPool.push(...preparePool(lib, { ...p, region: fallbackRegion, budget: candidateBudget }, profile));
+        }
+        appendMatchingAlternatives(regPool);
+        if (result.length > 0) return result;
+      }
+    }
   }
   return result;
 }

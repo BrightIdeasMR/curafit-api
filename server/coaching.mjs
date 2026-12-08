@@ -4,7 +4,7 @@ import {settingsActions,applySettingsCommand,applyVoiceCoachingUpdate} from './c
 import {handleCoachingCommand,currentFeedback} from '../coaching-journey.mjs';
 import {usesKg} from '../exercise-load.mjs';
 import {clockNow,isoNow,clockDate,clockTimeZone} from './clock.mjs';
-import {makeWeek,estimateNeeds,applyDietMacroTargets,fitMeal,planningTemplates,scaleSnapshot,sumSnapshots,assessDay,validatePreferences,nutritionQualityIssues,checkPlanFeasibility,mealAvailability} from '../planner-core.mjs';
+import {makeWeek,estimateNeeds,applyDietMacroTargets,fitMeal,planningTemplates,scaleSnapshot,sumSnapshots,assessDay,validatePreferences,nutritionQualityIssues,checkPlanFeasibility,mealAvailability,mealAvailabilityWithFallback} from '../planner-core.mjs';
 import {DIETS,FIXED_DIET_MEALS,assertDietDay,isDietUnsafeForProfile,normalizeFastingPreset} from '../diet-patterns.mjs';
 import {CLINICAL_CONSTANTS} from '../clinical-constants.mjs';
 import {EXCLUSIONS} from '../planner-exclusions.mjs';
@@ -571,6 +571,8 @@ export function previewPlan(d={}){
  const waterTarget=dailyWaterTarget(mockState,currDate);
  const {restDayWaterTarget,workoutDayWaterTarget}=resolveRestAndWorkoutWaterTargets(mockState,currDate);
  const activeProteinPillars=computeActiveProteinPillars(dietType,declaredDiseases,prefs.excludedGroups);
+ const slotFallbackWarnings=[];
+ const slotFallbackWarningCodes=[];
  if(normalized.serviceTrack!=='workouts_only'){
   if(activeProteinPillars.length===0){
    nutritionFeasible=false;
@@ -580,11 +582,14 @@ export function previewPlan(d={}){
    if(!nutrFeas.feasible){
     nutritionFeasible=false;
     pushConflict(nutrFeas.code||'PLAN_CONSTRAINTS_UNMET',nutrFeas.field||'excludedGroups',nutrFeas.message);
+   }else{
+    if(Array.isArray(nutrFeas.warnings))slotFallbackWarnings.push(...nutrFeas.warnings);
+    if(Array.isArray(nutrFeas.warningCodes))slotFallbackWarningCodes.push(...nutrFeas.warningCodes);
    }
   }
  }
- const extraPreviewWarnings=[];
- const extraPreviewWarningCodes=[];
+ const extraPreviewWarnings=[...slotFallbackWarnings];
+ const extraPreviewWarningCodes=[...slotFallbackWarningCodes];
  if(normalized.serviceTrack!=='workouts_only'&&Number(targets.energy)>=3000&&prefs.meals===2){
   extraPreviewWarnings.push('High daily energy target (>= 3000 kcal) split across 2 meals creates very large meal portions; consider 3-4 meals for comfort and absorption.');
   extraPreviewWarningCodes.push('HIGH_ENERGY_LOW_MEAL_COUNT_WARNING');
@@ -2626,9 +2631,15 @@ export function evaluateEligibility(d={}){
  if(d.serviceTrack!=='workouts_only'&&!reasons.length&&gate.activeProteinPillars.length>0){
   try{
    const checkPrefs=buildNutritionPrefs(d,diseases,resolveRegionInput(d,'egypt'),resolveUnitSystemInput(d,'metric'));
-   const avail=mealAvailability(checkPrefs,library,{diseases,maternalStatus:maternal});
+   const avail=mealAvailabilityWithFallback(checkPrefs,library,{diseases,maternalStatus:maternal});
    if(Object.values(avail.choices||{}).some(n=>n===0)){
     reasons.push({code:'PLAN_CONSTRAINTS_UNMET',severity:'requires_review',message:'Current dietary exclusions leave zero eligible meals for at least one meal slot; relax exclusions or protein choices.'});
+   }else if(Array.isArray(avail.warningCodes)){
+    avail.warningCodes.forEach((code,idx)=>{
+     if(code&&!notes.some(n=>n.code===code)){
+      notes.push({code,severity:'info',message:avail.warnings?.[idx]||''});
+     }
+    });
    }
   }catch{}
  }

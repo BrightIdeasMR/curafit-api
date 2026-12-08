@@ -73,7 +73,7 @@ export function pantryAlternatives(meal,prefs,lib,selected,index=null,limit=12,p
  const predicate=a=>a.snapshot.ingredients.every(i=>keys.has(i.key))&&(!accept||accept(a));
  const templateFilter=t=>t.items.every(i=>keys.has(i.key));
  const rows=index==null
-  ?alternatives(meal,prefs,lib,safeLimit,profile,predicate,templateFilter)
+  ?alternatives(meal,prefs,lib,safeLimit,profile,predicate,templateFilter,false)
   :componentAlternatives(meal.snapshot,index,prefs,lib,meal.slot).filter(predicate);
  return rows.slice(0,safeLimit).map(r=>({...r,matchCoveragePct:100,missingKeys:[]}));
 }

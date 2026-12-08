@@ -770,6 +770,18 @@
       "params": [],
       "message": "Goal pace sets a bounded initial offset; actual energy needs are calibrated from recorded weight trends."
     },
+    "PLAN_BUDGET_FALLBACK_ACTIVE": {
+      "domain": "nutrition",
+      "severity": "info",
+      "params": [],
+      "message": "To keep every meal aligned with your exclusions, our specialists included a wider budget tier for the limited meal slot while keeping your other meals within your selected budget."
+    },
+    "PLAN_REGIONAL_FALLBACK_ACTIVE": {
+      "domain": "nutrition",
+      "severity": "info",
+      "params": [],
+      "message": "To keep every meal aligned with your exclusions, our specialists included compatible dishes from neighboring regional kitchens for the limited meal slot."
+    },
     "PLAN_PREGNANCY_T1_CALIBRATION": {
       "domain": "nutrition",
       "severity": "info",

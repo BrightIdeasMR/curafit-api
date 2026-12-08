@@ -112,6 +112,8 @@ Generated automatically from [`contracts/coaching-codes.json`](../contracts/coac
 | `PLAN_SENIOR_DEFICIT_CAP` | `nutrition` | `info` | — | Senior safety mode (70+): daily calorie deficit capped at -400 kcal. |
 | `PLAN_RECOMPOSITION_MAINTENANCE` | `nutrition` | `info` | — | Body recomposition starts at maintenance calories with progressive resistance training. |
 | `PLAN_ADAPTIVE_GOAL_PACE` | `nutrition` | `info` | — | Goal pace sets a bounded initial offset; actual energy needs are calibrated from recorded weight trends. |
+| `PLAN_BUDGET_FALLBACK_ACTIVE` | `nutrition` | `info` | — | To keep every meal aligned with your exclusions, our specialists included a wider budget tier for the limited meal slot while keeping your other meals within your selected budget. |
+| `PLAN_REGIONAL_FALLBACK_ACTIVE` | `nutrition` | `info` | — | To keep every meal aligned with your exclusions, our specialists included compatible dishes from neighboring regional kitchens for the limited meal slot. |
 | `PLAN_PREGNANCY_T1_CALIBRATION` | `nutrition` | `info` | — | First-trimester pregnancy calibration applied (maintenance baseline, calorie deficits disabled). |
 | `PLAN_PREGNANCY_T2_CALIBRATION` | `nutrition` | `info` | — | Second-trimester pregnancy calibration applied (+340 kcal/day, deficits and extra gain surplus disabled). |
 | `PLAN_PREGNANCY_T3_CALIBRATION` | `nutrition` | `info` | — | Third-trimester pregnancy calibration applied (+450 kcal/day, deficits and extra gain surplus disabled). |
