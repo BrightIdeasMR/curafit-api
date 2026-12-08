@@ -40,10 +40,10 @@ All counts are automatically verified in CI and local checks via `node scripts/c
 
 ## 3. Clinical Exclusions & Conservative Guardrails
 
-CuraFit is a **general adult nutrition and fitness planner (`18–70` years)** and is not a medical device or clinical substitute:
+CuraFit supports adults aged **`18–95` years** (with automatic conservative protective floors for seniors `70+`) across `22` clinical wellness conditions, and is not a medical device or clinical substitute:
 
 1. **Blocked Profiles Routed to `requires_review`:**
-   - Diabetes (`diabetes`), chronic kidney/liver/cardiac contraindications, pregnancy or lactation (`maternalStatus !== 'none'`), acute unmanaged injuries, age outside `18–70`, BMI outside `12.5–65`, or weight-loss requests when `BMI < 18.5`.
+   - Diabetes (`diabetes_t1`, `diabetes_t2`, or legacy `diabetes`), chronic kidney/liver/cardiac contraindications, pregnancy or lactation (`maternalStatus !== 'none'`), acute unmanaged injuries, age outside `18–95`, BMI outside `12.5–65`, or weight-loss requests when `BMI < 18.5`.
 2. **Hypertension (`hypertension`) & Verified Sodium Gate:**
    - All dietary patterns selected with `hypertension` enforce verified reference sodium (`sodium != null && sodium <= 2300 mg/day` before added table salt) inside `assertDietDay`, `makeWeek`, and `review`.
    - Foods missing verified sodium measurements (`bread`, `shawarma_chicken`, `shawarma_beef`, `tabbouleh`, `fattoush`, `babaghanouj`) and high-salt cheeses (`feta`) are excluded automatically under `hypertension`, substituting verified whole-wheat bread (`wholebread`).

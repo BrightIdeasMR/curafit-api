@@ -10,8 +10,8 @@ Switch between environments using `contracts/openapi.yaml` servers (`curafit-api
 
 | Environment Name | `baseUrl` | Cloudflare Worker / D1 | Purpose |
 | :--- | :--- | :--- | :--- |
-| **CuraFit — Cloud Dev** | `https://curafit-api-dev.egypt-nutrition-coach.workers.dev` | `curafit-api-dev` / `curafit-db-dev` | Feature development & staging on Cloudflare edge (`dev` branch, full clone of Prod D1) |
-| **CuraFit — Production** | `https://curafit-api.egypt-nutrition-coach.workers.dev` | `curafit-api` / `egypt-nutrition-coaching` | Live Cloudflare Workers + D1 production server (`main` branch) |
+| **CuraFit — Cloud Dev** | `https://curafit-api-dev.bright-ideas.workers.dev` | `curafit-api-dev` / `curafit-db-dev` | Feature development & staging on Cloudflare edge (`dev` branch, full clone of Prod D1) |
+| **CuraFit — Production** | `https://curafit-api.bright-ideas.workers.dev` | `curafit-api` / `curafit-db-prod` | Live Cloudflare Workers + D1 production server (`main` branch) |
 | **CuraFit — Local Dev** | `http://127.0.0.1:8787` | Local Miniflare | Local development server (`npm run dev`) |
 
 ---
@@ -108,8 +108,8 @@ Public health probe returning API version, engine version, and trace `requestId`
 ### Endpoint Info
 - **Method:** `GET`
 - **URL:** `{{baseUrl}}/v1/health`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/health`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/health`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/health`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/health`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/health`
 - **Auth:** Public (`No Auth`)
 
@@ -152,8 +152,8 @@ Returns API/schema/catalog versions, enabled feature flags, and native Cloudflar
 ### Endpoint Info
 - **Method:** `GET`
 - **URL:** `{{baseUrl}}/v1/capabilities`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/capabilities`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/capabilities`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/capabilities`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/capabilities`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/capabilities`
 - **Auth:** Public (`No Auth`)
 
@@ -230,8 +230,8 @@ Verifies a Google ID token JWKS signature directly on Cloudflare Workers and iss
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/auth/oauth/google`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/auth/oauth/google`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/auth/oauth/google`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/auth/oauth/google`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/auth/oauth/google`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/auth/oauth/google`
 - **Auth:** Public (`No Auth`)
 
@@ -344,8 +344,8 @@ Verifies an Apple identity token JWKS signature directly on Cloudflare Workers a
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/auth/oauth/apple`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/auth/oauth/apple`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/auth/oauth/apple`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/auth/oauth/apple`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/auth/oauth/apple`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/auth/oauth/apple`
 - **Auth:** Public (`No Auth`)
 
@@ -460,8 +460,8 @@ Exchanges a valid `refreshToken` for a fresh Access JWT and a newly rotated `ref
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/auth/refresh`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/auth/refresh`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/auth/refresh`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/auth/refresh`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/auth/refresh`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/auth/refresh`
 - **Auth:** Public (`No Auth`)
 
@@ -542,8 +542,8 @@ Returns authenticated caller identity, session ID, auth method, scopes, entitlem
 ### Endpoint Info
 - **Method:** `GET`
 - **URL:** `{{baseUrl}}/v1/auth/session`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/auth/session`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/auth/session`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/auth/session`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/auth/session`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/auth/session`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -601,8 +601,8 @@ Atomically migrates a legacy Web anonymous trial account (`anon:...`) into the l
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/auth/claim-anonymous`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/auth/claim-anonymous`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/auth/claim-anonymous`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/auth/claim-anonymous`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/auth/claim-anonymous`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/auth/claim-anonymous`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -667,8 +667,8 @@ Immediately revokes a specific `sessionId` or all sessions (`allDevices: true`) 
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/auth/revoke`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/auth/revoke`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/auth/revoke`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/auth/revoke`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/auth/revoke`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/auth/revoke`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -724,8 +724,8 @@ Logs out the current session (or all devices) and revokes associated refresh tok
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/auth/logout`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/auth/logout`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/auth/logout`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/auth/logout`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/auth/logout`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/auth/logout`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -786,8 +786,8 @@ Public fast deterministic pre-onboarding screening checking date of birth (`birt
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/eligibility`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/eligibility`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/eligibility`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/eligibility`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/eligibility`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/eligibility`
 - **Auth:** Public (`No Auth`)
 
@@ -880,8 +880,8 @@ Creates the user profile, generates a personalized 7-day regional nutrition plan
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/commands?view=full`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/commands?view=full`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/commands?view=full`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/commands?view=full`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/commands?view=full`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/commands?view=full`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -1050,8 +1050,8 @@ Explicit health confirmation for legacy `workouts_only` accounts that have not y
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/commands?view=receipt`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/commands?view=receipt`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/commands?view=receipt`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/commands?view=receipt`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -1179,8 +1179,8 @@ Maps legacy workout day indexes to canonical `js_sunday_0` (`0=Sun .. 6=Sat`).
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/commands?view=receipt`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/commands?view=receipt`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/commands?view=receipt`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/commands?view=receipt`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -1310,8 +1310,8 @@ Generates the next 7-day nutrition plan after the active plan's end date has ela
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/commands?view=receipt`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/commands?view=receipt`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/commands?view=receipt`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/commands?view=receipt`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -1439,8 +1439,8 @@ Lightweight mobile startup payload (`< 10 KB`) returning profile, preferences, a
 ### Endpoint Info
 - **Method:** `GET`
 - **URL:** `{{baseUrl}}/v1/bootstrap`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/bootstrap`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/bootstrap`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/bootstrap`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/bootstrap`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/bootstrap`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -1505,8 +1505,8 @@ Returns the complete account aggregate including active 7-day nutrition plan, wo
 ### Endpoint Info
 - **Method:** `GET`
 - **URL:** `{{baseUrl}}/v1/state`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/state`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/state`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/state`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/state`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/state`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -1537,8 +1537,8 @@ Returns 14-day weight trend (7d vs previous 7d average), food completeness, hydr
 ### Endpoint Info
 - **Method:** `GET`
 - **URL:** `{{baseUrl}}/v1/progress/summary`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/progress/summary`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/progress/summary`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/progress/summary`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/progress/summary`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/progress/summary`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -1570,8 +1570,8 @@ Returns actual food entries, nullable nutrient totals, completion status, and pl
 ### Endpoint Info
 - **Method:** `GET`
 - **URL:** `{{baseUrl}}/v1/food-diary?date={{todayDate}}`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/food-diary?date={{todayDate}}`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/food-diary?date={{todayDate}}`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/food-diary?date={{todayDate}}`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/food-diary?date={{todayDate}}`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/food-diary?date={{todayDate}}`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -1605,8 +1605,8 @@ Logs consumption of a planned meal from the active nutrition plan. Reopens day c
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/commands?view=receipt`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/commands?view=receipt`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/commands?view=receipt`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/commands?view=receipt`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -1740,8 +1740,8 @@ Logs a verified reference ingredient by planning key (e.g. `chicken`, `rice`, `f
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/commands?view=receipt`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/commands?view=receipt`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/commands?view=receipt`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/commands?view=receipt`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -1875,8 +1875,8 @@ Logs a custom manual food item with calories and optional protein/carbs/fat.
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/commands?view=receipt`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/commands?view=receipt`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/commands?view=receipt`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/commands?view=receipt`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -2016,8 +2016,8 @@ Atomically logs 1..15 food entries (multi-select quick-log tray across recent, p
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/commands?view=receipt`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/commands?view=receipt`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/commands?view=receipt`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/commands?view=receipt`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -2159,8 +2159,8 @@ Atomically edits an existing food entry in place (preserving ID, scaling without
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/commands?view=receipt`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/commands?view=receipt`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/commands?view=receipt`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/commands?view=receipt`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -2296,8 +2296,8 @@ Explicitly confirms whether all food intake for `date` has been recorded (indepe
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/commands?view=receipt`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/commands?view=receipt`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/commands?view=receipt`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/commands?view=receipt`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -2425,8 +2425,8 @@ Deletes a logged food entry by ID and reopens that day's completion status.
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/commands?view=receipt`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/commands?view=receipt`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/commands?view=receipt`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/commands?view=receipt`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -2552,8 +2552,8 @@ Logs a single daily calorie total for a date that has no detailed entries.
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/commands?view=receipt`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/commands?view=receipt`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/commands?view=receipt`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/commands?view=receipt`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -2683,8 +2683,8 @@ Archives a legacy daily total so detailed food entries can be logged for that da
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/commands?view=receipt`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/commands?view=receipt`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/commands?view=receipt`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/commands?view=receipt`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -2812,8 +2812,8 @@ Returns up to 6 validated culinary substitutes matching diet, budget, exclusions
 ### Endpoint Info
 - **Method:** `GET`
 - **URL:** `{{baseUrl}}/v1/meal-alternatives?mealId={{sampleMealId}}`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/meal-alternatives?mealId={{sampleMealId}}`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/meal-alternatives?mealId={{sampleMealId}}`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/meal-alternatives?mealId={{sampleMealId}}`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/meal-alternatives?mealId={{sampleMealId}}`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/meal-alternatives?mealId={{sampleMealId}}`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -2841,8 +2841,8 @@ Substitutes a planned meal with a validated `templateId` from `GET /v1/meal-alte
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/commands?view=receipt`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/commands?view=receipt`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/commands?view=receipt`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/commands?view=receipt`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -2974,8 +2974,8 @@ Sets total water intake (cups, 250 mL each) for the given date.
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/commands?view=receipt`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/commands?view=receipt`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/commands?view=receipt`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/commands?view=receipt`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -3103,8 +3103,8 @@ Increments or decrements water intake relative to the date's existing total.
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/commands?view=receipt`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/commands?view=receipt`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/commands?view=receipt`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/commands?view=receipt`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -3232,8 +3232,8 @@ Paginated water intake logs ordered by date descending.
 ### Endpoint Info
 - **Method:** `GET`
 - **URL:** `{{baseUrl}}/v1/water-logs?offset=0&limit=30`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/water-logs?offset=0&limit=30`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/water-logs?offset=0&limit=30`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/water-logs?offset=0&limit=30`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/water-logs?offset=0&limit=30`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/water-logs?offset=0&limit=30`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -3268,8 +3268,8 @@ Records or updates scale weight (kg) for a date (same-date entries update in pla
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/commands?view=receipt`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/commands?view=receipt`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/commands?view=receipt`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/commands?view=receipt`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -3399,8 +3399,8 @@ Paginated weight measurements ordered by date descending.
 ### Endpoint Info
 - **Method:** `GET`
 - **URL:** `{{baseUrl}}/v1/weight-logs?offset=0&limit=30`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/weight-logs?offset=0&limit=30`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/weight-logs?offset=0&limit=30`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/weight-logs?offset=0&limit=30`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/weight-logs?offset=0&limit=30`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/weight-logs?offset=0&limit=30`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -3435,8 +3435,8 @@ Logs daily step count.
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/commands?view=receipt`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/commands?view=receipt`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/commands?view=receipt`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/commands?view=receipt`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -3566,8 +3566,8 @@ Logs daily steps and active energy burn with optional deduplication via `externa
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/commands?view=receipt`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/commands?view=receipt`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/commands?view=receipt`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/commands?view=receipt`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -3701,8 +3701,8 @@ Paginated activity and step logs.
 ### Endpoint Info
 - **Method:** `GET`
 - **URL:** `{{baseUrl}}/v1/activity-logs?offset=0&limit=30`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/activity-logs?offset=0&limit=30`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/activity-logs?offset=0&limit=30`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/activity-logs?offset=0&limit=30`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/activity-logs?offset=0&limit=30`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/activity-logs?offset=0&limit=30`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -3737,8 +3737,8 @@ Idempotent batch ingestion of up to 100 weight/steps/activity/cardio records fro
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/wearables/ingest`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/wearables/ingest`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/wearables/ingest`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/wearables/ingest`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/wearables/ingest`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/wearables/ingest`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -3822,8 +3822,8 @@ Lists active and archived workout plan version references owned by the user.
 ### Endpoint Info
 - **Method:** `GET`
 - **URL:** `{{baseUrl}}/v1/workout-plans`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/workout-plans`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/workout-plans`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/workout-plans`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/workout-plans`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/workout-plans`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -3846,8 +3846,8 @@ Fetches full owned workout plan enriched with days, exercises, targetRepsRange, 
 ### Endpoint Info
 - **Method:** `GET`
 - **URL:** `{{baseUrl}}/v1/workout-plans/{{activeWorkoutPlanId}}`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/workout-plans/{{activeWorkoutPlanId}}`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/workout-plans/{{activeWorkoutPlanId}}`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/workout-plans/{{activeWorkoutPlanId}}`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/workout-plans/{{activeWorkoutPlanId}}`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/workout-plans/{{activeWorkoutPlanId}}`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -3870,8 +3870,8 @@ Logs performed sets (`kg`/`addedKg`, `reps`, `rir`, `pain`, `setType`) plus opti
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/commands?view=receipt`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/commands?view=receipt`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/commands?view=receipt`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/commands?view=receipt`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -4029,8 +4029,8 @@ Paginated exercise set/rep/load logs ordered by date descending, optionally filt
 ### Endpoint Info
 - **Method:** `GET`
 - **URL:** `{{baseUrl}}/v1/workout-logs?offset=0&limit=30`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/workout-logs?offset=0&limit=30`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/workout-logs?offset=0&limit=30`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/workout-logs?offset=0&limit=30`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/workout-logs?offset=0&limit=30`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/workout-logs?offset=0&limit=30`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -4066,8 +4066,8 @@ Deletes a logged exercise set record by ID (or by `date`, `dayIndex`, and `exerc
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/commands?view=receipt`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/commands?view=receipt`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/commands?view=receipt`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/commands?view=receipt`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -4198,8 +4198,8 @@ Marks a workout session as `completed`, `partial`, or `missed`. Completion ratio
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/commands?view=receipt`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/commands?view=receipt`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/commands?view=receipt`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/commands?view=receipt`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -4334,8 +4334,8 @@ Deletes a logged workout session record by ID (or `date` + `dayIndex`) and optio
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/commands?view=receipt`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/commands?view=receipt`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/commands?view=receipt`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/commands?view=receipt`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -4466,8 +4466,8 @@ Paginated workout session completion records.
 ### Endpoint Info
 - **Method:** `GET`
 - **URL:** `{{baseUrl}}/v1/sessions?offset=0&limit=30`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/sessions?offset=0&limit=30`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/sessions?offset=0&limit=30`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/sessions?offset=0&limit=30`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/sessions?offset=0&limit=30`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/sessions?offset=0&limit=30`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -4502,8 +4502,8 @@ Returns up to 6 biomechanically equivalent, injury-safe, equipment-matched, time
 ### Endpoint Info
 - **Method:** `GET`
 - **URL:** `{{baseUrl}}/v1/exercise-alternatives?dayIndex={{sampleDayIndex}}&exerciseId={{sampleExerciseId}}`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/exercise-alternatives?dayIndex={{sampleDayIndex}}&exerciseId={{sampleExerciseId}}`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/exercise-alternatives?dayIndex={{sampleDayIndex}}&exerciseId={{sampleExerciseId}}`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/exercise-alternatives?dayIndex={{sampleDayIndex}}&exerciseId={{sampleExerciseId}}`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/exercise-alternatives?dayIndex={{sampleDayIndex}}&exerciseId={{sampleExerciseId}}`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/exercise-alternatives?dayIndex={{sampleDayIndex}}&exerciseId={{sampleExerciseId}}`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -4532,8 +4532,8 @@ Forks the workout plan replacing `exerciseId` with a validated `alternativeId` w
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/commands?view=receipt`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/commands?view=receipt`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/commands?view=receipt`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/commands?view=receipt`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -4663,8 +4663,8 @@ Creates a pending schedule adaptation proposal moving a workout day to a rest da
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/commands?view=receipt`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/commands?view=receipt`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/commands?view=receipt`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/commands?view=receipt`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -4792,8 +4792,8 @@ Evaluates 8-week Full Body split progression readiness returning `{ due, kind, c
 ### Endpoint Info
 - **Method:** `GET`
 - **URL:** `{{baseUrl}}/v1/workouts/split-review`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/workouts/split-review`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/workouts/split-review`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/workouts/split-review`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/workouts/split-review`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/workouts/split-review`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -4815,8 +4815,8 @@ Records daily sleep, fatigue, stress, regional muscle soreness, pain regions, il
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/commands?view=receipt`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/commands?view=receipt`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/commands?view=receipt`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/commands?view=receipt`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -4965,8 +4965,8 @@ Paginated daily recovery check-ins.
 ### Endpoint Info
 - **Method:** `GET`
 - **URL:** `{{baseUrl}}/v1/checkins?offset=0&limit=30`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/checkins?offset=0&limit=30`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/checkins?offset=0&limit=30`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/checkins?offset=0&limit=30`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/checkins?offset=0&limit=30`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/checkins?offset=0&limit=30`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -5001,8 +5001,8 @@ Evaluates recovery readiness, 14-day weight & nutrition evidence, and workout vo
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/commands?view=full`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/commands?view=full`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/commands?view=full`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/commands?view=full`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/commands?view=full`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/commands?view=full`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -5125,8 +5125,8 @@ Accepts (`accept: true`) or declines (`accept: false`) a current, unexpired pend
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/commands?view=receipt`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/commands?view=receipt`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/commands?view=receipt`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/commands?view=receipt`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -5254,8 +5254,8 @@ Returns deterministic personalized nutrition, training, and follow-up coaching n
 ### Endpoint Info
 - **Method:** `GET`
 - **URL:** `{{baseUrl}}/v1/coaching/brief`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/coaching/brief`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/coaching/brief`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/coaching/brief`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/coaching/brief`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/coaching/brief`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -5284,8 +5284,8 @@ Lists active in-app coaching agreements and review dates (read-only; never auto-
 ### Endpoint Info
 - **Method:** `GET`
 - **URL:** `{{baseUrl}}/v1/coaching/inbox`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/coaching/inbox`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/coaching/inbox`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/coaching/inbox`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/coaching/inbox`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/coaching/inbox`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -5311,8 +5311,8 @@ Paginated historical coaching cases/agreements.
 ### Endpoint Info
 - **Method:** `GET`
 - **URL:** `{{baseUrl}}/v1/coaching/history?offset=0&limit=30`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/coaching/history?offset=0&limit=30`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/coaching/history?offset=0&limit=30`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/coaching/history?offset=0&limit=30`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/coaching/history?offset=0&limit=30`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/coaching/history?offset=0&limit=30`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -5347,8 +5347,8 @@ Logs nutrition or training adherence barriers and subjective scores (1..5), open
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/commands?view=receipt`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/commands?view=receipt`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/commands?view=receipt`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/commands?view=receipt`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -5482,8 +5482,8 @@ Explicitly marks a coaching agreement/message as read/acknowledged.
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/commands?view=receipt`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/commands?view=receipt`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/commands?view=receipt`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/commands?view=receipt`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -5609,8 +5609,8 @@ Accepts or declines a proposed coaching agreement.
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/commands?view=receipt`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/commands?view=receipt`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/commands?view=receipt`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/commands?view=receipt`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -5738,8 +5738,8 @@ Records user-reported outcome for an accepted coaching agreement.
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/commands?view=receipt`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/commands?view=receipt`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/commands?view=receipt`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/commands?view=receipt`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -5871,8 +5871,8 @@ Lists active and archived nutrition plan references owned by the caller.
 ### Endpoint Info
 - **Method:** `GET`
 - **URL:** `{{baseUrl}}/v1/plans`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/plans`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/plans`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/plans`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/plans`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/plans`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -5895,8 +5895,8 @@ Fetches the full 7-day owned nutrition plan by ID.
 ### Endpoint Info
 - **Method:** `GET`
 - **URL:** `{{baseUrl}}/v1/plans/{{activePlanId}}`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/plans/{{activePlanId}}`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/plans/{{activePlanId}}`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/plans/{{activePlanId}}`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/plans/{{activePlanId}}`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/plans/{{activePlanId}}`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -5919,8 +5919,8 @@ Lazy-loads a single day's meals, summary, and historical macro targets from an o
 ### Endpoint Info
 - **Method:** `GET`
 - **URL:** `{{baseUrl}}/v1/plans/{{activePlanId}}/days/{{todayDate}}`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/plans/{{activePlanId}}/days/{{todayDate}}`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/plans/{{activePlanId}}/days/{{todayDate}}`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/plans/{{activePlanId}}/days/{{todayDate}}`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/plans/{{activePlanId}}/days/{{todayDate}}`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/plans/{{activePlanId}}/days/{{todayDate}}`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -5948,8 +5948,8 @@ Returns pinned versions, source hashes, licenses, and item counts for both exerc
 ### Endpoint Info
 - **Method:** `GET`
 - **URL:** `{{baseUrl}}/v1/catalog/manifest`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/catalog/manifest`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/catalog/manifest`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/catalog/manifest`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/catalog/manifest`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/catalog/manifest`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -5967,8 +5967,8 @@ Returns canonical muscle IDs and Arabic/English translations.
 ### Endpoint Info
 - **Method:** `GET`
 - **URL:** `{{baseUrl}}/v1/catalog/muscles`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/catalog/muscles`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/catalog/muscles`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/catalog/muscles`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/catalog/muscles`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/catalog/muscles`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -5986,8 +5986,8 @@ Searches the Egyptian/Gulf & reference food catalog with Arabic normalization, c
 ### Endpoint Info
 - **Method:** `GET`
 - **URL:** `{{baseUrl}}/v1/foods?q=chicken&scope=all&includeEstimated=true&offset=0&limit=20`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/foods?q=chicken&scope=all&includeEstimated=true&offset=0&limit=20`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/foods?q=chicken&scope=all&includeEstimated=true&offset=0&limit=20`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/foods?q=chicken&scope=all&includeEstimated=true&offset=0&limit=20`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/foods?q=chicken&scope=all&includeEstimated=true&offset=0&limit=20`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/foods?q=chicken&scope=all&includeEstimated=true&offset=0&limit=20`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -6022,8 +6022,8 @@ Returns full provenance, nutrient basis, household portions, and recipe estimate
 ### Endpoint Info
 - **Method:** `GET`
 - **URL:** `{{baseUrl}}/v1/foods/{{sampleFoodId}}`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/foods/{{sampleFoodId}}`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/foods/{{sampleFoodId}}`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/foods/{{sampleFoodId}}`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/foods/{{sampleFoodId}}`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/foods/{{sampleFoodId}}`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -6046,8 +6046,8 @@ Searches prepared Egyptian, cafe, Ramadan, and fresh juice beverages.
 ### Endpoint Info
 - **Method:** `GET`
 - **URL:** `{{baseUrl}}/v1/beverages?q=tea&includeEstimated=true&offset=0&limit=20`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/beverages?q=tea&includeEstimated=true&offset=0&limit=20`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/beverages?q=tea&includeEstimated=true&offset=0&limit=20`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/beverages?q=tea&includeEstimated=true&offset=0&limit=20`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/beverages?q=tea&includeEstimated=true&offset=0&limit=20`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/beverages?q=tea&includeEstimated=true&offset=0&limit=20`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -6073,8 +6073,8 @@ Calculates aggregate nutrients and per-100g cooked yield from verified ingredien
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/foods/calculate`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/foods/calculate`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/foods/calculate`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/foods/calculate`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/foods/calculate`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/foods/calculate`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -6151,8 +6151,8 @@ Searches and filters the 868-exercise catalog (30 items per page).
 ### Endpoint Info
 - **Method:** `GET`
 - **URL:** `{{baseUrl}}/v1/exercises?q=bench&offset=0`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/exercises?q=bench&offset=0`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/exercises?q=bench&offset=0`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/exercises?q=bench&offset=0`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/exercises?q=bench&offset=0`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/exercises?q=bench&offset=0`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -6178,8 +6178,8 @@ Returns full exercise metadata, target muscles, equipment, and instructions.
 ### Endpoint Info
 - **Method:** `GET`
 - **URL:** `{{baseUrl}}/v1/exercises/{{sampleCatalogExerciseId}}`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/exercises/{{sampleCatalogExerciseId}}`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/exercises/{{sampleCatalogExerciseId}}`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/exercises/{{sampleCatalogExerciseId}}`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/exercises/{{sampleCatalogExerciseId}}`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/exercises/{{sampleCatalogExerciseId}}`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -6206,8 +6206,8 @@ Returns incremental revision metadata and entity-level outbox deltas (`upsert` a
 ### Endpoint Info
 - **Method:** `GET`
 - **URL:** `{{baseUrl}}/v1/sync/changes?after=0&afterSeq={{nextSeqCursor}}`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/sync/changes?after=0&afterSeq={{nextSeqCursor}}`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/sync/changes?after=0&afterSeq={{nextSeqCursor}}`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/sync/changes?after=0&afterSeq={{nextSeqCursor}}`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/sync/changes?after=0&afterSeq={{nextSeqCursor}}`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/sync/changes?after=0&afterSeq={{nextSeqCursor}}`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -6242,8 +6242,8 @@ Updates user IANA timezone and optional UI locale.
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/commands?view=receipt`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/commands?view=receipt`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/commands?view=receipt`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/commands?view=receipt`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -6371,8 +6371,8 @@ Returns stored reminder flags and quiet-hours window.
 ### Endpoint Info
 - **Method:** `GET`
 - **URL:** `{{baseUrl}}/v1/notifications/preferences`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/notifications/preferences`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/notifications/preferences`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/notifications/preferences`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/notifications/preferences`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/notifications/preferences`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -6390,8 +6390,8 @@ Updates reminder toggles and HH:mm quiet-hours window.
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/commands?view=receipt`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/commands?view=receipt`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/commands?view=receipt`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/commands?view=receipt`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -6529,8 +6529,8 @@ Returns current account subscription tier (`free` | `premium`) and enabled featu
 ### Endpoint Info
 - **Method:** `GET`
 - **URL:** `{{baseUrl}}/v1/entitlements`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/entitlements`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/entitlements`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/entitlements`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/entitlements`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/entitlements`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -6552,8 +6552,8 @@ Records one or a batch (`items[]`) of versioned explicit user consents in Cloudf
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/account/consents`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/account/consents`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/account/consents`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/account/consents`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/account/consents`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/account/consents`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -6614,8 +6614,8 @@ Backfills legacy aggregate logs into normalized Cloudflare D1 tables atomically.
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/account/backfill`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/account/backfill`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/account/backfill`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/account/backfill`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/account/backfill`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/account/backfill`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -6672,8 +6672,8 @@ Exports complete machine-readable JSON of profile, preferences, active & archive
 ### Endpoint Info
 - **Method:** `GET`
 - **URL:** `{{baseUrl}}/v1/account/export`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/account/export`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/account/export`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/account/export`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/account/export`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/account/export`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -6703,8 +6703,8 @@ Exports complete machine-readable JSON of profile, preferences, active & archive
 ### Endpoint Info
 - **Method:** `DELETE`
 - **URL:** `{{baseUrl}}/v1/account/delete`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/account/delete`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/account/delete`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/account/delete`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/account/delete`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/account/delete`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -6769,8 +6769,8 @@ Lists all persisted legal and medical disclaimer consents for the signed-in acco
 ### Endpoint Info
 - **Method:** `GET`
 - **URL:** `{{baseUrl}}/v1/account/consents`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/account/consents`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/account/consents`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/account/consents`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/account/consents`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/account/consents`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -6788,8 +6788,8 @@ Creates a persisted support ticket or catalog correction report in D1.
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/support/feedback`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/support/feedback`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/support/feedback`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/support/feedback`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/support/feedback`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/support/feedback`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -6832,8 +6832,8 @@ Stateless onboarding calculation returning daily kcal/macros, safe calorie floor
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/plans/preview`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/plans/preview`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/plans/preview`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/plans/preview`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/plans/preview`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/plans/preview`
 - **Auth:** Public (`No Auth`)
 
@@ -6901,8 +6901,8 @@ Returns linked Google and Apple OAuth identities for the authenticated user.
 ### Endpoint Info
 - **Method:** `GET`
 - **URL:** `{{baseUrl}}/v1/auth/oauth/providers`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/auth/oauth/providers`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/auth/oauth/providers`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/auth/oauth/providers`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/auth/oauth/providers`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/auth/oauth/providers`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -6920,8 +6920,8 @@ Links an additional Google or Apple OIDC identity to the currently signed-in acc
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/auth/oauth/link`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/auth/oauth/link`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/auth/oauth/link`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/auth/oauth/link`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/auth/oauth/link`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/auth/oauth/link`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -6956,8 +6956,8 @@ Unlinks Google or Apple from the signed-in account. Returns `409 CANNOT_UNLINK_L
 ### Endpoint Info
 - **Method:** `DELETE`
 - **URL:** `{{baseUrl}}/v1/auth/oauth/{{oauthProvider}}`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/auth/oauth/{{oauthProvider}}`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/auth/oauth/{{oauthProvider}}`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/auth/oauth/{{oauthProvider}}`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/auth/oauth/{{oauthProvider}}`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/auth/oauth/{{oauthProvider}}`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -6980,8 +6980,8 @@ Updates non-regenerative profile metadata such as display name, preferred measur
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/commands?view=receipt`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/commands?view=receipt`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/commands?view=receipt`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/commands?view=receipt`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -7111,8 +7111,8 @@ Activates a safe deload or 7-day volume ramp-in after a training gap, optionally
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/commands?view=receipt`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/commands?view=receipt`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/commands?view=receipt`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/commands?view=receipt`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -7250,8 +7250,8 @@ Returns all pantry ingredient keys grouped by category with English & Arabic lab
 ### Endpoint Info
 - **Method:** `GET`
 - **URL:** `{{baseUrl}}/v1/pantry/catalog`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/pantry/catalog`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/pantry/catalog`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/pantry/catalog`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/pantry/catalog`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/pantry/catalog`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -7269,8 +7269,8 @@ Matches user pantry ingredients against safe meal templates (Free feature).
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/pantry/alternatives`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/pantry/alternatives`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/pantry/alternatives`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/pantry/alternatives`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/pantry/alternatives`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/pantry/alternatives`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -7309,8 +7309,8 @@ Aggregated shopping list (`days=all|remaining|3|7`) with checked item state (Pro
 ### Endpoint Info
 - **Method:** `GET`
 - **URL:** `{{baseUrl}}/v1/plans/{{activePlanId}}/grocery-list?days=all`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/plans/{{activePlanId}}/grocery-list?days=all`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/plans/{{activePlanId}}/grocery-list?days=all`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/plans/{{activePlanId}}/grocery-list?days=all`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/plans/{{activePlanId}}/grocery-list?days=all`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/plans/{{activePlanId}}/grocery-list?days=all`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -7334,8 +7334,8 @@ Persists checked/unchecked state for a grocery list item.
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/commands?view=receipt`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/commands?view=receipt`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/commands?view=receipt`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/commands?view=receipt`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -7465,8 +7465,8 @@ Returns recently logged unique foods ranked by frequency and recency for zero-qu
 ### Endpoint Info
 - **Method:** `GET`
 - **URL:** `{{baseUrl}}/v1/foods/recent?days=30&limit=25`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/foods/recent?days=30&limit=25`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/foods/recent?days=30&limit=25`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/foods/recent?days=30&limit=25`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/foods/recent?days=30&limit=25`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/foods/recent?days=30&limit=25`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -7490,8 +7490,8 @@ Returns pinned/favorite foods for quick logging.
 ### Endpoint Info
 - **Method:** `GET`
 - **URL:** `{{baseUrl}}/v1/foods/favorites?offset=0&limit=40`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/foods/favorites?offset=0&limit=40`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/foods/favorites?offset=0&limit=40`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/foods/favorites?offset=0&limit=40`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/foods/favorites?offset=0&limit=40`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/foods/favorites?offset=0&limit=40`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -7509,8 +7509,8 @@ Pins or unpins a food item (`planned`, `ingredient`, `recipe`, `barcode`, or `ma
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/commands?view=receipt`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/commands?view=receipt`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/commands?view=receipt`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/commands?view=receipt`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -7643,8 +7643,8 @@ Copies logged food entries (all, by slot, or specific `entryIds[]`) into `toDate
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/commands?view=receipt`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/commands?view=receipt`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/commands?view=receipt`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/commands?view=receipt`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -7776,8 +7776,8 @@ Looks up a packaged food product by EAN/UPC barcode (D1 cache + OpenFoodFacts fa
 ### Endpoint Info
 - **Method:** `GET`
 - **URL:** `{{baseUrl}}/v1/foods/barcode/{{sampleBarcode}}`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/foods/barcode/{{sampleBarcode}}`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/foods/barcode/{{sampleBarcode}}`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/foods/barcode/{{sampleBarcode}}`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/foods/barcode/{{sampleBarcode}}`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/foods/barcode/{{sampleBarcode}}`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -7795,8 +7795,8 @@ Contributes a packaged food barcode item to D1 (Pro feature when enforcement is 
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/foods/barcode`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/foods/barcode`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/foods/barcode`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/foods/barcode`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/foods/barcode`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/foods/barcode`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -7841,8 +7841,8 @@ Returns active intermittent fasting or Ramadan window progress (Free feature).
 ### Endpoint Info
 - **Method:** `GET`
 - **URL:** `{{baseUrl}}/v1/nutrition/fasting-state`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/nutrition/fasting-state`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/nutrition/fasting-state`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/nutrition/fasting-state`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/nutrition/fasting-state`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/nutrition/fasting-state`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -7860,8 +7860,8 @@ Starts or completes a fasting session log.
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/commands?view=receipt`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/commands?view=receipt`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/commands?view=receipt`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/commands?view=receipt`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -7991,8 +7991,8 @@ Enables or disables Ramadan Iftar/Suhoor meal slot remapping with automatic post
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/commands?view=receipt`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/commands?view=receipt`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/commands?view=receipt`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/commands?view=receipt`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -8123,8 +8123,8 @@ Activates temporary maintenance calories (`tdee`) and automatic `flexDates` stre
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/commands?view=receipt`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/commands?view=receipt`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/commands?view=receipt`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/commands?view=receipt`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -8254,8 +8254,8 @@ Lists the user's saved multi-ingredient home recipes ("My Recipes") with optiona
 ### Endpoint Info
 - **Method:** `GET`
 - **URL:** `{{baseUrl}}/v1/recipes?offset=0&limit=20`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/recipes?offset=0&limit=20`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/recipes?offset=0&limit=20`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/recipes?offset=0&limit=20`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/recipes?offset=0&limit=20`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/recipes?offset=0&limit=20`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -8273,8 +8273,8 @@ Creates or updates a saved multi-ingredient home recipe (max 100 recipes) with c
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/commands?view=receipt`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/commands?view=receipt`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/commands?view=receipt`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/commands?view=receipt`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -8417,8 +8417,8 @@ Deletes a saved custom recipe while preserving frozen historical food diary snap
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/commands?view=receipt`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/commands?view=receipt`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/commands?view=receipt`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/commands?view=receipt`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -8548,8 +8548,8 @@ Switches between simple (bodyweight/rep-focused) and pro (load + RIR) workout lo
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/commands?view=receipt`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/commands?view=receipt`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/commands?view=receipt`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/commands?view=receipt`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -8675,8 +8675,8 @@ Adds a bonus exercise to a specific workout date without mutating baseline progr
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/commands?view=receipt`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/commands?view=receipt`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/commands?view=receipt`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/commands?view=receipt`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -8812,8 +8812,8 @@ Lists dedicated walking/running/cycling/swimming/HIIT cardio sessions with summa
 ### Endpoint Info
 - **Method:** `GET`
 - **URL:** `{{baseUrl}}/v1/cardio-logs?offset=0&limit=30`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/cardio-logs?offset=0&limit=30`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/cardio-logs?offset=0&limit=30`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/cardio-logs?offset=0&limit=30`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/cardio-logs?offset=0&limit=30`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/cardio-logs?offset=0&limit=30`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -8831,8 +8831,8 @@ Logs a dedicated cardio or walking session with deterministic MET calorie estima
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/commands?view=receipt`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/commands?view=receipt`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/commands?view=receipt`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/commands?view=receipt`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -8967,8 +8967,8 @@ Deletes a logged cardio session by ID.
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/commands?view=receipt`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/commands?view=receipt`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/commands?view=receipt`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/commands?view=receipt`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -9094,8 +9094,8 @@ Returns optional female menstrual cycle awareness state (`phase`, `coachingHintC
 ### Endpoint Info
 - **Method:** `GET`
 - **URL:** `{{baseUrl}}/v1/cycle/state`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/cycle/state`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/cycle/state`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/cycle/state`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/cycle/state`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/cycle/state`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -9113,8 +9113,8 @@ Enables/disables optional female cycle awareness, discreet mode, adaptive phase 
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/commands?view=receipt`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/commands?view=receipt`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/commands?view=receipt`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/commands?view=receipt`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -9248,8 +9248,8 @@ Logs period start, flow level, cramp severity, and wellness symptoms for a calen
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/commands?view=receipt`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/commands?view=receipt`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/commands?view=receipt`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/commands?view=receipt`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -9386,8 +9386,8 @@ One-tap female cycle comfort adjustment scaling working workout sets by 0.8x for
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/commands?view=receipt`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/commands?view=receipt`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/commands?view=receipt`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/commands?view=receipt`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -9513,8 +9513,8 @@ Returns best weight, reps, estimated 1RM, and session volume per exercise (with 
 ### Endpoint Info
 - **Method:** `GET`
 - **URL:** `{{baseUrl}}/v1/workouts/prs`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/workouts/prs`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/workouts/prs`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/workouts/prs`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/workouts/prs`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/workouts/prs`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -9532,8 +9532,8 @@ Returns weight moving average trend, calorie adherence, training volume, and exe
 ### Endpoint Info
 - **Method:** `GET`
 - **URL:** `{{baseUrl}}/v1/progress/analytics?range=30d`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/progress/analytics?range=30d`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/progress/analytics?range=30d`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/progress/analytics?range=30d`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/progress/analytics?range=30d`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/progress/analytics?range=30d`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -9551,8 +9551,8 @@ Returns shareable privacy-safe weekly recap metrics including cardio session cou
 ### Endpoint Info
 - **Method:** `GET`
 - **URL:** `{{baseUrl}}/v1/progress/weekly-wrapped`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/progress/weekly-wrapped`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/progress/weekly-wrapped`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/progress/weekly-wrapped`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/progress/weekly-wrapped`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/progress/weekly-wrapped`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -9570,8 +9570,8 @@ Ultra-lightweight (< 1.5 KB) snapshot for Android Glance & iOS WidgetKit with ET
 ### Endpoint Info
 - **Method:** `GET`
 - **URL:** `{{baseUrl}}/v1/widgets/snapshot`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/widgets/snapshot`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/widgets/snapshot`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/widgets/snapshot`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/widgets/snapshot`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/widgets/snapshot`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -9589,8 +9589,8 @@ Paginated waist, chest, hips, arms, thighs, and neck measurements.
 ### Endpoint Info
 - **Method:** `GET`
 - **URL:** `{{baseUrl}}/v1/measurements?offset=0&limit=30`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/measurements?offset=0&limit=30`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/measurements?offset=0&limit=30`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/measurements?offset=0&limit=30`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/measurements?offset=0&limit=30`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/measurements?offset=0&limit=30`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -9608,8 +9608,8 @@ Logs or merges daily body circumference measurements for a date.
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/commands?view=receipt`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/commands?view=receipt`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/commands?view=receipt`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/commands?view=receipt`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -9739,8 +9739,8 @@ Consumes one manual streak freeze token (max 1 per 7 days) alongside automatic W
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/commands?view=receipt`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/commands?view=receipt`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/commands?view=receipt`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/commands?view=receipt`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/commands?view=receipt`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -9870,8 +9870,8 @@ Uploads a profile avatar directly via `multipart/form-data` (`image`/`file`) or 
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/profile/avatar`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/profile/avatar`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/profile/avatar`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/profile/avatar`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/profile/avatar`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/profile/avatar`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -9900,8 +9900,8 @@ Deletes the signed-in user avatar from Cloudflare R2.
 ### Endpoint Info
 - **Method:** `DELETE`
 - **URL:** `{{baseUrl}}/v1/profile/avatar`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/profile/avatar`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/profile/avatar`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/profile/avatar`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/profile/avatar`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/profile/avatar`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -9919,8 +9919,8 @@ Lists progress photos with short-lived Worker-signed GET URLs (always free to re
 ### Endpoint Info
 - **Method:** `GET`
 - **URL:** `{{baseUrl}}/v1/progress/photos?offset=0&limit=30`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/progress/photos?offset=0&limit=30`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/progress/photos?offset=0&limit=30`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/progress/photos?offset=0&limit=30`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/progress/photos?offset=0&limit=30`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/progress/photos?offset=0&limit=30`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -9938,8 +9938,8 @@ Issues a short-lived HMAC-signed PUT URL for private R2 upload.
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/progress/photos/upload-url`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/progress/photos/upload-url`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/progress/photos/upload-url`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/progress/photos/upload-url`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/progress/photos/upload-url`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/progress/photos/upload-url`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -9978,8 +9978,8 @@ Confirms uploaded R2 object and persists metadata in D1.
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/progress/photos/confirm`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/progress/photos/confirm`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/progress/photos/confirm`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/progress/photos/confirm`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/progress/photos/confirm`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/progress/photos/confirm`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -10016,8 +10016,8 @@ Deletes a progress photo from Cloudflare R2 and D1 (always permitted even after 
 ### Endpoint Info
 - **Method:** `DELETE`
 - **URL:** `{{baseUrl}}/v1/progress/photos/{{samplePhotoId}}`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/progress/photos/{{samplePhotoId}}`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/progress/photos/{{samplePhotoId}}`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/progress/photos/{{samplePhotoId}}`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/progress/photos/{{samplePhotoId}}`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/progress/photos/{{samplePhotoId}}`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -10035,8 +10035,8 @@ Worker-proxied HMAC-signed binary upload into private Cloudflare R2 with magic-b
 ### Endpoint Info
 - **Method:** `PUT`
 - **URL:** `{{baseUrl}}/v1/media/signed/{{signedMediaToken}}`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/media/signed/{{signedMediaToken}}`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/media/signed/{{signedMediaToken}}`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/media/signed/{{signedMediaToken}}`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/media/signed/{{signedMediaToken}}`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/media/signed/{{signedMediaToken}}`
 - **Auth:** Public (`No Auth`)
 
@@ -10055,8 +10055,8 @@ Streams a private avatar or progress photo from Cloudflare R2 after verifying th
 ### Endpoint Info
 - **Method:** `GET`
 - **URL:** `{{baseUrl}}/v1/media/signed/{{signedMediaToken}}`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/media/signed/{{signedMediaToken}}`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/media/signed/{{signedMediaToken}}`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/media/signed/{{signedMediaToken}}`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/media/signed/{{signedMediaToken}}`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/media/signed/{{signedMediaToken}}`
 - **Auth:** Public (`No Auth`)
 
@@ -10074,8 +10074,8 @@ Registers or refreshes an FCM/APNs push token for Cron reminder delivery.
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/devices/push-token`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/devices/push-token`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/devices/push-token`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/devices/push-token`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/devices/push-token`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/devices/push-token`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -10112,8 +10112,8 @@ Removes a device push token.
 ### Endpoint Info
 - **Method:** `DELETE`
 - **URL:** `{{baseUrl}}/v1/devices/push-token?deviceId={{deviceId}}`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/devices/push-token?deviceId={{deviceId}}`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/devices/push-token?deviceId={{deviceId}}`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/devices/push-token?deviceId={{deviceId}}`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/devices/push-token?deviceId={{deviceId}}`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/devices/push-token?deviceId={{deviceId}}`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -10131,8 +10131,8 @@ Returns StoreKit/Play Billing product offerings and trial eligibility.
 ### Endpoint Info
 - **Method:** `GET`
 - **URL:** `{{baseUrl}}/v1/subscriptions/offerings?platform=android&region=egypt`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/subscriptions/offerings?platform=android&region=egypt`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/subscriptions/offerings?platform=android&region=egypt`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/subscriptions/offerings?platform=android&region=egypt`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/subscriptions/offerings?platform=android&region=egypt`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/subscriptions/offerings?platform=android&region=egypt`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -10150,8 +10150,8 @@ Verifies an Apple StoreKit 2 or Google Play purchase and activates Pro entitleme
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/subscriptions/verify`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/subscriptions/verify`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/subscriptions/verify`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/subscriptions/verify`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/subscriptions/verify`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/subscriptions/verify`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -10193,8 +10193,8 @@ Reconciles prior store purchases (`string` tokens or receipt objects) and restor
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/subscriptions/restore`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/subscriptions/restore`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/subscriptions/restore`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/subscriptions/restore`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/subscriptions/restore`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/subscriptions/restore`
 - **Auth:** Required — `Authorization: Bearer {{accessToken}}` (or Web `coach_uid` cookie)
 
@@ -10228,8 +10228,8 @@ Receives Apple App Store Server Notifications events.
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/webhooks/apple`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/webhooks/apple`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/webhooks/apple`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/webhooks/apple`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/webhooks/apple`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/webhooks/apple`
 - **Auth:** Public (`No Auth`)
 
@@ -10264,8 +10264,8 @@ Receives Google Play Real-Time Developer Notifications.
 ### Endpoint Info
 - **Method:** `POST`
 - **URL:** `{{baseUrl}}/v1/webhooks/google-play`
-- **Cloud Dev URL:** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/webhooks/google-play`
-- **Production URL:** `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/webhooks/google-play`
+- **Cloud Dev URL:** `https://curafit-api-dev.bright-ideas.workers.dev/v1/webhooks/google-play`
+- **Production URL:** `https://curafit-api.bright-ideas.workers.dev/v1/webhooks/google-play`
 - **Local Dev URL:** `http://127.0.0.1:8787/v1/webhooks/google-play`
 - **Auth:** Public (`No Auth`)
 

@@ -56,7 +56,9 @@ export function getPantryAlternatives(s, body = {}) {
     day = found.day;
     meal = found.meal;
   } else {
-    const slot = ['breakfast', 'lunch', 'dinner', 'snack'].includes(body?.slot) ? body.slot : 'lunch';
+    const rawSlot = body?.slot;
+    const canon = { suhoor: 'breakfast', iftar: 'lunch', ramadan_snack: 'snack', night_snack: 'snack' }[rawSlot] || rawSlot;
+    const slot = ['breakfast', 'lunch', 'dinner', 'snack'].includes(canon) ? canon : 'lunch';
     const share = slot === 'snack' ? 0.15 : (slot === 'lunch' ? 0.35 : 0.25);
     const targetEnergy = plan?.targets?.energy ? Math.round(Number(plan.targets.energy) * share) : 500;
     const targetProtein = plan?.targets?.protein ? Math.round(Number(plan.targets.protein) * share) : 30;
@@ -65,7 +67,7 @@ export function getPantryAlternatives(s, body = {}) {
   const accept = (day && plan)
     ? (alt => {
         try {
-          const snaps = day.meals.map(m => m.id === meal.id ? alt.snapshot : m.snapshot);
+          const snaps = [...day.meals.map(m => m.id === meal.id ? alt.snapshot : m.snapshot), ...(day.plannedDrinks || []).map(pd => pd.snapshot)];
           assertDietDay(snaps, s.preferences?.diet || 'balanced', day.targets || plan.targets, s.profile);
           return !nutritionQualityIssues(sumSnapshots(snaps), day.targets || plan.targets).length;
         } catch {
@@ -386,11 +388,16 @@ export async function lookupBarcode(db, env, rawEan, userId = null) {
         const payload = await res.json();
         const p = payload?.product;
         const n = p?.nutriments;
+        const offTags = [
+          ...(Array.isArray(p?.categories_tags) ? p.categories_tags : []),
+          ...(Array.isArray(p?.ingredients_analysis_tags) ? p.ingredients_analysis_tags : [])
+        ].map(t => String(t).toLowerCase());
+        const isOffNonHalal = offTags.some(t => /(?:^|:)(?:pork|non-halal|haram|alcoholic-beverages|alcohol|wine|beer|spirits|liqueur|bacon|ham|lard|gelatin-pork)$/.test(t));
         const rawKcal = n?.['energy-kcal_100g'] != null && n?.['energy-kcal_100g'] !== ''
           ? Number(n['energy-kcal_100g'])
           : (n?.['energy-kj_100g'] != null && n?.['energy-kj_100g'] !== '' ? Math.round(Number(n['energy-kj_100g']) / 4.184) : NaN);
         const optNum = val => (val != null && val !== '' && Number.isFinite(Number(val)) ? Number(val) : null);
-        if (payload?.status === 1 && p && n && Number.isFinite(rawKcal) && rawKcal >= 0) {
+        if (!isOffNonHalal && payload?.status === 1 && p && n && Number.isFinite(rawKcal) && rawKcal >= 0) {
           const rawSodium = optNum(n.sodium_100g);
           const valuesPer100g = sanitizeBarcodeNutrition({
             energy: rawKcal,
@@ -473,9 +480,12 @@ export async function lookupBarcodeIdentity(db, rawEan, env = null) {
             ? String(p.categories_tags[0]).replace(/^[a-z]{2}:/i, '') || 'general'
             : 'general';
           const additives = Array.isArray(p.additives_tags) ? p.additives_tags.map(t => String(t).toLowerCase()) : [];
-          const hasInorganicPhosphate = additives.some(tag =>
-            INORGANIC_PHOSPHATE_ADDITIVE_TAGS.some(code => tag === `en:${code}` || tag === code || tag.startsWith(`${code}`))
-          );
+          const hasInorganicPhosphate = additives.some(tag => {
+            const stripped = tag.replace(/^[a-z]{2}:/, '');
+            return INORGANIC_PHOSPHATE_ADDITIVE_TAGS.some(
+              code => stripped === code || (stripped.startsWith(code) && /^[a-z]+$/.test(stripped.slice(code.length)))
+            );
+          });
           const identity = {
             barcode: ean,
             nameAr,
@@ -624,7 +634,7 @@ export function getFastingState(s, now = clockNow()) {
   );
   const activePlanObj = activePlan(s);
   const maternalStatus = s.profile?.maternalStatus || 'none';
-  const maternalBonusKcal = maternalStatus === 'pregnant_t2' ? 340
+  const maternalBonusKcal = (maternalStatus === 'pregnant_t2' || maternalStatus === 'pregnant') ? 340
     : maternalStatus === 'pregnant_t3' ? 450
     : maternalStatus === 'breastfeeding' ? 400
     : 0;

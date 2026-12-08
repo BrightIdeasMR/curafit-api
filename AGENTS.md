@@ -12,7 +12,7 @@
 > 4. **PRESERVE CATALOGS & KEEP RETIRED SYSTEMS REMOVED:**
 >    - Preserve all food and exercise catalogs in `data/` (`node scripts/check-data-manifest.mjs`).
 >    - Direct first-party Google Sign-In & Apple Sign-In OIDC verification inside Cloudflare Workers (keeping first-party HS256 JWT + D1 refresh tokens) is explicitly supported; third-party BaaS IdPs (Supabase, Auth0, Firebase Auth) remain permanently banned.
->    - The legacy Web UI MVP (`#planner`), simulation mode (`?simulation=1`, `simulation_*`), legacy Worker `egypt-nutrition-coach`, and GitHub Pages are permanently removed; CuraFit Workers (`curafit-api-dev`, `curafit-api`) serve pure KMM Mobile API (`/v1/*`).
+>    - The legacy Web UI MVP (`#planner`), simulation mode (`?simulation=1`, `simulation_*`), retired prototype Workers, and GitHub Pages are permanently removed; CuraFit Workers (`curafit-api-dev`, `curafit-api`) serve pure KMM Mobile API (`/v1/*`).
 
 ---
 
@@ -26,7 +26,9 @@
   * Worker: `curafit-api-dev`
   * D1 Database: `curafit-db-dev` (`database_id`: `db5e6b09-33eb-45b5-8d65-fb06ec157d94`, binding: `DB`)
   * Private R2 Bucket: `curafit-media-dev` (binding: `CURAFIT_MEDIA_BUCKET`)
-* **Shared Public Catalog R2 CDN:** `curafit-catalog-public` (`https://pub-2c247a5ddc9243d291db0b2dfa9d79c9.r2.dev`)
+* **Shared Public Catalog R2 CDN:** `curafit-catalog-public` (`https://pub-2c247a5ddc9243d291db0b2dfa9d79c9.r2.dev`, serving `catalog-v6.sqlite.gz`)
+* **Catalog & Clinical Scope:** `catalog-v6.sqlite.gz` (`591` MoveKit video-backed exercises, `69` muscles / `14` regions, `55` household units, `4` MENA regions `egypt`/`gulf`/`levant`/`maghreb`, `18–95` adult/senior clinical range with `70+` safety floors, and `18` GDPR-erased tables across `drizzle/` `0000`–`0018`).
+* **The 7 Golden Rules:** See [`.agent/rules/curafit-specialist-and-clinical-contracts.md`](.agent/rules/curafit-specialist-and-clinical-contracts.md) Section 7.
 * **Git Repository & Branches:** `https://github.com/BrightIdeasMR/curafit-api.git` — Branches: **`dev`** & **`main`**
 * **Canonical API Specification:** `contracts/openapi.yaml` (OpenAPI 3.x is the sole source of truth; Postman is permanently retired)
 * **Worker Entrypoint & Config:** `server/cloudflare-entry.mjs` (bundled into `dist/server/cloudflare.js`), `wrangler.jsonc`, `drizzle/`

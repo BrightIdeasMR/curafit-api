@@ -131,9 +131,9 @@ Confirm `.github/workflows/check.yml` (`Verify coaching engines`) on `main` fini
    - All Markdown documentation (`docs/`, `README.md`, `AGENTS.md`), OpenAPI contracts, examples, and `4xx`/`5xx` API error payloads must contain **zero Arabic characters**. This invariant is enforced by `tests/error-contract.test.mjs`.
    - Note: Domain food names (`data/`, `/v1/foods`) and `200 OK` Web UI coaching content remain preserved intact for bilingual/regional UX and Web User Stories.
 3. **Protect Production & Cloud Dev Databases:**
-   - **Never** wipe, reset, or replace Production D1 (`90fa62f1-7866-4156-ac29-f0aec4814bab`) or initialize an empty `curafit-db-dev` (`0a6b8bf6-8491-4ca1-95fd-e1c00430e3d0`). Keep `curafit-db-dev` populated as a production clone.
-4. **Preserve Food & Exercise Catalog Integrity:**
-   - Never delete or truncate files in `data/` without updating manifests and passing `node scripts/check-data-manifest.mjs` and `/v1/catalog/manifest` parity checks (`3,070` approved foods, `221` estimated recipes, `94` planning ingredients, `227` planning templates, `2,437` regional serving models, `868` exercises).
+   - **Never** wipe, reset, or replace Production D1 (`f26f9086-7346-43e4-8da4-e6ad41f21774`) or initialize an empty `curafit-db-dev` (`db5e6b09-33eb-45b5-8d65-fb06ec157d94`). Keep `curafit-db-dev` populated cleanly.
+4. **Preserve Food & Exercise Catalog Integrity (`Catalog v6`):**
+   - Never delete or truncate files in `data/` without updating manifests and passing `node scripts/check-data-manifest.mjs`, `node scripts/build-catalog-sqlite.mjs`, and `/v1/catalog/manifest` parity checks (`catalog-v6.sqlite.gz`, `591` video-backed MoveKit exercises, `18–95` adult/senior age coverage with `70+` safety floors, and `4` MENA regions).
 5. **Two Branches Only & Retired Infrastructure Stays Retired:**
-   - **Never** create ad-hoc feature branches or deploy to Supabase, GitHub Pages, legacy `egypt-nutrition-coach` Worker, or OpenAI preview hosting (`.openai/hosting.json`).
+   - **Never** create ad-hoc feature branches or deploy to Supabase, GitHub Pages, retired legacy preview Workers, or OpenAI preview hosting (`.openai/hosting.json`).
    - **Never** reintroduce the removed `?simulation=1` / `simulation_*` sandbox code or tests.

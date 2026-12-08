@@ -449,8 +449,8 @@ test('Google & Apple OIDC Authentication, D1 Sessions & Postman Collection Verif
       }
 
       const apiRefMd = await readFile('docs/API_REFERENCE.md', 'utf8');
-      assert.ok(apiRefMd.includes('https://curafit-api-dev.egypt-nutrition-coach.workers.dev'), 'docs/API_REFERENCE.md must include Cloud Dev URL');
-      assert.ok(apiRefMd.includes('https://curafit-api.egypt-nutrition-coach.workers.dev'), 'docs/API_REFERENCE.md must include Production URL');
+      assert.ok(apiRefMd.includes('https://curafit-api-dev.bright-ideas.workers.dev'), 'docs/API_REFERENCE.md must include Cloud Dev URL');
+      assert.ok(apiRefMd.includes('https://curafit-api.bright-ideas.workers.dev'), 'docs/API_REFERENCE.md must include Production URL');
       assert.ok(apiRefMd.includes('http://127.0.0.1:8787'), 'docs/API_REFERENCE.md must include Local Dev URL');
 
       // Flatten legacy smoke fixtures for live Worker execution

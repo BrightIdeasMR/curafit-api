@@ -401,7 +401,7 @@ export function hasMultiConditionClinicalReview(diseases = [], maternalStatus = 
   const set = new Set(Array.isArray(diseases) ? diseases : []);
   if (set.has('kidney') && set.has('diabetes_t1')) return true;
   if (set.has('kidney') && (set.has('hyperthyroid') || set.has('kidney_stones') || set.has('gout') || set.has('osteoporosis'))) return true;
-  if (isPregnantStatus(maternalStatus) && (set.has('kidney') || set.has('diabetes_t1') || set.has('hyperthyroid'))) return true;
+  if (isPregnantStatus(maternalStatus) && (set.has('kidney') || set.has('diabetes_t1') || set.has('diabetes_t2') || set.has('diabetes') || set.has('hyperthyroid'))) return true;
   let dietaryCount = 0;
   for (const cond of set) {
     if (DIETARY_CHRONIC_CONDITIONS.has(cond)) dietaryCount++;

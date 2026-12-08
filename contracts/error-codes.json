@@ -788,7 +788,7 @@
     },
     "FASTING_WINDOW_INVALID": {
       "httpStatus": 400,
-      "message": "Invalid fasting mode or eating window start time (eating window must fit within the same day).",
+      "message": "Invalid fasting mode or eating window start time.",
       "params": [],
       "retryable": false
     },

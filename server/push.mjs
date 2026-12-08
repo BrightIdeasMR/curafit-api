@@ -264,11 +264,15 @@ export function formatPushNotification(trigger, { locale = 'en', userName = '', 
     cycle_wellness_reminder: {
       en: {
         title: 'CuraFit Daily Wellness Check-In',
-        body: `${enGreeting}your CuraFit Specialist Team prepared today's gentle pacing and hydration note inside the app.`
+        body: params?.fastingActive
+          ? `${enGreeting}your CuraFit Specialist Team prepared today's gentle pacing note inside the app.`
+          : `${enGreeting}your CuraFit Specialist Team prepared today's gentle pacing and hydration note inside the app.`
       },
       ar: {
         title: 'متابعة يومية من فريق CuraFit',
-        body: `${arGreeting}فريق مختصي CuraFit جهّز لك ملاحظة يومية هادئة للتوازن والترطيب داخل التطبيق.`
+        body: params?.fastingActive
+          ? `${arGreeting}فريق مختصي CuraFit جهّز لك ملاحظة يومية هادئة لتوازن يومك داخل التطبيق.`
+          : `${arGreeting}فريق مختصي CuraFit جهّز لك ملاحظة يومية هادئة للتوازن والترطيب داخل التطبيق.`
       }
     }
   };
@@ -569,6 +573,30 @@ export async function deliverPushOutboxRecord(
     try { resolvedAccount = JSON.parse(devices[0].body); } catch {}
   }
 
+  if (resolvedAccount) {
+    const refRow = devices[0] || {};
+    const tz = refRow.timezone || resolvedAccount?.profile?.timezone || 'Africa/Cairo';
+    const localParts = localTimeParts(nowMs, tz);
+    const hhmm = localParts.time.slice(0, 5);
+    const todayLocal = localParts.date;
+    const notifPrefs = resolvedAccount?.notificationPreferences || {};
+    const exemptSuhoor = notifPrefs.exemptSuhoorFromQuietHours === true;
+    const isSuhoorExempt = trigger === 'ramadan_suhoor_reminder' && exemptSuhoor;
+    if (!isSuhoorExempt && isWithinQuietHours(hhmm, notifPrefs.quietHoursStart || '22:00', notifPrefs.quietHoursEnd || '08:00')) {
+      await env.DB.prepare(
+        `UPDATE push_dispatch_outbox SET status='sent', last_error='suppressed_quiet_hours', updated_at=? WHERE id=?`
+      ).bind(nowIso, record.id).run();
+      return { status: 'sent', delivered: 0, pruned: 0, suppressed: 'quiet_hours' };
+    }
+    const FOOD_HYDRATION_TRIGGERS = new Set(['meal_reminder', 'hydration_reminder', 'proactive_protein_swaps']);
+    if (FOOD_HYDRATION_TRIGGERS.has(trigger) && isFastingFoodHydrationSuppressed(resolvedAccount, hhmm, todayLocal, nowMs)) {
+      await env.DB.prepare(
+        `UPDATE push_dispatch_outbox SET status='sent', last_error='suppressed_fasting_window', updated_at=? WHERE id=?`
+      ).bind(nowIso, record.id).run();
+      return { status: 'sent', delivered: 0, pruned: 0, suppressed: 'fasting_window' };
+    }
+  }
+
   let delivered = 0;
   let pruned = 0;
   let anyDryRun = false;
@@ -651,8 +679,14 @@ export async function drainPushOutbox(env, { nowMs = Date.now(), limit = 50, aut
   if (!env?.DB) {
     return { claimed: 0, delivered: 0, sent: 0, retried: 0, deadLettered: 0, pruned: 0 };
   }
+  const staleSendingBeforeIso = new Date(nowMs - 5 * 60_000).toISOString();
   let dueRows = [];
   try {
+    await env.DB.prepare(
+      `UPDATE push_dispatch_outbox
+       SET status = 'queued', next_attempt_at = ?, updated_at = ?
+       WHERE status = 'sending' AND updated_at <= ?`
+    ).bind(nowMs, new Date(nowMs).toISOString(), staleSendingBeforeIso).run();
     const res = await env.DB.prepare(
       `SELECT * FROM push_dispatch_outbox
        WHERE status = 'queued' AND next_attempt_at <= ?
@@ -926,7 +960,7 @@ export async function runScheduledNotifications(env, nowMs = Date.now()) {
           const cyc = computeCycleState(account, nowMs);
           if (cyc?.enabled && ['menstrual', 'late_luteal'].includes(cyc.phase)) {
             if (!(await alreadyNoticed(env.DB, userId, 'push_notice_cycle_wellness', today))) {
-              triggers.push({ trigger: 'cycle_wellness_reminder', extraParams: { deepLink: 'curafit://today' }, dedupe: ['push_notice_cycle_wellness', today] });
+              triggers.push({ trigger: 'cycle_wellness_reminder', extraParams: { fastingActive: fastingSuppressed, deepLink: 'curafit://today' }, dedupe: ['push_notice_cycle_wellness', today] });
             }
           }
         }
@@ -1006,7 +1040,7 @@ export async function runScheduledNotifications(env, nowMs = Date.now()) {
       }
 
       for (const item of triggers) {
-        const logicalDate = String(item.dedupe?.[1] || today);
+        const logicalDate = today;
         if (!outboxTableMissing) {
           const enq = await enqueuePushNotification(env, {
             userId,

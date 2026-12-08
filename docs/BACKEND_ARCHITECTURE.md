@@ -86,7 +86,7 @@ Device A (Offline Queue)                Cloudflare Worker                       
 
 ## 4. Cloudflare D1 Relational Schema
 
-The database pairs the active state document (`coaching_accounts`) for fast single-row reads with normalized indexed tables (`drizzle/` migrations `0000`–`0005`):
+The database pairs the active slimmed state document (`coaching_accounts`, kept `< 25 KB`) for fast single-row reads with normalized indexed tables (`drizzle/` migrations `0000`–`0018`, including relational daily logs `coaching_food_days`/`coaching_flex_events`/`coaching_open_workout_sessions`, `push_dispatch_outbox`, and `18` GDPR-erased tables):
 
 - `coaching_accounts (user_id PK, revision, body)` — Active user profile, preferences, and 95-day active rolling window.
 - `coaching_plans (user_id, plan_id PK, created_at, body)` — Immutable versioned nutrition plan archive.

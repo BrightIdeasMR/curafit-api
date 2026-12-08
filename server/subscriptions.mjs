@@ -1135,9 +1135,15 @@ export async function applyDevSandboxEntitlement(db, env, s, userId, body = {}, 
     }
   }
   if (tier === 'free') {
+    const txId = `dev-sandbox-free-${userId}`;
     stmts.push(
       db.prepare("UPDATE coaching_subscriptions SET status='expired', auto_renew_enabled=0, expires_at=?, updated_at=? WHERE user_id=?")
         .bind(now, now, userId),
+      db.prepare(`
+        INSERT OR IGNORE INTO coaching_subscriptions (
+          user_id, provider, external_tx_id, product_id, status, trial_used, auto_renew_enabled, expires_at, raw_state_json, updated_at
+        ) VALUES (?, 'google', ?, 'curafit_pro.annual', 'expired', 0, 0, ?, ?, ?)
+      `).bind(userId, txId, now, JSON.stringify({ sandbox: true, tier: 'free' }), now),
       db.prepare("UPDATE coaching_users SET entitlement='free', updated_at=? WHERE user_id=?").bind(now, userId)
     );
     if (s?.entitlements) s.entitlements.tier = 'free';

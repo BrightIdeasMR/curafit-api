@@ -27,6 +27,7 @@ import {parseMealCapture,consultSpecialistTeam,listConsultationHistory} from './
 import {analyzeProgressPhotoDiff,listPhotoAnalyses,deletePhotoAnalysis} from './photo-analysis.mjs';
 
 import {loadAccount,saveAccount,deriveSyncDeltas,canonicalCommandDigest,exportFullAccountData,deleteFullAccountData,backfillAccountToNormalizedTables,sha256Hex} from './store.mjs';
+import {apiError} from '../coaching-error.mjs';
 import {mealAlternatives,mealComponentAlternatives,dayTotals,enrichNutritionPlan,enrichDiaryEntryForRead} from './food.mjs';
 import {searchFoodCatalog,getFoodCatalogItem,getFoodCatalogManifest,calculatePreparedBeverageOrRecipe} from './food-catalog.mjs';
 import {authenticateRequest,checkEdgeRateLimit} from './auth.mjs';
@@ -599,10 +600,20 @@ async function handleWorkerFetch(request,env,url,reqId){
 
   // Auth, Session & OAuth Linking Endpoints
   if(request.method==='GET'&&url.pathname==='/v1/auth/session'){
+   let liveEntitlement=auth.entitlement;
+   if(auth.userId&&!auth.isAnonymous){
+    try{
+     const acc=await loadAccount(env.DB,auth.userId);
+     const tzSession=acc?.profile?.timezone||'Africa/Cairo';
+     const todaySession=localDate(clockNow(),tzSession);
+     const entSession=await resolveEntitlements(env.DB,acc,auth.userId,todaySession,env);
+     liveEntitlement=entSession.tier==='pro'?'pro':'free';
+    }catch{}
+   }
    return json({
     userId:auth.userId,subject:auth.subject,sessionId:auth.sessionId,deviceId:auth.deviceId,
     authMethod:auth.authMethod,isAnonymous:auth.isAnonymous,scopes:auth.scopes,
-    entitlement:auth.entitlement,issuedAt:auth.issuedAt,expiresAt:auth.expiresAt
+    entitlement:liveEntitlement,issuedAt:auth.issuedAt,expiresAt:auth.expiresAt
    },200,{},reqId);
   }
   if(request.method==='GET'&&url.pathname==='/v1/auth/oauth/providers'){
@@ -937,7 +948,7 @@ async function handleWorkerFetch(request,env,url,reqId){
    next.revision=s.revision+1;
    const retKey=(headerRetKey&&headerRetKey.trim())||`retention-${retRes.intentId}`;
    const retResp={...retRes,revision:next.revision};
-   await saveAccount(env.DB,user,next,s.revision,{key:retKey,digest:retDigest,action:'retention_intent',payload:body,previousState:s,responseOverride:retResp});
+   await saveAccountOrRevisionConflict(env.DB,user,next,s.revision,{key:retKey,digest:retDigest,action:'retention_intent',payload:body,previousState:s,responseOverride:retResp});
    return json(retResp,200,{},reqId);
   }
 
@@ -996,7 +1007,7 @@ async function handleWorkerFetch(request,env,url,reqId){
    next.revision=s.revision+1;
    const dKey=(headerDKey&&headerDKey.trim())||`dining-${crypto.randomUUID()}`;
    const baseResp={revision:next.revision,...logged};
-   await saveAccount(env.DB,user,next,s.revision,{key:dKey,digest:dDigest,action:'dining_out_log',payload:body,previousState:s,responseOverride:{...baseResp,newlyUnlockedBadges:[]}});
+   await saveAccountOrRevisionConflict(env.DB,user,next,s.revision,{key:dKey,digest:dDigest,action:'dining_out_log',payload:body,previousState:s,responseOverride:{...baseResp,newlyUnlockedBadges:[]}});
    const badgeEval=await syncAndEvaluateBadges(env.DB,next,user,clockNow()).catch(()=>({newlyUnlockedBadges:[]}));
    return json({...baseResp,newlyUnlockedBadges:badgeEval.newlyUnlockedBadges},201,{},reqId);
   }
@@ -1095,7 +1106,7 @@ async function handleWorkerFetch(request,env,url,reqId){
    next.revision=s.revision+1;
    const oKey=(headerOKey&&headerOKey.trim())||`override-${override.id}`;
    const overrideResp={...override,revision:next.revision};
-   await saveAccount(env.DB,user,next,s.revision,{key:oKey,digest:oDigest,action:'session_override_today',payload:body,previousState:s,responseOverride:overrideResp});
+   await saveAccountOrRevisionConflict(env.DB,user,next,s.revision,{key:oKey,digest:oDigest,action:'session_override_today',payload:body,previousState:s,responseOverride:overrideResp});
    return json(overrideResp,200,{},reqId);
   }
   if(request.method==='POST'&&url.pathname==='/v1/workout-plans/custom/validate'){
@@ -1189,8 +1200,11 @@ async function handleWorkerFetch(request,env,url,reqId){
     return json(bootPayload,200,{ETag:bootEtag},reqId);
    }
    if(url.pathname==='/v1/state'){
-    if(request.headers.get('If-None-Match')===etag)return new Response(null,{status:304,headers:{...SECURITY_HEADERS,ETag:etag,'X-Request-Id':reqId}});
-    return json(present(s),200,{ETag:etag},reqId);
+    const ent=await resolveEntitlements(env.DB,s,user,currDate,env);
+    const statePayload=present(s,{entitlements:ent});
+    const stateEtag=`W/"rev-${s.revision}-${ent.tier}-${ent.updatedAt||''}"`;
+    if(request.headers.get('If-None-Match')===stateEtag||request.headers.get('If-None-Match')===etag)return new Response(null,{status:304,headers:{...SECURITY_HEADERS,ETag:stateEtag,'X-Request-Id':reqId}});
+    return json(statePayload,200,{ETag:stateEtag},reqId);
    }
    if(url.pathname==='/v1/progress/summary')return json(progressSummary(s),200,{ETag:etag},reqId);
    if(url.pathname==='/v1/progress/analytics'){
@@ -1420,7 +1434,7 @@ async function handleWorkerFetch(request,env,url,reqId){
     }
     for(const a of next.adaptations)if(a.status==='pending'&&(a.baseRevision===s.revision||a.baseRevision==null))a.baseRevision=s.revision+1;
     next.revision=s.revision+1;
-    await saveAccount(env.DB,user,next,s.revision,{key,digest,action:'wearable_ingest',payload:{count:ingested},previousState:s,responseOverride:ingestResp});
+    await saveAccountOrRevisionConflict(env.DB,user,next,s.revision,{key,digest,action:'wearable_ingest',payload:{count:ingested},previousState:s,responseOverride:ingestResp});
     await syncAndEvaluateBadges(env.DB,next,user,clockNow()).catch(()=>({newlyUnlockedBadges:[]}));
    }
    return json(ingestResp,200,{},reqId);
@@ -1646,7 +1660,8 @@ async function handleWorkerFetch(request,env,url,reqId){
      commandReceipt:{revision:parsedReceipt.revision,action:body.action,replayed:true,at:parsedReceipt.at}
     },200,{'Idempotency-Replayed':'true'},reqId);
    }
-   return json({...present(latestState),commandReceipt:{revision:parsedReceipt.revision,replayed:true}},200,{'Idempotency-Replayed':'true'},reqId);
+   const replayEnt=await resolveEntitlements(env.DB,latestState,user,localDate(clockNow(),latestState.profile?.timezone||tz),env);
+   return json({...present(latestState,{entitlements:replayEnt}),commandReceipt:{revision:parsedReceipt.revision,replayed:true}},200,{'Idempotency-Replayed':'true'},reqId);
   }
 
   if(body.revision!==s.revision){
@@ -1665,7 +1680,7 @@ async function handleWorkerFetch(request,env,url,reqId){
 
   const singleQuotas=[];
   const next=await executeCommandStep(env,user,s,body.action,body.payload,currDate,false,singleQuotas);
-  await saveAccount(env.DB,user,next,s.revision,{key,digest:intentDigest,action:body.action,payload:body.payload,previousState:s});
+  await saveAccountOrRevisionConflict(env.DB,user,next,s.revision,{key,digest:intentDigest,action:body.action,payload:body.payload,previousState:s});
   for(const q of singleQuotas)await incrementQuotaUsage(env.DB,user,q.quotaKey,q.windowKey).catch(()=>{});
   if((body.action==='profile_update'||body.action==='profile_clinical_update')&&body.payload?.name!==undefined&&next.profile?.name){
    await env.DB.prepare('UPDATE coaching_users SET display_name=?, updated_at=? WHERE user_id=?').bind(next.profile.name,isoNow(),user).run().catch(()=>{});
@@ -1680,7 +1695,8 @@ async function handleWorkerFetch(request,env,url,reqId){
   if(wantsMinimalResponse(request,url)){
    return json(presentReceipt(next,body.action,body.payload,false,{newlyUnlockedBadges:badgeEval.newlyUnlockedBadges}),200,{ETag:nextEtag},reqId);
   }
-  return json({...present({...next,plans:next.plans.filter(p=>p.id===next.active_plan_id)}),...(next._lastPainResponse?{painResponse:next._lastPainResponse}:{}),newlyUnlockedBadges:badgeEval.newlyUnlockedBadges},200,{ETag:nextEtag},reqId);
+  const nextEnt=await resolveEntitlements(env.DB,next,user,nextDate,env);
+  return json({...present({...next,plans:next.plans.filter(p=>p.id===next.active_plan_id)},{entitlements:nextEnt}),...(next._lastPainResponse?{painResponse:next._lastPainResponse}:{}),newlyUnlockedBadges:badgeEval.newlyUnlockedBadges},200,{ETag:nextEtag},reqId);
  }catch(error){
   if(!error.status&&(error instanceof TypeError||error instanceof ReferenceError)){
    logEvent('error','unhandled_runtime_error',{requestId:reqId,path:url.pathname,method:request.method,status:500,details:{errorType:error.name}});
@@ -1702,6 +1718,29 @@ async function handleWorkerFetch(request,env,url,reqId){
    currentRevision:error.currentRevision,
    mergeHints:error.mergeHints
   },extraHeaders);
+ }
+}
+
+async function saveAccountOrRevisionConflict(db,user,next,expectedRevision,opts){
+ try{
+  return await saveAccount(db,user,next,expectedRevision,opts);
+ }catch(err){
+  if(err?.code==='CONFLICT'){
+   const fresh=await loadAccount(db,user);
+   const revErr=apiError('REVISION_CONFLICT','Account state has changed; sync and retry with the latest revision.',{
+    status:409,
+    params:{expectedRevision,currentRevision:fresh.revision}
+   });
+   revErr.currentRevision=fresh.revision;
+   revErr.mergeHints={
+    expectedRevision,
+    serverRevision:fresh.revision,
+    syncChangesEndpoint:`/v1/sync/changes?after=${expectedRevision}`,
+    resolutionPolicy:'fetch_sync_deltas_then_rebase_or_retry'
+   };
+   throw revErr;
+  }
+  throw err;
  }
 }
 

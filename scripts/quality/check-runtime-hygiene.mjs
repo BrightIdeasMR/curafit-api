@@ -181,6 +181,42 @@ export function runRuntimeHygieneAudit() {
     }
   }
 
+  // Guard active rules and operational docs against retired legacy worker/DB/package identifiers
+  const LEGACY_TOKENS = [
+    'egypt-nutrition-coach.workers.dev',
+    '90fa62f1-7866-4156-ac29-f0aec4814bab',
+    '0a6b8bf6-8491-4ca1-95fd-e1c00430e3d0',
+    'com.curafit.app'
+  ];
+  const guardedDocPaths = [
+    path.join(ROOT, 'AGENTS.md'),
+    path.join(ROOT, '.agent/rules/unified-cloudflare-hosting.md'),
+    path.join(ROOT, '.agent/rules/curafit-specialist-and-clinical-contracts.md'),
+    path.join(ROOT, 'docs/DEVELOPMENT_WORKFLOW.md'),
+    path.join(ROOT, 'docs/DB_MIGRATION_AND_RECOVERY.md'),
+    path.join(ROOT, 'docs/MANUAL_SETUP_AND_DEPLOY_CHECKLIST.md'),
+    path.join(ROOT, 'docs/KMM_BACKEND_INTEGRATION.md'),
+    path.join(ROOT, 'docs/API_REFERENCE.md')
+  ];
+  for (const docPath of guardedDocPaths) {
+    if (!fs.existsSync(docPath)) continue;
+    const text = fs.readFileSync(docPath, 'utf8');
+    for (const tok of LEGACY_TOKENS) {
+      if (text.includes(tok)) {
+        issues.push(`[STALE_LEGACY_IDENTIFIER] ${path.relative(ROOT, docPath)} contains retired token "${tok}"`);
+      }
+    }
+  }
+
+  // Guard wrangler.jsonc prod/dev catalog bundle consistency
+  const wranglerPath = path.join(ROOT, 'wrangler.jsonc');
+  if (fs.existsSync(wranglerPath)) {
+    const wText = fs.readFileSync(wranglerPath, 'utf8');
+    if (wText.includes('catalog-v5.sqlite.gz')) {
+      issues.push('[STALE_CATALOG_BUNDLE] wrangler.jsonc still references retired catalog-v5.sqlite.gz');
+    }
+  }
+
   return issues;
 }
 

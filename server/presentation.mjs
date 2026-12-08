@@ -50,7 +50,7 @@ function buildEligibilityStatusBlock(needsHealth,parqBlocked,needsSchedule){
  };
 }
 
-export const present=s=>{
+export const present=(s,extras={})=>{
  const tz=s.profile?.timezone||'Africa/Cairo';
  const currDate=localDate(clockNow(),tz);
  const liveProfile=effectiveProfileWithLiveAge(s.profile,currDate);
@@ -89,6 +89,7 @@ export const present=s=>{
   scheduledSessions:scheduledSessions(s,currDate),
   progressSummary:progressSummary(s),
   voiceCoaching:resolveVoiceCoachingState(s),
+  ...(extras.entitlements?{entitlements:extras.entitlements}:{}),
   recovery:{...ready,progressionAllowed:ready.progressionAllowed&&!parqBlocked&&!needsHealth&&!needsSchedule}
  };
 };

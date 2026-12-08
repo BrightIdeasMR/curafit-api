@@ -2,7 +2,7 @@
 
 This document lists **every action that requires manual operator intervention** (in Cloudflare Dashboard, Antigravity Desktop / local Wrangler CLI, Google Cloud / Play Console, Apple Developer Console, or Firebase Console) before promoting CuraFit to Cloud Dev (`dev`) and Production (`main`).
 
-> **Scope Note:** All backend code, SQL migrations (`0001`..`0009`), pure-English error & coaching contracts, bilingual exercise/muscle i18n (`868` exercises + `69` muscles), canonical OpenAPI 3.1 specification (`contracts/openapi.yaml`), and verification tests are maintained on branch **`dev`**. Default runtime `[vars]` (`ENFORCE_PRO_ENTITLEMENTS`, `ENABLE_OPENFOODFACTS`, `STRICT_STORE_VERIFICATION`, `MIN_ANDROID_VERSION`, `MIN_IOS_VERSION`, `LATEST_ANDROID_VERSION`, `LATEST_IOS_VERSION`) are explicitly configured in `wrangler.jsonc`. The items below are strictly external infrastructure provisioning, secrets, and release operations.
+> **Scope Note:** All backend code, SQL migrations (`0001`..`0018`), pure-English error & coaching contracts (`contracts/error-codes.json`, `contracts/coaching-codes.json`), bilingual exercise/muscle i18n (`591` video-backed MoveKit exercises + `69` muscles mapped to `14` regions), offline SQLite bundle (`Catalog v6` `catalog-v6.sqlite.gz`), canonical OpenAPI 3.1 specification (`contracts/openapi.yaml`), and verification tests are maintained on branch **`dev`**. Default runtime `[vars]` are configured in `wrangler.jsonc`. The items below cover external infrastructure provisioning, Worker secrets, runtime env flags, and release operations.
 
 ---
 
@@ -21,7 +21,7 @@ This document lists **every action that requires manual operator intervention** 
 ## 1. Cloudflare Infrastructure Provisioning (Cloud Dev & Production)
 
 ### 1.1 Enable R2 & Create Private Cloudflare R2 Buckets
-First enable **R2 Object Storage** in the Cloudflare Dashboard (account `7a3acfb886853d23106e93102fb81731` — required once before Wrangler R2 commands succeed; otherwise Wrangler returns error `10042`), then create two **private** R2 buckets (no public bucket URL; all reads/writes pass through Worker HMAC-signed `/v1/media/signed/{token}`):
+First enable **R2 Object Storage** in the Cloudflare Dashboard (account `92fd9fe3297cce200bf249c9f168b311` — required once before Wrangler R2 commands succeed; otherwise Wrangler returns error `10042`), then create two **private** R2 buckets (no public bucket URL; all reads/writes pass through Worker HMAC-signed `/v1/media/signed/{token}`):
 
 ```bash
 wrangler r2 bucket create curafit-media-dev
@@ -32,22 +32,22 @@ Then uncomment the `r2_buckets` binding blocks in [`wrangler.jsonc`](../wrangler
 - Default / Production (`curafit-api`): `binding: "CURAFIT_MEDIA_BUCKET"`, `bucket_name: "curafit-media-prod"`
 - Cloud Dev (`env.dev` / `curafit-api-dev`): `binding: "CURAFIT_MEDIA_BUCKET"`, `bucket_name: "curafit-media-dev"`
 
-### 1.2 Apply D1 SQL Migrations (`0006`..`0009`)
+### 1.2 Apply D1 SQL Migrations (`0001`..`0018`)
 Always migrate **Cloud Dev (`dev`) first**, verify live endpoints, and **back up Production D1 before migrating Production**:
 
 ```bash
-# 1. Cloud Dev (curafit-db-dev: 0a6b8bf6-8491-4ca1-95fd-e1c00430e3d0)
+# 1. Cloud Dev (curafit-db-dev: db5e6b09-33eb-45b5-8d65-fb06ec157d94)
 npm run deploy:d1:dev
 
-# 2. Production backup BEFORE Production migration (egypt-nutrition-coaching: 90fa62f1-7866-4156-ac29-f0aec4814bab)
-wrangler d1 export egypt-nutrition-coaching --remote --output ./backup-prod-pre-0009.sql
+# 2. Production backup BEFORE Production migration (curafit-db-prod: f26f9086-7346-43e4-8da4-e6ad41f21774)
+wrangler d1 export curafit-db-prod --remote --output ./backup-prod-pre-migrate.sql
 npm run deploy:d1:prod
 ```
 
-> **Important:** Migrations `0007_wave2_production.sql`, `0008_barcode_provenance_seeded_reference.sql`, and `0009_real_mena_barcodes.sql` are strictly additive/idempotent. Together they provision all **14 Wave 2 tables**, seed curated clinically-tagged public challenges, normalize `0007` synthetic barcodes to `seeded_reference`, and import real GS1-checksum-verified MENA supermarket barcodes (Egypt, Saudi Arabia, UAE, Levant, Maghreb) from OpenFoodFacts with `provenance='openfoodfacts'`.
+> **Important:** Migrations `0007` through `0018` are strictly additive/idempotent, covering subscriptions, real MENA GS1-verified barcodes, relational slimming (`coaching_food_days`, `coaching_flex_events`, `coaching_open_workout_sessions`), async push outbox (`push_dispatch_outbox`), support ticket indexing, and label cleanups across 18 GDPR-erased tables.
 
-### 1.3 Verify Cloudflare Cron Trigger
-`wrangler.jsonc` already configures `"triggers": { "crons": ["0 * * * *"] }` invoking `scheduled()` in `server/cloudflare-entry.mjs` (hourly timezone-aware bilingual AR/EN push reminder dispatch across `ramadan_suhoor_reminder`, `daily_checkin_reminder`, `pre_workout_reminder`, `meal_reminder`, `hydration_reminder`, `coaching_case_review`, `weekly_checkin_due`, `plan_renewal_due`, `trial_ending_day5`, `streak_saver_evening`, plus event-driven `friend_challenge_cheer`, with strict fasting-window suppression for food and hydration reminders and active `coachingPause` suppression). Verify in Cloudflare Dashboard -> Workers -> `curafit-api-dev` / `curafit-api` -> **Triggers** after deploying.
+### 1.3 Verify Cloudflare Cron Trigger & Push Queue Binding
+`wrangler.jsonc` configures `"triggers": { "crons": ["0 * * * *"] }` and Queue binding `PUSH_QUEUE` (`curafit-push-queue` / `curafit-push-queue-dev`) invoking `scheduled()` and `queue()` in `server/cloudflare-entry.mjs` for localized AR/EN reminders with strict intermittent fasting and Ramadan daylight suppression. Verify in Cloudflare Dashboard -> Workers -> `curafit-api-dev` / `curafit-api` -> **Triggers** after deploying.
 
 ---
 
@@ -65,9 +65,12 @@ Set the following secrets separately for **Cloud Dev** (`--env dev`) and **Produ
 ### 2.2 Social Sign-In (Google & Apple OIDC — Required for Social Login)
 | Secret / Var Name | Source | Notes |
 | :--- | :--- | :--- |
-| `OAUTH_GOOGLE_CLIENT_IDS` | Google Cloud Console -> Credentials -> OAuth 2.0 Client IDs | Comma-separated Android, iOS, and Web client IDs accepted in `aud` claim (`GOOGLE_OAUTH_CLIENT_IDS` is also accepted as an alias) |
-| `APPLE_CLIENT_ID` | Apple Developer -> Identifiers -> App ID / Services ID | Bundle ID (e.g. `com.curafit.app`) accepted in `aud` claim (`OAUTH_APPLE_CLIENT_IDS` supported for multi-ID lists) |
-| `APPLE_BUNDLE_ID` | Apple Developer -> Identifiers -> App ID | iOS bundle ID verified in Apple StoreKit 2 transactions (falls back to `APPLE_CLIENT_ID` if unset) |
+| `OAUTH_GOOGLE_CLIENT_IDS` | Google Cloud Console -> Credentials -> OAuth 2.0 Client IDs | Comma-separated Android, iOS, and Web client IDs accepted in `aud` claim (`GOOGLE_OAUTH_CLIENT_IDS` alias also accepted) |
+| `OAUTH_GOOGLE_JWKS_URI` | Optional override (`https://www.googleapis.com/oauth2/v3/certs`) | Optional custom Google JWKS endpoint |
+| `OAUTH_APPLE_CLIENT_IDS` | Apple Developer -> Identifiers -> App ID / Services ID | Comma-separated Bundle/Services IDs (`APPLE_CLIENT_ID`, e.g. `com.brightideas.curafit`) |
+| `OAUTH_APPLE_JWKS_URI` | Optional override (`https://appleid.apple.com/auth/keys`) | Optional custom Apple JWKS endpoint |
+| `APPLE_BUNDLE_ID` | Apple Developer -> Identifiers -> App ID | iOS bundle ID verified in Apple StoreKit 2 transactions (falls back to `APPLE_CLIENT_ID`) |
+| `APPLE_CLIENT_SECRET` | Optional Sign in with Apple JWT override | Optional pre-minted Apple client secret when rotating `.p8` credentials |
 | `APPLE_TEAM_ID` | Apple Developer -> Membership | 10-char Team ID (used for Apple `/auth/token` exchange & `/auth/revoke` on GDPR delete) |
 | `APPLE_KEY_ID` | Apple Developer -> Keys (Sign in with Apple / App Store Connect key) | 10-char Key ID |
 | `APPLE_PRIVATE_KEY` | Downloaded `.p8` private key | PKCS#8 PEM string for ES256 JWT signing (Apple `/auth/token`, `/auth/revoke` & App Store Server API) |
@@ -76,7 +79,11 @@ Set the following secrets separately for **Cloud Dev** (`--env dev`) and **Produ
 ### 2.3 Push Notifications (FCM HTTP v1 & Apple APNs HTTP/2 — Required for Cron Reminders)
 | Secret / Var Name | Source | Notes |
 | :--- | :--- | :--- |
-| `FCM_SERVICE_ACCOUNT_JSON` | Firebase Console -> Service Accounts -> Generate New Private Key | JSON string (`project_id`, `client_email`, `private_key`) for WebCrypto RS256 OAuth2 token exchange |
+| `AUTH_ISSUER` / `AUTH_AUDIENCE` | Optional JWT issuer/audience overrides | Defaults to canonical first-party issuer/audience in `server/auth.mjs` |
+| `AUTH_JWKS_JSON` / `AUTH_JWKS_URI` | Optional OIDC/JWKS verifier override | Allows inline JWKS or external keyset verification |
+| `AUTH_JWT_PREVIOUS_SECRETS` / `AUTH_JWT_SIGNING_KID` | Key rotation settings | Comma-separated prior HS256 secrets and active key ID (`kid`) |
+| `AUTH_ACCESS_TTL_SECONDS` / `AUTH_REFRESH_TTL_SECONDS` | Token TTL configuration | Default `900s` access / `30d` rotating refresh token TTL |
+| `FCM_SERVICE_ACCOUNT_JSON` / `FCM_PROJECT_ID` | Firebase Console -> Service Accounts | JSON string for RS256 OAuth2 token exchange (`FCM_PROJECT_ID` optional override) |
 | `APNS_KEY_ID` | Apple Developer -> Keys (APNs `.p8` key) | 10-char Key ID |
 | `APNS_TEAM_ID` | Apple Developer -> Membership | 10-char Team ID |
 | `APNS_PRIVATE_KEY` | Downloaded APNs `.p8` key | PKCS#8 PEM string for ES256 APNs HTTP/2 JWT |
@@ -87,9 +94,13 @@ Set the following secrets separately for **Cloud Dev** (`--env dev`) and **Produ
 | Secret / Var Name | Source | Notes |
 | :--- | :--- | :--- |
 | `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` | Google Play Console -> API Access -> Service Account | JSON string for Google Play Developer API (`purchases.subscriptionsv2.get` & `:acknowledge`) |
-| `GOOGLE_PLAY_PACKAGE_NAME` | Google Play Console -> App ID | Android package name (e.g. `com.curafit.app`, also used in Play subscription management deep links) |
-| `APPLE_WEBHOOK_SECRET` | Shared secret / verification header | Verified on `POST /v1/webhooks/apple` |
+| `GOOGLE_PLAY_PACKAGE_NAME` | Google Play Console -> App ID | Android package name (e.g. `com.brightideas.curafit`, also used in Play subscription management deep links) |
+| `APPLE_WEBHOOK_SECRET` | Shared secret / verification header | Verified on `POST /v1/webhooks/apple` (`STORE_WEBHOOK_SECRET` accepted as fallback) |
 | `GOOGLE_PUBSUB_TOKEN` | Google Cloud Pub/Sub push subscription token | Verified on `POST /v1/webhooks/google-play` |
+| `ALLOW_DEV_ENTITLEMENT_SANDBOX` | Environment flag (`"true"` in `dev`, `"false"`/unset in `prod`) | Enables `POST /v1/subscriptions/dev-sandbox` in Cloud Dev/Local only |
+| `ALLOWED_CORS_ORIGINS` | Comma-separated origin allowlist | Restricts cross-origin browser preflight when needed |
+| `RATE_LIMIT_PER_MINUTE` / `RATE_LIMIT_AUTH_PER_MINUTE` | Rate limit thresholds + `RATE_LIMITER_API` / `RATE_LIMITER_AUTH` bindings | Native Worker Rate Limiting bindings with per-isolate fallback caps |
+| `CATALOG_SQLITE_BUNDLE_URL` / `CATALOG_SQLITE_BUNDLE_SHA256` / `CATALOG_SQLITE_BUNDLE_SIZE_BYTES` | R2 `curafit-catalog-public` bundle metadata (`catalog-v6.sqlite.gz`) | Configured identically in `wrangler.jsonc` for Cloud Dev & Production |
 | `STRICT_STORE_VERIFICATION` | Environment flag | Set `"true"` in Production to require live Apple App Store Server API & Google Play `subscriptionsv2.get` verification (dev/test fallback allowed when unset) |
 | `ENFORCE_PRO_ENTITLEMENTS` | Environment flag | Set `"true"` in Production (and Cloud Dev when testing paywall gating) to enforce `402 PRO_ENTITLEMENT_REQUIRED` on Pro features & free quotas |
 
@@ -115,8 +126,8 @@ Set the following secrets separately for **Cloud Dev** (`--env dev`) and **Produ
      - `curafit_pro.monthly` (7-day free trial)
      - `curafit_pro.annual` (7-day free trial)
    - Configure Google Play Real-Time Developer Notifications (RTDN) Pub/Sub Push endpoint:
-     - Cloud Dev: `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/webhooks/google-play`
-     - Production: `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/webhooks/google-play`
+     - Cloud Dev: `https://curafit-api-dev.bright-ideas.workers.dev/v1/webhooks/google-play`
+     - Production: `https://curafit-api.bright-ideas.workers.dev/v1/webhooks/google-play`
 
 2. **Apple Developer & App Store Connect:**
    - Enable **Sign in with Apple** and **Push Notifications** capabilities on the iOS App ID.
@@ -124,14 +135,14 @@ Set the following secrets separately for **Cloud Dev** (`--env dev`) and **Produ
      - `com.curafit.pro.monthly` (7-day introductory free trial)
      - `com.curafit.pro.annual` (7-day introductory free trial)
    - Configure App Store Server Notifications v2 URL:
-     - Sandbox: `https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/webhooks/apple`
-     - Production: `https://curafit-api.egypt-nutrition-coach.workers.dev/v1/webhooks/apple`
+     - Sandbox: `https://curafit-api-dev.bright-ideas.workers.dev/v1/webhooks/apple`
+     - Production: `https://curafit-api.bright-ideas.workers.dev/v1/webhooks/apple`
 
 3. **Canonical OpenAPI Specification (`contracts/openapi.yaml`):**
    - `contracts/openapi.yaml` (OpenAPI 3.1.0) is the single source of truth for KMM, Android, iOS, and backend contracts; validate it locally with `npm run check`.
 
-4. **Jira Backlog Sync (Optional):**
-   - Keep Jira (`KAN` project) synced with implemented Wave 1 and Wave 2 stories (`KAN-61`, `KAN-84`, `KAN-116`, `KAN-119`, `KAN-120`, `KAN-121`, `KAN-122`, `KAN-123`, `KAN-124`).
+4. **Linear Backlog Sync (`BRI`):**
+   - Keep Linear `BRI` synced across `EPIC-00` through `EPIC-10`.
 
 ---
 
@@ -149,8 +160,8 @@ npm run deploy:d1:dev
 npm run deploy:dev
 
 # 3. Smoke-test Cloud Dev live
-curl -s https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/health
-curl -s https://curafit-api-dev.egypt-nutrition-coach.workers.dev/v1/capabilities
+curl -s https://curafit-api-dev.bright-ideas.workers.dev/v1/health
+curl -s https://curafit-api-dev.bright-ideas.workers.dev/v1/capabilities
 
 # 4. Commit & push to origin/dev and wait for green GitHub Actions CI
 git add -A
@@ -159,7 +170,7 @@ git push origin dev
 gh run list --branch dev --limit 3
 
 # 5. ONLY after Cloud Dev QA & green CI on dev: backup Prod D1, promote dev -> main, and deploy Prod
-wrangler d1 export egypt-nutrition-coaching --remote --output ./backup-prod-pre-0007.sql
+wrangler d1 export curafit-db-prod --remote --output ./backup-prod-pre-0007.sql
 git checkout main
 git pull --ff-only origin main
 git merge --ff-only dev
@@ -182,6 +193,6 @@ To enable optional live image vision extraction on textless meal photos, provisi
 
 ---
 
-## 6. Exercise Media Assets (Future Content Drop)
+## 6. Exercise Media Assets (`Catalog v6` — MoveKit Videos Live)
 
-`data/exercises-i18n.json` currently provides complete Arabic & English names, step-by-step instructions, and common mistakes for all **868 exercises** and **69 muscles**, with `mediaUrl: null` and `thumbnailUrl: null`. When licensed exercise demonstration videos/GIFs/thumbnails are uploaded to your CDN/R2 bucket, populate `mediaUrl` and `thumbnailUrl` in `data/exercises-i18n.json` (no API schema changes required).
+`data/exercises-i18n.json` provides complete Arabic & English names, step-by-step instructions, common mistakes, and licensed `MoveKit` video/thumbnail CDN URLs (`mediaUrl` and `thumbnailUrl`) across all **591 video-backed exercises** (`69` muscles mapped to `14` 2D anatomical regions) distributed inside `catalog-v6.sqlite.gz`.

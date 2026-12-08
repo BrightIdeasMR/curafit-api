@@ -753,7 +753,10 @@ paths:
                 serviceTrack: { type: string, enum: [nutrition_only, workouts_only, nutrition_and_workouts] }
                 parqRedFlag: { type: boolean, description: "Explicit PAR-Q screening red flag; requires physician clearance for workout tracks unless switched to nutrition_only." }
                 healthConfirmed: { type: boolean }
-                diseases: { type: array, items: { type: string } }
+                diseases:
+                  type: array
+                  items: { type: string }
+                  description: Clinical & wellness conditions (22 v6 conditions including diabetes_t1, diabetes_t2, insulin_resistance, pcos, hypothyroid, hypertension, cholesterol, ibs, celiac, gout, kidney, favism, lactose_intolerance, fatty_liver, anemia, vitamin_d_deficiency, h_pylori_gastritis, gerd, kidney_stones, gallbladder, hyperthyroid, osteoporosis).
                 injuries: { type: array, items: { type: string } }
                 maternalStatus: { type: string, enum: [none, pregnant_t1, pregnant_t2, pregnant_t3, pregnant, breastfeeding] }
                 unitSystem: { type: string, enum: [metric, imperial] }
@@ -1201,7 +1204,10 @@ paths:
                   type: array
                   items: { type: string }
                   description: Food exclusion and allergy groups (supports major allergies, protein groups, lifestyle exclusions such as white_flour, baladi_bread, added_sugar, fried_foods, caffeine, and specific ingredient keys).
-                diseases: { type: array, items: { type: string } }
+                diseases:
+                  type: array
+                  items: { type: string }
+                  description: Clinical & wellness conditions (22 v6 conditions including diabetes_t1, diabetes_t2, insulin_resistance, pcos, hypothyroid, hypertension, cholesterol, ibs, celiac, gout, kidney, favism, lactose_intolerance, fatty_liver, anemia, vitamin_d_deficiency, h_pylori_gastritis, gerd, kidney_stones, gallbladder, hyperthyroid, osteoporosis).
                 injuries: { type: array, items: { type: string } }
                 parqRedFlag: { type: boolean }
                 healthConfirmed: { type: boolean }
@@ -1377,7 +1383,7 @@ paths:
                 keys:
                   type: array
                   items: { type: string }
-                slot: { type: string, enum: [breakfast, lunch, dinner, snack] }
+                slot: { type: string, enum: [breakfast, lunch, dinner, snack, suhoor, iftar, ramadan_snack] }
                 mealId: { type: string }
                 limit: { type: integer, minimum: 1, maximum: 50 }
       responses:
@@ -2047,7 +2053,7 @@ paths:
                 imageBase64: { type: string }
                 locale: { type: string }
                 region: { type: string }
-                slot: { type: string, enum: [breakfast, lunch, dinner, snack] }
+                slot: { type: string, enum: [breakfast, lunch, dinner, snack, suhoor, iftar, ramadan_snack] }
           multipart/form-data:
             schema:
               type: object
@@ -2140,7 +2146,7 @@ paths:
               properties:
                 optionId: { type: string }
                 date: { type: string, format: date }
-                slot: { type: string, enum: [breakfast, lunch, dinner, snack] }
+                slot: { type: string, enum: [breakfast, lunch, dinner, snack, suhoor, iftar, ramadan_snack] }
                 portionMultiplier: { type: number, minimum: 0.25, maximum: 3 }
                 rebalanceRestOfDay: { type: boolean }
       responses:
@@ -2889,7 +2895,10 @@ paths:
                 mealsCount: { type: integer, minimum: 2, maximum: 5 }
                 budget: { type: string, enum: [low, medium, high] }
                 region: { type: string, enum: [egypt, gulf, levant, maghreb] }
-                diseases: { type: array, items: { type: string } }
+                diseases:
+                  type: array
+                  items: { type: string }
+                  description: Clinical & wellness conditions (22 v6 conditions including diabetes_t1, diabetes_t2, insulin_resistance, pcos, hypothyroid, hypertension, cholesterol, ibs, celiac, gout, kidney, favism, lactose_intolerance, fatty_liver, anemia, vitamin_d_deficiency, h_pylori_gastritis, gerd, kidney_stones, gallbladder, hyperthyroid, osteoporosis).
                 maternalStatus: { type: string }
                 allergies: { type: array, items: { type: string } }
                 excludedGroups:
@@ -3629,6 +3638,7 @@ components:
             - coaching_ack
         payload:
           type: object
+          description: Action-specific payload (e.g., commit_custom_meal_plan supports slots, dailyDrinks, autoFillGaps, preserveToday, disableRoutine; food_entry supports breakfast/lunch/dinner/snack/drinks/suhoor/iftar/ramadan_snack).
     CommandReceiptResponse:
       allOf:
         - $ref: "#/components/schemas/SuccessEnvelope"
@@ -3724,7 +3734,7 @@ components:
           type: string
         payload:
           type: object
-          description: Command payload; creation actions accept optional clientId (1..64 URL-safe characters) for seamless offline create/edit/delete chains
+          description: Action-specific payload (e.g., commit_custom_meal_plan supports slots, dailyDrinks, autoFillGaps, preserveToday, disableRoutine; food_entry supports breakfast/lunch/dinner/snack/drinks/suhoor/iftar/ramadan_snack); creation actions accept optional clientId (1..64 URL-safe characters) for offline create/edit/delete chains
         clientTimestamp:
           type: integer
           description: Optional client epoch milliseconds captured at user tap time

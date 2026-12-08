@@ -1096,6 +1096,24 @@
       "params": [],
       "message": "Digestive comfort hydration bonus (+150 ml) applied; sip steadily across the day."
     },
+    "KIDNEY_STONES_HYDRATION_BONUS": {
+      "domain": "hydration",
+      "severity": "info",
+      "params": [],
+      "message": "Stone prevention hydration bonus (+1000 ml) applied; distribute fluids evenly throughout the day."
+    },
+    "HYPERTHYROID_HYDRATION_BONUS": {
+      "domain": "hydration",
+      "severity": "info",
+      "params": [],
+      "message": "Metabolic hydration bonus (+500 ml) applied for hyperthyroid fluid support."
+    },
+    "GALLBLADDER_HYDRATION_BONUS": {
+      "domain": "hydration",
+      "severity": "info",
+      "params": [],
+      "message": "Biliary hydration bonus (+250 ml) applied to support digestive comfort."
+    },
     "KETO_HYDRATION_BONUS": {
       "domain": "hydration",
       "severity": "info",

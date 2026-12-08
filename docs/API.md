@@ -1,3 +1,5 @@
+> **[ARCHIVED — SUPERSESSION NOTICE]:** This legacy v0.10 preview note is preserved for historical reference only. The active canonical API specification is [`website/dist/contracts/openapi.yaml`](../contracts/openapi.yaml) (`API_REFERENCE.md` for reference documentation), and all `?simulation=1` endpoints are retired.
+
 # HTTP API v1
 
 JSON over HTTPS. Existing Sites identity is used for the preview. Mobile login work is deferred; the untrusted caller must never choose `oai-authenticated-user-id` in a public production mobile gateway. No new auth endpoint is added here.

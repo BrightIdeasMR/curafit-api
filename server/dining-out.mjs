@@ -3,6 +3,7 @@
 import { clockNow, isoNow, clockTimeZone } from './clock.mjs';
 import { activePlan, dayTotals, plannedEnergyForDate, migratePlanGroceryChecks } from './food.mjs';
 import { sumSnapshots, assessDay, scaleSnapshot } from '../planner-core.mjs';
+import { assertDietDay } from '../diet-patterns.mjs';
 import {
   localDate,
   dateOffset,
@@ -551,7 +552,17 @@ function dishAllowedForUser(dish, s) {
   if ((diseases.has('hypertension') || diet === 'dash') && dish.sodiumMg > 720) return false;
   if (diseases.has('cholesterol') && dish.satFatG > 6.5) return false;
   if ((diseases.has('diabetes') || diseases.has('diabetes_t1') || diseases.has('diabetes_t2') || diseases.has('insulin_resistance') || diseases.has('pcos')) && dish.carbsG > 52) return false;
-  if (diseases.has('ibs') && dish.category === 'family_feast' && dish.id === 'feast_grilled_eggplant_lentil_plate') return false;
+  if (diseases.has('ibs')) {
+    if (tags.has('legumes') || tags.has('fava') || tags.has('dairy')) return false;
+    if (tags.has('gluten') && !isWholeGrainDish) return false;
+    if (/\b(mushroom|garlic|onion|lentil|chickpea|hummus|falafel)\b|مشروم|ثوم|بصل|عدس|حمص|فلافل|طعمي[ةه]/i.test(dishBlob)) return false;
+  }
+  if (diseases.has('h_pylori_gastritis') && (dish.category === 'pizza' || /\b(tomato|marinara|garlic|spicy|chili|espresso|coffee|fried|falafel)\b|طماطم|مارينارا|ثوم|حار|شطة|قهوة|اسبريسو|فلافل/i.test(dishBlob))) return false;
+  if (diseases.has('gerd') && (dish.category === 'pizza' || dish.satFatG > 8.5 || /\b(tomato|marinara|garlic|spicy|mint|espresso|coffee|chocolate)\b|طماطم|ثوم|حار|نعناع|قهوة/i.test(dishBlob))) return false;
+  if (diseases.has('kidney_stones') && (dish.sodiumMg > 650 || dish.purineHigh || /\b(tahini|sesame|almond|spinach|okra|beet)\b|طحينة|سمسم|لوز|سبانخ|بامية/i.test(dishBlob))) return false;
+  if (diseases.has('gallbladder') && (dish.satFatG > 6.5 || dish.fatG > 20 || tags.has('fried'))) return false;
+  if (diseases.has('hyperthyroid') && (tags.has('shellfish') || /\b(shrimp|prawn|seaweed)\b|جمبري/i.test(dishBlob))) return false;
+  if (diseases.has('osteoporosis') && dish.sodiumMg > 680) return false;
   if (isPregnantStatus(s?.profile?.maternalStatus) && dish.tags.includes('raw')) return false;
 
   return true;
@@ -772,19 +783,28 @@ export function applyDiningOutLog(s, p = {}) {
             um.userModified = true;
           }
           updatedDay.userModified = true;
-          updatedDay.summary = sumSnapshots(updatedDay.meals.map(m => m.snapshot));
-          next.warnings = next.days.flatMap(d => {
-            const messages = assessDay(d.summary, d.targets || next.targets, {
-              userModified: Boolean(d.userModified),
-              diet: s.preferences?.diet || next.preferences?.diet,
-              conditions: d.targets?.medical_conditions || s.profile?.diseases
+          const allUpdatedSnaps = [...updatedDay.meals.map(m => m.snapshot), ...(updatedDay.plannedDrinks || []).map(pd => pd.snapshot)].filter(Boolean);
+          let dietSafe = true;
+          try {
+            assertDietDay(allUpdatedSnaps, s.preferences?.diet || next.preferences?.diet || 'balanced', updatedDay.targets || next.targets, s.profile);
+          } catch {
+            dietSafe = false;
+          }
+          if (dietSafe) {
+            updatedDay.summary = sumSnapshots(allUpdatedSnaps);
+            next.warnings = next.days.flatMap(d => {
+              const messages = assessDay(d.summary, d.targets || next.targets, {
+                userModified: Boolean(d.userModified),
+                diet: s.preferences?.diet || next.preferences?.diet,
+                conditions: d.targets?.medical_conditions || s.profile?.diseases
+              });
+              return messages.length ? [{ date: d.date, messages }] : [];
             });
-            return messages.length ? [{ date: d.date, messages }] : [];
-          });
-          migratePlanGroceryChecks(s, plan.id, next.id, next.created_at);
-          s.plans.push(next);
-          s.active_plan_id = next.id;
-          planForked = true;
+            migratePlanGroceryChecks(s, plan.id, next.id, next.created_at);
+            s.plans.push(next);
+            s.active_plan_id = next.id;
+            planForked = true;
+          }
         }
       }
     }

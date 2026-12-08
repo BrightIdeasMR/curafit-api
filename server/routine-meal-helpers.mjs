@@ -314,6 +314,58 @@ export function resolveDailyDrink(rawDrink, s, index = 0) {
       suggestedAlternatives: []
     });
   }
+  if ((diseases.has('h_pylori_gastritis') || diseases.has('gerd')) && (totalCaffeineMg > 0 || preset?.drinkKey === 'fresh_juice' || preset?.drinkKey === 'soda')) {
+    warnings.push({
+      itemId: drinkId,
+      itemNameEn: nameEn,
+      itemNameAr: nameAr,
+      slot: 'drinks',
+      code: 'CUSTOM_DRINK_REFLUX_WARNING',
+      severity: 'warning',
+      reasonCode: 'GASTRIC_REFLUX_DRINK_CAUTION',
+      message: `${nameEn} may trigger acid reflux or gastric irritation; opt for soothing caffeine-free herbal infusions.`,
+      suggestedAlternatives: [{ ingredientKey: 'herbal_tea', foodId: 'herbal_tea', nameEn: 'Unsweetened Herbal Tea', nameAr: 'مشروب أعشاب هادئ' }]
+    });
+  }
+  if (diseases.has('kidney_stones') && (preset?.drinkKey === 'black_tea' || preset?.drinkKey === 'soda')) {
+    warnings.push({
+      itemId: drinkId,
+      itemNameEn: nameEn,
+      itemNameAr: nameAr,
+      slot: 'drinks',
+      code: 'CUSTOM_DRINK_KIDNEY_STONES_WARNING',
+      severity: 'warning',
+      reasonCode: 'OXALATE_STONE_DRINK_CAUTION',
+      message: `${nameEn} may increase oxalate or stone risk; pair with plain water and avoid sugary sodas.`,
+      suggestedAlternatives: []
+    });
+  }
+  if (diseases.has('gallbladder') && containsDairy && requestedMilk === 'whole') {
+    warnings.push({
+      itemId: drinkId,
+      itemNameEn: nameEn,
+      itemNameAr: nameAr,
+      slot: 'drinks',
+      code: 'CUSTOM_DRINK_GALLBLADDER_WARNING',
+      severity: 'warning',
+      reasonCode: 'GALLBLADDER_DAIRY_FAT_CAUTION',
+      message: `${nameEn} with whole milk is higher in fat; switch to skim or plant milk for biliary comfort.`,
+      suggestedAlternatives: [{ ingredientKey: 'plant_milk', foodId: 'plant_milk', nameEn: 'Skim or Plant Milk', nameAr: 'حليب خالي الدسم أو نباتي' }]
+    });
+  }
+  if (diseases.has('osteoporosis') && totalCaffeineMg >= 200) {
+    warnings.push({
+      itemId: drinkId,
+      itemNameEn: nameEn,
+      itemNameAr: nameAr,
+      slot: 'drinks',
+      code: 'CUSTOM_DRINK_OSTEOPOROSIS_WARNING',
+      severity: 'warning',
+      reasonCode: 'CAFFEINE_CALCIUM_CAUTION',
+      message: `${nameEn} adds ${totalCaffeineMg} mg caffeine; keep caffeine modest and pair with calcium-rich meals.`,
+      suggestedAlternatives: []
+    });
+  }
 
   return {
     id: drinkId,

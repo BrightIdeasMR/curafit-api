@@ -127,6 +127,13 @@
       "when": 1796722926140,
       "tag": "0017_mena_barcodes_off_brand_and_sibling_enrichment",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "6",
+      "when": 1796800000000,
+      "tag": "0018_support_index_and_bavaria_label",
+      "breakpoints": true
     }
   ]
 }

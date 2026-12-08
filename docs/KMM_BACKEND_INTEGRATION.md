@@ -2,8 +2,9 @@
 
 Practical integration specification for the **Kotlin Multiplatform Mobile (Android & iOS)** client connecting to **CuraFit API v1** on Cloudflare Workers + D1.
 
-- **Cloud Dev Server (`dev` branch):** `https://curafit-api-dev.egypt-nutrition-coach.workers.dev`
-- **Production Server (`main` branch):** `https://curafit-api.egypt-nutrition-coach.workers.dev`
+- **Cloud Dev Server (`dev` branch):** `https://curafit-api-dev.bright-ideas.workers.dev`
+- **Production Server (`main` branch):** `https://curafit-api.bright-ideas.workers.dev`
+- **Offline Catalog Bundle (`R2`):** `catalog-v6.sqlite.gz` (`https://pub-2c247a5ddc9243d291db0b2dfa9d79c9.r2.dev/v1/bundles/catalog-v6.sqlite.gz`)
 - **OpenAPI 3.1 Contract:** [`contracts/openapi.yaml`](../contracts/openapi.yaml)
 - **OpenAPI 3.1 Contract & API Docs:** [`contracts/openapi.yaml`](../contracts/openapi.yaml) and [`docs/API_REFERENCE.md`](API_REFERENCE.md) (Postman is permanently retired)
 - **Pure-English Error Codes Catalog:** [`contracts/error-codes.json`](../contracts/error-codes.json) and [`docs/ERROR_CODES.md`](ERROR_CODES.md)
@@ -57,7 +58,7 @@ Every JSON response from `/v1/*` uses a uniform envelope:
 }
 ```
 
-- **Zero Arabic in API Errors:** `error.message` and `fieldErrors[].message` are strictly canonical English. KMM must key UI localization (`ar` / `en`) by `error.code` (and `error.params` interpolation) using the 235 cataloged codes in [`contracts/error-codes.json`](../contracts/error-codes.json).
+- **Zero Arabic in API Errors:** `error.message` and `fieldErrors[].message` are strictly canonical English. KMM must key UI localization (`ar` / `en`) by `error.code` (and `error.params` interpolation) using all cataloged codes in [`contracts/error-codes.json`](../contracts/error-codes.json) and coaching codes in [`contracts/coaching-codes.json`](../contracts/coaching-codes.json).
 - **Coaching Review Reason Codes:** Similarly, map `lastReview.reasonCode` (e.g. `RECOVERY_DELOAD_PROPOSED`, `PERFORMANCE_DROP_CALORIE_CUT_HOLD`, `INSUFFICIENT_EVIDENCE_COVERAGE`) to localized client copy.
 
 ---

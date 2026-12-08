@@ -267,10 +267,12 @@ export async function loadAccount(db,user,{windowDays=null}={}){
   }catch(error){throw apiError('ACCOUNT_SNAPSHOT_READ_FAILED','Unable to load account records; no changes were made.',{status:503,retryable:true,cause:error});}
  }
  const s=normalize(parsed);
+ const PERSISTED_INTERNAL_KEYS=new Set(['_commitToken','_normalizedStorage','_normalizedStorageVersion','_coachingStorage']);
+ for(const k of Object.keys(s)){
+  if(k.startsWith('_')&&!PERSISTED_INTERNAL_KEYS.has(k))delete s[k];
+ }
  delete s._commitToken;
  delete s._normalizedStorage;
- delete s._syncDeltas;
- delete s._lastReceiptResource;
  const cache=new Map(s.plans.map(p=>[p.id,p]));
  const findPlan=async id=>{
   if(cache.has(id))return cache.get(id);
@@ -301,7 +303,7 @@ export function deriveSyncDeltas(state,action,payload={},nowIso=isoNow(),previou
   for(const [id,item]of after)if(canonicalJson(before.get(id))!==canonicalJson(item))deltas.push({entityType:type,entityId:id,op:'upsert',payload:item});
   for(const [id]of before)if(!after.has(id))deltas.push({entityType:type,entityId:id,op:'delete',payload:{id,deletedAt:nowIso}});
  }
- const roots=[['profile',{profile:state.profile,preferences:state.preferences,onboarding:state.onboarding},{profile:previousState.profile,preferences:previousState.preferences,onboarding:previousState.onboarding}],['coaching_review',{lastReview:state.lastReview,adaptations:state.adaptations},{lastReview:previousState.lastReview,adaptations:previousState.adaptations}],['settings',{notificationPreferences:state.notificationPreferences,voiceCoachingPreferences:state.voiceCoachingPreferences,entitlements:state.entitlements,fastingState:state.fastingState,ramadanMode:state.ramadanMode,seasonalFlex:state.seasonalFlex,groceryChecks:state.groceryChecks,streakFreezes:state.streakFreezes,cycleSettings:state.cycleSettings,coachingPause:state.coachingPause||null,todayWorkoutOverrides:state.todayWorkoutOverrides||{},flexDates:state.flexDates||[],sessionAdjustment:state.sessionAdjustment||null,scheduleOverrides:state.scheduleOverrides||[]},{notificationPreferences:previousState.notificationPreferences,voiceCoachingPreferences:previousState.voiceCoachingPreferences,entitlements:previousState.entitlements,fastingState:previousState.fastingState,ramadanMode:previousState.ramadanMode,seasonalFlex:previousState.seasonalFlex,groceryChecks:previousState.groceryChecks,streakFreezes:previousState.streakFreezes,cycleSettings:previousState.cycleSettings,coachingPause:previousState.coachingPause||null,todayWorkoutOverrides:previousState.todayWorkoutOverrides||{},flexDates:previousState.flexDates||[],sessionAdjustment:previousState.sessionAdjustment||null,scheduleOverrides:previousState.scheduleOverrides||[]}]];
+ const roots=[['profile',{profile:state.profile,preferences:state.preferences,onboarding:state.onboarding},{profile:previousState.profile,preferences:previousState.preferences,onboarding:previousState.onboarding}],['coaching_review',{lastReview:state.lastReview,adaptations:state.adaptations},{lastReview:previousState.lastReview,adaptations:previousState.adaptations}],['settings',{notificationPreferences:state.notificationPreferences,voiceCoachingPreferences:state.voiceCoachingPreferences,entitlements:state.entitlements,fastingState:state.fastingState,ramadanMode:state.ramadanMode,seasonalFlex:state.seasonalFlex,routineMealProfile:state.routineMealProfile||null,groceryChecks:state.groceryChecks,streakFreezes:state.streakFreezes,cycleSettings:state.cycleSettings,coachingPause:state.coachingPause||null,todayWorkoutOverrides:state.todayWorkoutOverrides||{},flexDates:state.flexDates||[],sessionAdjustment:state.sessionAdjustment||null,scheduleOverrides:state.scheduleOverrides||[]},{notificationPreferences:previousState.notificationPreferences,voiceCoachingPreferences:previousState.voiceCoachingPreferences,entitlements:previousState.entitlements,fastingState:previousState.fastingState,ramadanMode:previousState.ramadanMode,seasonalFlex:previousState.seasonalFlex,routineMealProfile:previousState.routineMealProfile||null,groceryChecks:previousState.groceryChecks,streakFreezes:previousState.streakFreezes,cycleSettings:previousState.cycleSettings,coachingPause:previousState.coachingPause||null,todayWorkoutOverrides:previousState.todayWorkoutOverrides||{},flexDates:previousState.flexDates||[],sessionAdjustment:previousState.sessionAdjustment||null,scheduleOverrides:previousState.scheduleOverrides||[]}]];
  for(const [type,value,before]of roots)if(canonicalJson(value)!==canonicalJson(before))deltas.push({entityType:type,entityId:type,op:'upsert',payload:value});
  const oldNutrition=previousState.plans?.find(p=>p.id===previousState.active_plan_id),nutrition=state.plans?.find(p=>p.id===state.active_plan_id);
  if(canonicalJson(nutrition)!==canonicalJson(oldNutrition))deltas.push({entityType:'nutrition_plan',entityId:nutrition?.id||'active',op:nutrition?'upsert':'delete',payload:nutrition?{planId:nutrition.id,requiresFetch:true}:null});
@@ -361,10 +363,9 @@ export async function saveAccount(db,user,state,previousRevision,{key,digest,act
   plans:[],
   workoutArchives:[]
  };
- delete stateForAggregate._syncDeltas;
- delete stateForAggregate._lastReceiptResource;
- delete stateForAggregate._lastReceipt;
- delete stateForAggregate._weightSkipped;
+ for(const k of Object.keys(stateForAggregate)){
+  if(k.startsWith('_')&&k!=='_commitToken')delete stateForAggregate[k];
+ }
 
  if(useSlimV2){
   // Zero-blob relational v2 cutover: keep only slim profile/preferences/settings header inside coaching_accounts.body.
@@ -730,7 +731,7 @@ export async function deleteFullAccountData(db,user){
   'user_badges','challenge_participations','friend_challenges','friend_challenge_members',
   'friend_challenge_cheers','friend_challenge_blocks','private_circles','private_circle_members',
   'private_circle_cheers','private_circle_blocks','coaching_referrals','coaching_referral_redemptions',
-  'coaching_photo_analyses','coaching_retention_intents','barcode_submissions'
+  'coaching_photo_analyses','coaching_retention_intents','barcode_submissions','push_dispatch_outbox','food_barcodes'
  ]);
  const tables=['coaching_accounts','coaching_requests','coaching_plans','coaching_changes','coaching_workout_plans'];
  if(normalized){
@@ -743,11 +744,12 @@ export async function deleteFullAccountData(db,user){
  if(extendedReady)tables.push('coaching_oauth_identities','coaching_push_tokens','coaching_food_favorites','coaching_grocery_checks','coaching_body_measurements','coaching_progress_photos','coaching_ai_messages','coaching_subscriptions','coaching_support_tickets','coaching_usage_quotas','coaching_activity_logs','coaching_streak_freezes');
  if(wellnessReady)tables.push('coaching_custom_recipes','coaching_cardio_logs','coaching_cycle_logs');
  if(v2Ready)tables.push('coaching_food_days','coaching_flex_events','coaching_open_workout_sessions');
- for(const t of ['user_badges','challenge_participations','friend_challenge_members','private_circle_members','coaching_photo_analyses','coaching_retention_intents','barcode_submissions']){
+ for(const t of ['user_badges','challenge_participations','friend_challenge_members','private_circle_members','coaching_photo_analyses','coaching_retention_intents','barcode_submissions','push_dispatch_outbox']){
   if(wave2Tables.has(t))tables.push(t);
  }
  const stmts=identities.flatMap(identity=>tables.map(t=>db.prepare(`DELETE FROM ${t} WHERE user_id=?`).bind(identity)));
  for(const identity of identities){
+  if(wave2Tables.has('food_barcodes'))stmts.push(db.prepare('UPDATE food_barcodes SET submitted_by_user_id=NULL WHERE submitted_by_user_id=?').bind(identity));
   if(wave2Tables.has('friend_challenge_cheers'))stmts.push(db.prepare('DELETE FROM friend_challenge_cheers WHERE from_user_id=? OR to_user_id=?').bind(identity,identity));
   if(wave2Tables.has('friend_challenge_blocks'))stmts.push(db.prepare('DELETE FROM friend_challenge_blocks WHERE user_id=? OR blocked_user_id=?').bind(identity,identity));
   if(wave2Tables.has('friend_challenges')){

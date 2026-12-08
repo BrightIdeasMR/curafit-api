@@ -1,16 +1,24 @@
 ---
-description: Unified Cloudflare Workers + D1 Hosting and Main-Branch-Only Rule for Codex & Antigravity
+description: Unified Cloudflare Workers + D1 + R2 Hosting and Two-Branch Contract (dev -> main) for Codex & Antigravity
 globs: "**/*"
 alwaysApply: true
 ---
 
-# Unified Cloudflare Hosting & `main` Branch Rule (Codex & Antigravity)
+# Unified Cloudflare Hosting & Two-Branch Rule (`dev` -> `main`)
 
-1. **Single Canonical Live Host:**
-   - All web and backend deployments MUST target the single Cloudflare Worker **`egypt-nutrition-coach`** (`https://egypt-nutrition-coach.egypt-nutrition-coach.workers.dev/#planner`) and the Cloudflare D1 database **`egypt-nutrition-coaching`** (`database_id: 90fa62f1-7866-4156-ac29-f0aec4814bab`).
-   - Simulation URL: `https://egypt-nutrition-coach.egypt-nutrition-coach.workers.dev/?simulation=1#planner`
-2. **Single Branch (`main` ONLY — No Sub-Branches):**
-   - All commits and pushes MUST go directly to `origin/main` on `https://github.com/rabee-elkholy/egypt-nutrition-coach.git`.
-   - NEVER create or push feature/sub-branches (`feat/*`, `fix/*`, `codex/*`).
-3. **Deployment Command:**
-   - Always deploy using `npm.cmd run deploy` (`node scripts/build.mjs && npx wrangler deploy --config wrangler.jsonc`), then `git push origin main`.
+1. **Canonical Cloudflare Environments (Company Account `bright.mr.ideas@gmail.com` / `92fd9fe3297cce200bf249c9f168b311`):**
+   - **Cloud Dev (`dev` branch):**
+     - Worker: **`curafit-api-dev`** (`https://curafit-api-dev.bright-ideas.workers.dev`)
+     - D1 Database: **`curafit-db-dev`** (`database_id: db5e6b09-33eb-45b5-8d65-fb06ec157d94`)
+     - Private R2: **`curafit-media-dev`** | Public Catalog R2 CDN: **`curafit-catalog-public`** (`https://pub-2c247a5ddc9243d291db0b2dfa9d79c9.r2.dev`, serving `catalog-v6.sqlite.gz`)
+   - **Production (`main` branch):**
+     - Worker: **`curafit-api`** (`https://curafit-api.bright-ideas.workers.dev`)
+     - D1 Database: **`curafit-db-prod`** (`database_id: f26f9086-7346-43e4-8da4-e6ad41f21774`)
+     - Private R2: **`curafit-media-prod`** | Public Catalog R2 CDN: **`curafit-catalog-public`** (`https://pub-2c247a5ddc9243d291db0b2dfa9d79c9.r2.dev`, serving `catalog-v6.sqlite.gz`)
+2. **Two Branches Only (`dev` -> `main`):**
+   - Active repository root: `e:\Egypt_Nutrition_Local\website\dist` (`https://github.com/BrightIdeasMR/curafit-api.git`).
+   - Always develop, verify, and deploy on **`dev`** (`origin/dev`) first; only fast-forward merge **`dev` -> `main`** (`origin/main`) after Cloud Dev QA and green CI.
+   - NEVER create ad-hoc feature branches or deploy to OpenAI preview hosting, Supabase, or GitHub Pages.
+3. **Deployment Commands:**
+   - Cloud Dev: `npm.cmd run check`, optional `npm.cmd run deploy:d1:dev`, then `npm.cmd run deploy:dev` and `git push origin dev`.
+   - Production: `npm.cmd run check`, D1 backup before migrations, optional `npm.cmd run deploy:d1:prod`, then `npm.cmd run deploy:prod` and `git push origin main`.

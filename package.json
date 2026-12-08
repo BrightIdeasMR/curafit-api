@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test --test-concurrency=2 tests/*.test.mjs",
+    "test": "node --test --test-concurrency=1 tests/*.test.mjs",
     "build": "node scripts/build.mjs",
     "dev": "node scripts/dev.mjs",
     "deploy:dev": "npm run build && npx wrangler deploy --env dev --config wrangler.jsonc",

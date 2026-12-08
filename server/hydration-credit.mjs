@@ -22,8 +22,23 @@ export function classifyBeverageHydration(entry) {
   if (!entry || typeof entry !== 'object') {
     return { isBeverage: false, isPureWater: false, category: 'food', factor: 0, volumeMl: 0, creditMl: 0, totalFluidMl: 0 };
   }
-  const cat = entry.foodId ? getFoodCatalogItem(entry.foodId) : null;
-  const label = [entry.label, entry.name, entry.nameAr, entry.nameEn, cat?.name_en, cat?.name_ar, entry.drinkKey].filter(Boolean).join(' ');
+  const firstIng = Array.isArray(entry.snapshot?.ingredients) ? entry.snapshot.ingredients[0] : null;
+  const resolvedFoodId = entry.foodId || firstIng?.food_id || null;
+  const cat = resolvedFoodId ? getFoodCatalogItem(resolvedFoodId) : null;
+  const label = [
+    entry.label,
+    entry.name,
+    entry.nameAr,
+    entry.nameEn,
+    entry.snapshot?.name,
+    entry.snapshot?.name_en,
+    entry.snapshot?.name_ar,
+    firstIng?.name,
+    firstIng?.name_en,
+    cat?.name_en,
+    cat?.name_ar,
+    entry.drinkKey
+  ].filter(Boolean).join(' ');
   const explicitBeverage = Boolean(
     entry.beverage === true ||
     entry.slot === 'drinks' ||
@@ -51,9 +66,12 @@ export function classifyBeverageHydration(entry) {
     return { isBeverage: false, isPureWater: false, category: 'food', factor: 0, volumeMl: 0, creditMl: 0, totalFluidMl: 0 };
   }
 
-  const rawVolume = Number(entry.volumeMl ?? entry.ml ?? entry.grams ?? 250);
+  const quantityBasedMl = (entry.source === 'ingredient' || entry.source === 'barcode') && entry.quantity != null && Number(entry.quantity) >= 15
+    ? Number(entry.quantity)
+    : null;
+  const rawVolume = Number(entry.volumeMl ?? entry.ml ?? entry.grams ?? quantityBasedMl ?? 250);
   const volumeMl = Number.isFinite(rawVolume) && rawVolume > 0 ? Math.min(2000, Math.round(rawVolume)) : 250;
-  const hasAddedSugar = Number(entry.sugarSpoons || 0) > 0 || Number(entry.sugars || entry.values?.sugars || 0) >= 12;
+  const hasAddedSugar = Number(entry.sugarSpoons || 0) > 0 || Number(entry.sugars ?? entry.values?.sugars ?? entry.snapshot?.values?.sugars ?? 0) >= 12;
 
   if (PURE_WATER_RE.test(label) && !COFFEE_TEA_RE.test(label) && !JUICE_SMOOTHIE_RE.test(label) && !SODA_ENERGY_RE.test(label)) {
     return { isBeverage: true, isPureWater: true, category: 'pure_water', factor: 1.0, volumeMl, creditMl: volumeMl, totalFluidMl: volumeMl };
@@ -110,7 +128,7 @@ export function computeEffectiveHydrationForDate(s, date, waterTarget) {
       rawBeverageFluidMl += cls.totalFluidMl;
       beverageEntries.push({
         entryId: entry.id || null,
-        label: entry.label || entry.nameAr || entry.nameEn || 'Beverage',
+        label: entry.label || entry.nameAr || entry.nameEn || entry.snapshot?.name || entry.snapshot?.name_en || 'Beverage',
         category: cls.category,
         volumeMl: cls.volumeMl,
         creditMl: clinicianGuided ? cls.totalFluidMl : cls.creditMl,

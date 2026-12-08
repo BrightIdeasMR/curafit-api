@@ -13,6 +13,9 @@ const dateForLog=(date,tz=clockTimeZone())=>validateLogDate(date,clockNow(),tz);
 const metrics=['energy','protein','fat','carbs','fiber','saturated','sodium','sugars'];
 const SLOTS=new Set(['breakfast','lunch','dinner','snack','drinks']);
 const DISPLAY_SLOTS=new Set(['breakfast','lunch','dinner','snack','drinks','snack_1','snack_2','suhoor','iftar','night_snack','ramadan_snack']);
+const RAMADAN_SLOT_TO_CANONICAL={suhoor:'breakfast',iftar:'lunch',ramadan_snack:'snack',night_snack:'snack'};
+const canonicalMealSlot=slot=>RAMADAN_SLOT_TO_CANONICAL[slot]||slot;
+const dayMealAndDrinkSnapshots=day=>[...(day?.meals||[]).map(m=>m.snapshot),...(day?.plannedDrinks||[]).map(pd=>pd.snapshot)].filter(Boolean);
 export const activePlan=s=>(s?.plans||[]).find(p=>p.id===s?.active_plan_id);
 export function enrichNutritionPlan(plan,profile=null){
  if(!plan||!Array.isArray(plan.days))return plan;
@@ -285,11 +288,14 @@ function applyIngredientCustomization(baseSnapshot,ingredientOverrides,addedIngr
  };
 }
 function applySingleFoodEntry(s,p,tz){
- const displaySlot=p.displaySlot!=null?(DISPLAY_SLOTS.has(String(p.displaySlot))?String(p.displaySlot):(()=>{throw apiError('INVALID_MEAL_SLOT','Invalid displaySlot value.',{status:400});})()):null;
+ const rawSlot=typeof p.slot==='string'?p.slot.trim():'';
+ const isRamadanSlotInput=Object.hasOwn(RAMADAN_SLOT_TO_CANONICAL,rawSlot);
+ if(!SLOTS.has(rawSlot)&&!isRamadanSlotInput)throw apiError('INVALID_MEAL_SLOT','slot must be one of breakfast, lunch, dinner, snack, or drinks.',{status:400});
+ const canonicalSlot=canonicalMealSlot(rawSlot);
+ let displaySlot=p.displaySlot!=null?(DISPLAY_SLOTS.has(String(p.displaySlot))?String(p.displaySlot):(()=>{throw apiError('INVALID_MEAL_SLOT','Invalid displaySlot value.',{status:400});})()):(isRamadanSlotInput?rawSlot:null);
  const defaultDate=resolveLogicalEatingDate(s,clockNow(),tz,{displaySlot,useLogicalWakeDay:p.useLogicalWakeDay===true});
  const date=dateForLog(p.date||defaultDate,tz);
  if(!['planned','ingredient','recipe','barcode','manual'].includes(p.source))throw apiError('INVALID_FOOD_SOURCE','Food entry source must be planned, ingredient, recipe, barcode, or manual.',{status:400});
- if(!SLOTS.has(p.slot))throw apiError('INVALID_MEAL_SLOT','slot must be one of breakfast, lunch, dinner, snack, or drinks.',{status:400});
  const previous=s.foodLogs.find(d=>d.date===date);if(previous&&previous.source!=='entries')throw apiError('DAILY_TOTAL_REQUIRES_DETAILED_CONVERSION','This day already has a daily total log; switch to detailed entries before adding individual meals.',{status:400});
  let snapshot,mealId=null,plannedDrinkId=null,planId=null,recipeId=null,recipeUnit=null,recipeTotalGrams=null,recipeServings=null,barcode=null,quantity,fromPantry=p.fromPantry===true,isBeverage=p.beverage===true,volumeMl=p.volumeMl!=null?number(p.volumeMl,10,2000,'volumeMl'):null,drinkKey=typeof p.drinkKey==='string'&&p.drinkKey.trim()?p.drinkKey.trim():null,sugarSpoons=p.sugarSpoons!=null?number(p.sugarSpoons,0,10,'sugarSpoons'):null;
  if(p.source==='planned'){
@@ -310,7 +316,8 @@ function applySingleFoodEntry(s,p,tz){
    drinkKey=matchedDrink.drinkKey||drinkKey;
    sugarSpoons=matchedDrink.sugarSpoons!=null?Number(matchedDrink.sugarSpoons)*quantity:sugarSpoons;
   }else{
-   const {plan,day,meal}=plannedMeal(s,p.mealId);if(day.date!==date)throw apiError('MEAL_DATE_MISMATCH','Logged date does not match the planned meal\'s scheduled date.',{status:400});if(p.slot!==meal.slot)throw apiError('MEAL_SLOT_MISMATCH','Logged slot does not match the planned meal\'s slot.',{status:400});
+   const {plan,day,meal}=plannedMeal(s,p.mealId);if(day.date!==date)throw apiError('MEAL_DATE_MISMATCH','Logged date does not match the planned meal\'s scheduled date.',{status:400});if(canonicalSlot!==canonicalMealSlot(meal.slot))throw apiError('MEAL_SLOT_MISMATCH','Logged slot does not match the planned meal\'s slot.',{status:400});
+   if(displaySlot==null&&Object.hasOwn(RAMADAN_SLOT_TO_CANONICAL,meal.slot))displaySlot=meal.slot;
    if(s.foodEntries.some(e=>e.date===date&&e.mealId===meal.id))throw apiError('PLANNED_MEAL_ALREADY_LOGGED','Planned meal has already been logged; update or delete the entry to adjust quantity.',{status:400});
    const hasCustomIngredients=Array.isArray(p.ingredientOverrides)||Array.isArray(p.addedIngredients);
    if(hasCustomIngredients){
@@ -433,7 +440,7 @@ function applySingleFoodEntry(s,p,tz){
  }
  const requestedId=resolveClientId(p.clientId??p.id,p.clientId!==undefined?'clientId':'id');
  if(requestedId&&(s.foodEntries||[]).some(e=>e.id===requestedId))throw apiError('DUPLICATE_CLIENT_ID','An entry with the provided clientId already exists.',{status:409,params:{clientId:requestedId}});
- s.foodEntries.push({id:requestedId||crypto.randomUUID(),date,slot:p.slot,...(displaySlot?{displaySlot}:{}),source:p.source,mealId,...(plannedDrinkId?{plannedDrinkId}:{}),planId,...(recipeId?{recipeId,recipeUnit,recipeTotalGrams,recipeServings}:{}),...(barcode?{barcode}:{}),...(fromPantry?{fromPantry:true}:{}),...(isBeverage?{beverage:true}:{}),...(volumeMl!=null?{volumeMl}:{}),...(drinkKey?{drinkKey}:{}),...(sugarSpoons!=null?{sugarSpoons}:{}),quantity,at:isoNow(),snapshot:freezeSnapshot(snapshot)});
+ s.foodEntries.push({id:requestedId||crypto.randomUUID(),date,slot:canonicalSlot,...(displaySlot?{displaySlot}:{}),source:p.source,mealId,...(plannedDrinkId?{plannedDrinkId}:{}),planId,...(recipeId?{recipeId,recipeUnit,recipeTotalGrams,recipeServings}:{}),...(barcode?{barcode}:{}),...(fromPantry?{fromPantry:true}:{}),...(isBeverage?{beverage:true}:{}),...(volumeMl!=null?{volumeMl}:{}),...(drinkKey?{drinkKey}:{}),...(sugarSpoons!=null?{sugarSpoons}:{}),quantity,at:isoNow(),snapshot:freezeSnapshot(snapshot)});
  refreshDay(s,date);
  Object.assign(s.foodLogs.find(d=>d.date===date),{complete:false,completionPolicy:1,confirmedAt:null});
 }
@@ -461,11 +468,15 @@ export function foodCommand(s,action,p){
   const idx=(s.foodEntries||[]).findIndex(e=>e.id===p.id);
   if(idx<0)throw apiError('FOOD_ENTRY_NOT_FOUND','Food log entry not found.',{status:404});
   const existing=s.foodEntries[idx];
-  const nextSlot=p.slot!=null?p.slot:existing.slot;
-  if(!SLOTS.has(nextSlot))throw apiError('INVALID_MEAL_SLOT','Meal slot must be breakfast, lunch, dinner, or snack.',{status:400});
+  const rawNextSlot=p.slot!=null?String(p.slot).trim():existing.slot;
+  const isRamadanNextSlot=Object.hasOwn(RAMADAN_SLOT_TO_CANONICAL,rawNextSlot);
+  if(!SLOTS.has(rawNextSlot)&&!isRamadanNextSlot)throw apiError('INVALID_MEAL_SLOT','Meal slot must be breakfast, lunch, dinner, snack, or drinks.',{status:400});
+  const nextSlot=canonicalMealSlot(rawNextSlot);
   let nextDisplaySlot=existing.displaySlot;
   if(p.displaySlot!==undefined){
    nextDisplaySlot=p.displaySlot==null||p.displaySlot===''?undefined:(DISPLAY_SLOTS.has(String(p.displaySlot))?String(p.displaySlot):(()=>{throw apiError('INVALID_MEAL_SLOT','Invalid displaySlot value.',{status:400});})());
+  }else if(isRamadanNextSlot){
+   nextDisplaySlot=rawNextSlot;
   }
   let nextQuantity=existing.quantity,nextSnapshot=existing.snapshot,nextRecipeUnit=existing.recipeUnit;
   if(existing.source==='planned'){
@@ -592,7 +603,7 @@ export function mealAlternatives(s,mealId,limit=6,templateFilter=null){
  const raw=alternatives(meal,s.preferences,library,limit,s.profile,a=>{
   try{
    if(isPregnant&&otherTunaMeals>=CLINICAL_CONSTANTS.PREGNANCY_TUNA_MAX_WEEKLY_SERVINGS&&(a.snapshot?.ingredients||[]).some(i=>i.key==='tuna'))return false;
-   const snapshots=day.meals.map(m=>m.id===meal.id?a.snapshot:m.snapshot);
+   const snapshots=[...day.meals.map(m=>m.id===meal.id?a.snapshot:m.snapshot),...(day.plannedDrinks||[]).map(pd=>pd.snapshot)];
    assertDietDay(snapshots,s.preferences.diet,day.targets||plan.targets,s.profile);
    return !nutritionQualityIssues(sumSnapshots(snapshots),day.targets||plan.targets).length;
   }catch{return false;}
@@ -625,7 +636,7 @@ export function replaceMeal(s,p){
  let alternative=targetTemplate?mealAlternatives(s,p.mealId,1,t=>t.id===targetTemplate)[0]:null;
  if(!alternative&&targetTemplate&&meal.userModified){
   const dayTargets=day.targets||plan.targets;
-  const otherSnaps=day.meals.filter(m=>m.id!==meal.id).map(m=>m.snapshot);
+  const otherSnaps=[...day.meals.filter(m=>m.id!==meal.id).map(m=>m.snapshot),...(day.plannedDrinks||[]).map(pd=>pd.snapshot)];
   const otherTotals=sumSnapshots(otherSnaps);
   const remE=Math.max(150,Math.round(Number(dayTargets.energy||0)-Number(otherTotals.values.energy||0)));
   const remP=Math.max(5,Math.round(Number(dayTargets.protein||0)-Number(otherTotals.values.protein||0)));
@@ -635,7 +646,7 @@ export function replaceMeal(s,p){
   alternative=alternatives(virtualMeal,s.preferences,library,1,s.profile,a=>{
    try{
     if(isPregnant&&otherTunaMeals>=CLINICAL_CONSTANTS.PREGNANCY_TUNA_MAX_WEEKLY_SERVINGS&&(a.snapshot?.ingredients||[]).some(i=>i.key==='tuna'))return false;
-    const snapshots=day.meals.map(m=>m.id===meal.id?a.snapshot:m.snapshot);
+    const snapshots=[...day.meals.map(m=>m.id===meal.id?a.snapshot:m.snapshot),...(day.plannedDrinks||[]).map(pd=>pd.snapshot)];
     assertDietDay(snapshots,s.preferences.diet,dayTargets,s.profile);
     return !nutritionQualityIssues(sumSnapshots(snapshots),dayTargets).length;
    }catch{return false;}
@@ -644,7 +655,7 @@ export function replaceMeal(s,p){
  if(!alternative)throw apiError('MEAL_ALTERNATIVE_UNAVAILABLE','Selected meal alternative is no longer valid under your current constraints.',{status:400});
  const next=structuredClone(plan);next.id='plan-'+crypto.randomUUID();next.programId=plan.programId||plan.id;next.parent_id=plan.id;next.created_at=isoNow();next.changeReason='Meal replaced by user selection';
  const updated=next.days.find(d=>d.date===day.date);const updatedMeal=updated.meals.find(m=>m.id===meal.id);updatedMeal.snapshot={...alternative.snapshot,user_modified:true};updatedMeal.userModified=true;updated.userModified=true;if(p.fromPantry===true)updatedMeal.fromPantry=true;
- updated.summary=sumSnapshots(updated.meals.map(m=>m.snapshot));next.warnings=next.days.flatMap(d=>{const messages=assessDay(d.summary,d.targets||next.targets,{userModified:Boolean(d.userModified),diet:s.preferences?.diet||next.preferences?.diet,conditions:d.targets?.medical_conditions||s.profile?.diseases});return messages.length?[{date:d.date,messages}]:[];});
+ updated.summary=sumSnapshots(dayMealAndDrinkSnapshots(updated));next.warnings=next.days.flatMap(d=>{const messages=assessDay(d.summary,d.targets||next.targets,{userModified:Boolean(d.userModified),diet:s.preferences?.diet||next.preferences?.diet,conditions:d.targets?.medical_conditions||s.profile?.diseases});return messages.length?[{date:d.date,messages}]:[];});
  migratePlanGroceryChecks(s,plan.id,next.id,next.created_at);
   s.plans.push(next);s.active_plan_id=next.id;return s;
 }
@@ -656,7 +667,7 @@ function resolveMealComponentAlternatives(s,mealId,componentKey,limit=12){
  if(!target)throw apiError('COMPONENT_SWAP_UNAVAILABLE','Selected ingredient swap is unavailable or incompatible with your meal or dietary constraints.',{status:400,params:{fromKey:cleanKey,toKey:''}});
  const oldEnergy=Number(meal.snapshot?.values?.energy||0);
  const dayTargets=day.targets||plan.targets;
- const baseDaySummary=sumSnapshots(day.meals.map(m=>m.snapshot));
+ const baseDaySummary=sumSnapshots(dayMealAndDrinkSnapshots(day));
  const baseDayEnergy=Number(baseDaySummary.values?.energy||0);
  const baseDayProtein=Number(baseDaySummary.values?.protein||0);
  const floor=s.profile?minSafeEnergyFloor(s.profile):1200;
@@ -673,7 +684,7 @@ function resolveMealComponentAlternatives(s,mealId,componentKey,limit=12){
   validateDayFn:nextSnapshot=>{
    try{
     if(isPregnant&&otherTunaMeals>=CLINICAL_CONSTANTS.PREGNANCY_TUNA_MAX_WEEKLY_SERVINGS&&(nextSnapshot.ingredients||[]).some(i=>i.key==='tuna'))return false;
-    const snapshots=day.meals.map(m=>m.id===meal.id?nextSnapshot:m.snapshot);
+    const snapshots=[...day.meals.map(m=>m.id===meal.id?nextSnapshot:m.snapshot),...(day.plannedDrinks||[]).map(pd=>pd.snapshot)];
     assertDietDay(snapshots,s.preferences.diet,dayTargets,s.profile);
     const nextEnergy=Number(nextSnapshot.values?.energy||0);
     if(oldEnergy>0&&Math.abs(nextEnergy-oldEnergy)>Math.max(220,oldEnergy*0.4))return false;
@@ -748,7 +759,7 @@ export function replaceMealComponent(s,p){
  updatedMeal.snapshot={...alternative.snapshot,...(baselineEnergy!=null?{baseline_energy:baselineEnergy}:{}),user_modified:true};
  updatedMeal.userModified=true;
  updated.userModified=true;
- updated.summary=sumSnapshots(updated.meals.map(m=>m.snapshot));
+ updated.summary=sumSnapshots(dayMealAndDrinkSnapshots(updated));
  next.warnings=next.days.flatMap(d=>{const messages=assessDay(d.summary,d.targets||next.targets,{userModified:Boolean(d.userModified),diet:s.preferences?.diet||next.preferences?.diet,conditions:d.targets?.medical_conditions||s.profile?.diseases});return messages.length?[{date:d.date,messages}]:[];});
  migratePlanGroceryChecks(s,plan.id,next.id,next.created_at);
  s.plans.push(next);s.active_plan_id=next.id;return s;
@@ -787,11 +798,11 @@ export function removeMealComponent(s,p){
  updatedMeal.userModified=true;
  updated.userModified=true;
  try{
-  assertDietDay(updated.meals.map(m=>m.snapshot),s.preferences.diet,updated.targets||next.targets,s.profile);
+  assertDietDay(dayMealAndDrinkSnapshots(updated),s.preferences.diet,updated.targets||next.targets,s.profile);
  }catch(err){
   throw apiError('COMPONENT_REMOVAL_UNAVAILABLE','Removing this ingredient would violate your dietary or clinical safety thresholds.',{status:400,params:{ingredientKey:componentKey,reasonCode:err?.code||'DIET_RULE_VIOLATION'}});
  }
- updated.summary=sumSnapshots(updated.meals.map(m=>m.snapshot));
+ updated.summary=sumSnapshots(dayMealAndDrinkSnapshots(updated));
  next.warnings=next.days.flatMap(d=>{const messages=assessDay(d.summary,d.targets||next.targets,{userModified:Boolean(d.userModified),diet:s.preferences?.diet||next.preferences?.diet,conditions:d.targets?.medical_conditions||s.profile?.diseases});return messages.length?[{date:d.date,messages}]:[];});
  migratePlanGroceryChecks(s,plan.id,next.id,next.created_at);
  s.plans.push(next);s.active_plan_id=next.id;return s;

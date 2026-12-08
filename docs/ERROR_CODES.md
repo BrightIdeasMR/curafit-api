@@ -154,7 +154,7 @@ Generated automatically from [`contracts/error-codes.json`](../contracts/error-c
 | `WORKOUT_DAYS_EXCEED_SPORTS` | `400` | No | — | Training days count exceeds total weekly sport sessions declared. |
 | `KETO_REQUIRES_CONFIRMATION` | `400` | No | — | Keto diet requires explicit acknowledgment and is blocked with contraindicated medical conditions. |
 | `FASTING_REQUIRES_CONFIRMATION` | `400` | No | — | Intermittent fasting requires explicit acknowledgment and is blocked with contraindicated conditions. |
-| `FASTING_WINDOW_INVALID` | `400` | No | — | Invalid fasting mode or eating window start time (eating window must fit within the same day). |
+| `FASTING_WINDOW_INVALID` | `400` | No | — | Invalid fasting mode or eating window start time. |
 | `PLAN_CONSTRAINTS_UNMET` | `400` | No | `stage` | Unable to generate a complete nutrition plan satisfying all dietary and calorie/protein constraints. |
 | `NO_ELIGIBLE_MEAL_FOR_SLOT` | `400` | No | — | No eligible meals match your dietary exclusions for a required meal slot. |
 | `NO_CANDIDATE_WITHIN_DIET_LIMITS` | `400` | No | — | No candidate satisfies diet rules for this meal slot with your current preferences. |

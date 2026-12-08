@@ -9,6 +9,7 @@ import {
   isPregnantStatus,
   minSafeEnergyFloor,
   resolveEffectiveWeightKg,
+  effectiveProfileWithLiveAge,
   buildCalibrationMetadata
 } from '../coaching-shared.mjs';
 import { apiError } from '../coaching-error.mjs';
@@ -440,6 +441,23 @@ function evaluateItemClinicalSafety(item, s) {
   if (hasGlycemic && (keys.has('honey') || keys.has('dates') || (item.values.sugars != null && item.values.sugars >= 18) || GLYCEMIC_SPIKE_RE.test(blob))) {
     add('CUSTOM_MEAL_GLYCEMIC_WARNING', 'warning', 'HIGH_GLYCEMIC_LOAD', `${item.nameEn} has a high glycemic load; pair with fiber and lean protein or swap with a lower-glycemic carbohydrate.`);
   }
+  const v6ClinicalChecks = [
+    ['h_pylori_gastritis', 'CUSTOM_MEAL_GASTRITIS_WARNING', 'GASTRITIS_IRRITANT_CAUTION', 'may irritate gastric mucosa (acidic/spicy/fried); choose a gentler option.'],
+    ['gerd', 'CUSTOM_MEAL_GERD_WARNING', 'GERD_REFLUX_CAUTION', 'may trigger acid reflux; keep portions moderate and avoid lying down soon after eating.'],
+    ['kidney_stones', 'CUSTOM_MEAL_KIDNEY_STONES_WARNING', 'OXALATE_PURINE_STONE_CAUTION', 'is elevated in oxalates or stone-forming compounds; pair with calcium and steady hydration.'],
+    ['gallbladder', 'CUSTOM_MEAL_GALLBLADDER_WARNING', 'GALLBLADDER_HIGH_FAT_CAUTION', 'is higher in fat or fried; prefer leaner preparation for biliary comfort.'],
+    ['hyperthyroid', 'CUSTOM_MEAL_HYPERTHYROID_WARNING', 'HYPERTHYROID_IODINE_CAUTION', 'is high in marine iodine or stimulants; moderate intake under thyroid care.'],
+    ['osteoporosis', 'CUSTOM_MEAL_OSTEOPOROSIS_WARNING', 'OSTEOPOROSIS_SODIUM_CAUTION', 'is high in sodium, which can increase calcium loss; balance with calcium-rich foods.']
+  ];
+  for (const [cond, warnCode, reasonCode, msgSuffix] of v6ClinicalChecks) {
+    if (!diseases.has(cond)) continue;
+    const hitCondKey = [...keys].some(k => contraindicated.has(k));
+    const extraHit = (cond === 'gallbladder' && item.values.fat != null && item.values.fat >= 15)
+      || (cond === 'osteoporosis' && item.values.sodium != null && item.values.sodium >= 500);
+    if (hitCondKey || extraHit) {
+      add(warnCode, 'warning', reasonCode, `${item.nameEn} ${msgSuffix}`);
+    }
+  }
 
   return warnings;
 }
@@ -557,17 +575,49 @@ function solveComboMeal(combo, slot, targetEnergy, targetProtein, mealId, region
 }
 
 const PRIMARY_PROTEIN_KEYS = new Set([
-  'fava', 'falafel', 'chicken', 'chickenthigh', 'shawarma_chicken',
-  'beef', 'shawarma_beef', 'lamb', 'liver', 'fish', 'salmon', 'tuna',
-  'egg', 'eggwhite', 'cottage', 'greekyogurt', 'feta', 'halloumi',
-  'mozzarella', 'lentils', 'whitebeans', 'chickpeas', 'shrimp', 'turkey', 'tofu'
+  'fava', 'falafel', 'chicken', 'chickenthigh', 'chickenboiled', 'shawarma_chicken',
+  'beef', 'shawarma_beef', 'lamb', 'liver', 'fish', 'salmon', 'tuna', 'seabass',
+  'egg', 'eggwhite', 'friedegg', 'cottage', 'greekyogurt', 'feta', 'halloumi',
+  'mozzarella', 'lentils', 'whitebeans', 'chickpeas', 'soybeans', 'shrimp', 'turkey', 'tofu'
 ]);
 
 const LUNCH_MAIN_PROTEIN_KEYS = new Set([
-  'chicken', 'chickenthigh', 'shawarma_chicken', 'fish', 'salmon',
+  'chicken', 'chickenthigh', 'chickenboiled', 'shawarma_chicken', 'fish', 'salmon', 'seabass',
   'beef', 'shawarma_beef', 'lamb', 'liver', 'tuna', 'lentils',
-  'whitebeans', 'shrimp', 'turkey', 'tofu'
+  'whitebeans', 'soybeans', 'shrimp', 'turkey', 'tofu'
 ]);
+
+const PROTEIN_FAMILY_MAP = Object.freeze({
+  chicken: 'poultry',
+  chickenthigh: 'poultry',
+  chickenboiled: 'poultry',
+  shawarma_chicken: 'poultry',
+  turkey: 'poultry',
+  egg: 'eggs',
+  eggwhite: 'eggs',
+  friedegg: 'eggs',
+  beef: 'red_meat',
+  shawarma_beef: 'red_meat',
+  lamb: 'red_meat',
+  liver: 'red_meat',
+  fish: 'seafood',
+  salmon: 'seafood',
+  tuna: 'seafood',
+  seabass: 'seafood',
+  shrimp: 'seafood',
+  fava: 'legumes',
+  falafel: 'legumes',
+  lentils: 'legumes',
+  whitebeans: 'legumes',
+  chickpeas: 'legumes',
+  soybeans: 'legumes',
+  tofu: 'legumes',
+  cottage: 'dairy',
+  greekyogurt: 'dairy',
+  feta: 'dairy',
+  halloumi: 'dairy',
+  mozzarella: 'dairy'
+});
 
 const SLOT_ROTATION_OFFSETS = Object.freeze({
   breakfast: 0,
@@ -583,9 +633,15 @@ function extractPrimaryProteinKeys(items) {
   const keys = new Set();
   for (const item of items || []) {
     const k = item?.key || item?.planningKey;
-    if (k && PRIMARY_PROTEIN_KEYS.has(k)) keys.add(k);
+    if (k && PRIMARY_PROTEIN_KEYS.has(k)) {
+      keys.add(PROTEIN_FAMILY_MAP[k] || k);
+    }
   }
   return keys;
+}
+
+function isLunchMainIngredientKey(k) {
+  return Boolean(k && LUNCH_MAIN_PROTEIN_KEYS.has(k));
 }
 
 function buildAutoFillMealForSlot(slot, targetEnergy, targetProtein, prefs, profile, templates, dayIdx, mealId, ctx = {}) {
@@ -603,13 +659,13 @@ function buildAutoFillMealForSlot(slot, targetEnergy, targetProtein, prefs, prof
   const diseases = new Set(Array.isArray(profile?.diseases) ? profile.diseases : []);
   const fitOpts = {
     capProtein: diseases.has('kidney') || diseases.has('gout'),
-    reduceCarbs: diseases.has('diabetes') || diseases.has('pcos') || prefs?.diet === 'low_carb'
+    reduceCarbs: diseases.has('diabetes') || diseases.has('diabetes_t1') || diseases.has('diabetes_t2') || diseases.has('insulin_resistance') || diseases.has('pcos') || prefs?.diet === 'low_carb'
   };
 
   const offsetStart = (dayIdx + (SLOT_ROTATION_OFFSETS[slot] ?? 0)) % fallbackPool.length;
   const rotated = Array.from({ length: fallbackPool.length }, (_, i) => fallbackPool[(offsetStart + i) % fallbackPool.length]);
   const hasLunchMains = canonicalSlot === 'lunch' && rotated.some(t =>
-    [...extractPrimaryProteinKeys(t.items || t.ingredients)].some(k => LUNCH_MAIN_PROTEIN_KEYS.has(k))
+    (t.items || t.ingredients || []).some(it => isLunchMainIngredientKey(it?.key || it?.planningKey))
   );
 
   const passes = [
@@ -617,7 +673,7 @@ function buildAutoFillMealForSlot(slot, targetEnergy, targetProtein, prefs, prof
       if (usedTemplateIds.has(t.id) || (prevDaySlotTemplateId && t.id === prevDaySlotTemplateId)) return false;
       const protKeys = extractPrimaryProteinKeys(t.items || t.ingredients);
       if ([...protKeys].some(k => usedPrimaryProteins.has(k))) return false;
-      if (hasLunchMains && ![...protKeys].some(k => LUNCH_MAIN_PROTEIN_KEYS.has(k))) return false;
+      if (hasLunchMains && !(t.items || t.ingredients || []).some(it => isLunchMainIngredientKey(it?.key || it?.planningKey))) return false;
       return true;
     },
     t => {
@@ -713,7 +769,7 @@ function buildProteinComplementMeal(proteinGapG, maxKcalBudget, s, mealId, { slo
   return null;
 }
 
-export function buildCustomHybridMealPlan(s, body = {}, { previewOnly = false, now = clockNow(), allowAutoOnly = false } = {}) {
+export function buildCustomHybridMealPlan(s, body = {}, { previewOnly = false, now = clockNow(), allowAutoOnly = false, recalculateTargets = false } = {}) {
   if (!s?.profile) {
     throw apiError('PROFILE_REQUIRED', 'Complete onboarding profile generation before using the custom meal plan builder.', { status: 400 });
   }
@@ -826,9 +882,23 @@ export function buildCustomHybridMealPlan(s, body = {}, { previewOnly = false, n
     throw apiError('CUSTOM_MEAL_INVALID', 'Select at least one meal combo or enable autoFillGaps when configuring daily drinks alone.', { status: 400 });
   }
 
-  // Resolve daily calorie & macro targets
+  // Resolve daily calorie & macro targets (recalculate fresh when profile/diet drifted or explicitly requested)
   const prevPlan = activePlan(s);
-  const baseTargets = prevPlan?.targets
+  const prevProf = prevPlan?.profile || null;
+  const prevPrefs = prevPlan?.preferences || null;
+  const profileOrDietDrifted = Boolean(
+    recalculateTargets ||
+    !prevPlan?.targets ||
+    (prevProf && (
+      prevProf.goal !== s.profile.goal ||
+      Number(prevProf.weight) !== Number(s.profile.weight) ||
+      Boolean(prevProf.seniorMode) !== Boolean(s.profile.seniorMode) ||
+      (prevProf.maternalStatus || 'none') !== (s.profile.maternalStatus || 'none') ||
+      JSON.stringify([...(prevProf.diseases || [])].sort()) !== JSON.stringify([...(s.profile.diseases || [])].sort())
+    )) ||
+    (prevPrefs && (prevPrefs.diet || 'balanced') !== (prefs.diet || 'balanced'))
+  );
+  const baseTargets = (!profileOrDietDrifted && prevPlan?.targets)
     ? structuredClone(prevPlan.targets)
     : applyDietMacroTargets(estimateNeeds(s.profile), prefs.diet || 'balanced', s.profile);
   if (s.nutritionAdjustment?.energy != null && Number.isFinite(Number(s.nutritionAdjustment.energy))) {
@@ -983,7 +1053,22 @@ export function buildCustomHybridMealPlan(s, body = {}, { previewOnly = false, n
       const scheduledChoices = slotSchedules.get(slot);
       const choices = userSlots.get(slot);
       const scheduled = scheduledChoices ? scheduledChoices[dIdx] : null;
-      const chosen = repIdx === 0 ? scheduled : (choices && choices.length > 1 ? choices[(dIdx + repIdx) % choices.length] : null);
+      let chosen = null;
+      if (repIdx === 0) {
+        chosen = scheduled;
+      } else if (choices && choices.length > 1) {
+        const dowNum = new Date(`${date}T12:00:00Z`).getUTCDay();
+        const eligibleAlt = choices.filter(c => {
+          if (c === scheduled) return false;
+          if (c.frequency === 'occasional') return false;
+          if (Array.isArray(c.specificDays) && c.specificDays.length > 0 && !c.specificDays.includes(dowNum)) return false;
+          if (isPregnant && (c.resolvedItems || []).some(it => it.planningKey === 'tuna' || it.key === 'tuna')) return false;
+          return true;
+        });
+        if (eligibleAlt.length > 0) {
+          chosen = eligibleAlt[(dIdx + repIdx) % eligibleAlt.length];
+        }
+      }
       const mealId = `cm_${dIdx}_${slotDef.id || slot}_${crypto.randomUUID().slice(0, 8)}`;
 
       if (chosen) {
@@ -1344,7 +1429,7 @@ export function evaluateRoutineCompatibility(s, { profile = s?.profile, preferen
     };
   }
   try {
-    const res = buildCustomHybridMealPlan(testState, payload, { previewOnly: false, now });
+    const res = buildCustomHybridMealPlan(testState, payload, { previewOnly: false, now, recalculateTargets: true });
     const blocked = (res.clinicalWarnings || []).filter(w => w.severity === 'blocked').map(w => ({
       code: w.code,
       slot: w.slot || null,
@@ -1425,7 +1510,15 @@ export function applyCommitCustomMealPlan(s, p = {}, now = clockNow()) {
     const tz = s.profile.timezone || clockTimeZone() || 'Africa/Cairo';
     const today = localDate(now, tz);
     const prev = activePlan(s);
-    const liveProf = { ...s.profile, weight: resolveEffectiveWeightKg(s) };
+    const baseProf = s.profile?.birthDate ? effectiveProfileWithLiveAge(s.profile, today) : s.profile;
+    const measurements = Array.isArray(s?.bodyMeasurements) ? s.bodyMeasurements : [];
+    const recentBf = [...measurements].filter(m => m && m.bodyFatPct != null && Number.isFinite(Number(m.bodyFatPct)) && m.date && m.date <= today).sort((a, b) => String(a.date).localeCompare(String(b.date))).at(-1);
+    const liveProf = {
+      ...baseProf,
+      weight: resolveEffectiveWeightKg(s),
+      ...(recentBf ? { bodyFatPct: Number(recentBf.bodyFatPct), bodyFatPctRecordedAt: recentBf.date, referenceDate: today } : {})
+    };
+    s.profile = { ...s.profile, ...(baseProf?.seniorMode != null ? { seniorMode: baseProf.seniorMode, age: baseProf.age } : {}) };
     const prefs = s.preferences || {};
     let next = null;
     if (isRamadanActiveOnDate(s.ramadanMode, today)) {
@@ -1433,7 +1526,7 @@ export function applyCommitCustomMealPlan(s, p = {}, now = clockNow()) {
         const ramRes = buildCustomHybridMealPlan(
           { ...s, profile: liveProf },
           { slots: {}, dailyDrinks: [], autoFillGaps: true, startDate: today },
-          { previewOnly: false, now, allowAutoOnly: true }
+          { previewOnly: false, now, allowAutoOnly: true, recalculateTargets: true }
         );
         if (ramRes.canCommit) {
           next = {
@@ -1480,7 +1573,7 @@ export function applyCommitCustomMealPlan(s, p = {}, now = clockNow()) {
       adjustedCalories: next.targets?.energy,
       previousCalories: prev?.targets?.energy ?? null,
       adjustedMacros: next.targets,
-      injuries: s.profile?.injuries || [],
+      injuries: s.onboarding?.serviceTrack === 'nutrition_only' ? [] : (s.onboarding?.workoutPrefs?.injuries || s.profile?.injuries || []),
       seniorMode: Boolean(s.profile?.seniorMode),
       maternalStatus: s.profile?.maternalStatus || 'none',
       dietType: s.preferences?.diet || 'balanced',
@@ -1532,10 +1625,13 @@ export function applyCommitCustomMealPlan(s, p = {}, now = clockNow()) {
   const tz = s.profile.timezone || clockTimeZone() || 'Africa/Cairo';
   const today = localDate(now, tz);
   const days = structuredClone(result.days);
-  if (p?.preserveToday === true && prev) {
+  const todayEntries = (s.foodEntries || []).filter(e => e.date === today);
+  if (prev && days[0]?.date === today) {
     const prevToday = (prev.days || []).find(d => d.date === today);
-    if (prevToday && days[0]?.date === today) {
+    if (p?.preserveToday === true && prevToday) {
       days[0] = structuredClone(prevToday);
+    } else if (p?.preserveToday !== false && todayEntries.length > 0 && prevToday) {
+      days[0] = mergeTodayPreservingLoggedSlotsForDisable(prevToday, days[0], todayEntries);
     }
   }
 
@@ -1583,7 +1679,7 @@ export function applyCommitCustomMealPlan(s, p = {}, now = clockNow()) {
     adjustedCalories: next.targets?.energy,
     previousCalories: prev?.targets?.energy ?? null,
     adjustedMacros: next.targets,
-    injuries: s.profile?.injuries || [],
+    injuries: s.onboarding?.serviceTrack === 'nutrition_only' ? [] : (s.onboarding?.workoutPrefs?.injuries || s.profile?.injuries || []),
     seniorMode: Boolean(s.profile?.seniorMode),
     maternalStatus: s.profile?.maternalStatus || 'none',
     dietType: s.preferences?.diet || 'balanced',

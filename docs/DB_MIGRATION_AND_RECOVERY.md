@@ -2,8 +2,8 @@
 
 This document outlines the schema migration pipeline, atomic dual-write storage, backup/export workflow, and disaster recovery runbook for **CuraFit** on **Cloudflare D1**.
 
-- **Cloud Dev Database (`dev` branch):** `curafit-db-dev` (`database_id`: `0a6b8bf6-8491-4ca1-95fd-e1c00430e3d0`, full clone of Production D1).
-- **Production Database (`main` branch):** `egypt-nutrition-coaching` (`database_id`: `90fa62f1-7866-4156-ac29-f0aec4814bab`).
+- **Cloud Dev Database (`dev` branch):** `curafit-db-dev` (`database_id`: `db5e6b09-33eb-45b5-8d65-fb06ec157d94`).
+- **Production Database (`main` branch):** `curafit-db-prod` (`database_id`: `f26f9086-7346-43e4-8da4-e6ad41f21774`).
 
 ---
 
@@ -19,6 +19,7 @@ All migrations in `drizzle/` (indexed by `drizzle/meta/_journal.json`) are **app
 | `0003_production_readiness.sql` | Indexed entity tables, KMM outbox sync, session/consent tracking | `coaching_food_entries`, `coaching_water_logs`, `coaching_weight_logs`, `coaching_workout_logs`, `coaching_sessions`, `coaching_checkins`, `coaching_sync_outbox`, `coaching_auth_sessions`, `coaching_account_consents` + `(user_id, date)` / `(user_id, revision)` indexes |
 | `0004_coaching_journey.sql` | Coaching follow-up agreements & barrier feedback | `coaching_cases`, `coaching_feedback` + `(user_id, date)` indexes |
 | `0005_native_auth.sql` | Native Cloudflare D1 users & rotating refresh tokens | `coaching_users`, `coaching_refresh_tokens` + `(user_id, session_id)` / `(expires_at)` indexes |
+| `0006`–`0018` | Billing, MENA barcodes, relational v2 slimming, push outbox (`push_dispatch_outbox`), support index & Bavaria label | 18 GDPR-erased user-scoped tables + anonymized trial/consent/barcode attribution cleanup |
 
 ---
 
@@ -39,14 +40,14 @@ cd e:\Egypt_Nutrition_Local\website\dist
 
 # 1. Inspect / backup before remote schema changes
 npx.cmd wrangler d1 time-travel info curafit-db-dev --env dev --config wrangler.jsonc
-npx.cmd wrangler d1 time-travel info egypt-nutrition-coaching --config wrangler.jsonc
+npx.cmd wrangler d1 time-travel info curafit-db-prod --config wrangler.jsonc
 
 # 2. Apply to Cloud Dev (dev branch)
 npm.cmd run deploy:d1:dev
 npm.cmd run deploy:dev
 
 # 3. Export pre-migration Production backup and promote on main
-npx.cmd wrangler d1 export egypt-nutrition-coaching --remote --output=backup-pre-deploy.sql --config wrangler.jsonc
+npx.cmd wrangler d1 export curafit-db-prod --remote --output=backup-pre-deploy.sql --config wrangler.jsonc
 npm.cmd run deploy:d1:prod
 npm.cmd run deploy:prod
 ```
@@ -57,4 +58,4 @@ npm.cmd run deploy:prod
 
 - **Cloudflare D1 Time Travel:** Supports point-in-time inspection (`wrangler d1 time-travel info <db>`) and restoration (`wrangler d1 time-travel restore <db> --timestamp="<ISO-8601>"`) within the D1 retention window.
 - **Full SQL Exports (`wrangler d1 export --remote`):** Note that Cloudflare D1 enforces a single SQL statement length ceiling (~100 KB). When importing SQL exports containing large serialized plan rows (>60 KB) via `wrangler d1 execute --file`, split long `body` string literals into `INSERT` + concatenated `UPDATE ... SET body = body || '...'` chunks and strip `sqlite_sequence` writes so imports succeed atomically without hitting `SQLITE_TOOBIG`.
-- **Worker Code Rollback:** `npx.cmd wrangler rollback --config wrangler.jsonc` restores the previous Worker deployment immediately; additive migrations (`0003`–`0005`) remain backward-compatible with prior schemas.
+- **Worker Code Rollback:** `npx.cmd wrangler rollback --config wrangler.jsonc` restores the previous Worker deployment immediately; additive migrations (`0003`–`0018`) remain backward-compatible with prior schemas.

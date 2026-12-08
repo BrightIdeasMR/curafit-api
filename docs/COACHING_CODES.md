@@ -166,6 +166,9 @@ Generated automatically from [`contracts/coaching-codes.json`](../contracts/coac
 | `HYDRATION_SENIOR_SAFETY_CAP` | `hydration` | `info` | — | Senior hydration guidance active: steady daily sipping with a conservative upper cap. |
 | `DIABETES_HYDRATION_BONUS` | `hydration` | `info` | — | Glycemic hydration support (+250 ml) applied for steady daily fluid balance. |
 | `IBS_HYDRATION_BONUS` | `hydration` | `info` | — | Digestive comfort hydration bonus (+150 ml) applied; sip steadily across the day. |
+| `KIDNEY_STONES_HYDRATION_BONUS` | `hydration` | `info` | — | Stone prevention hydration bonus (+1000 ml) applied; distribute fluids evenly throughout the day. |
+| `HYPERTHYROID_HYDRATION_BONUS` | `hydration` | `info` | — | Metabolic hydration bonus (+500 ml) applied for hyperthyroid fluid support. |
+| `GALLBLADDER_HYDRATION_BONUS` | `hydration` | `info` | — | Biliary hydration bonus (+250 ml) applied to support digestive comfort. |
 | `KETO_HYDRATION_BONUS` | `hydration` | `info` | — | Keto hydration bonus (+500 ml) applied to replenish glycogen-linked fluid and electrolyte loss. |
 | `LOW_CARB_HYDRATION_BONUS` | `hydration` | `info` | — | Low-carb hydration bonus (+250 ml) applied to support fluid balance. |
 | `HIGH_PROTEIN_HYDRATION_BONUS` | `hydration` | `info` | — | High-protein hydration bonus (+300 ml) applied to support protein metabolism. |

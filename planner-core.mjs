@@ -511,7 +511,7 @@ export function validatePreferences(p, library) {
     ? normalizeFastingPreset(p.ifPreset ?? p.fastingPreset ?? p.fasting, "16_8")
     : (p.fasting && p.fasting !== "none" ? normalizeFastingPreset(p.fasting, null) : null);
   if (diet === "intermittent_fasting" && !normalizedIf) {
-    throw apiError("FASTING_WINDOW_INVALID", "Invalid fasting mode or eating window start time (eating window must fit within the same day).", { status: 400 });
+    throw apiError("FASTING_WINDOW_INVALID", "Invalid fasting mode or eating window start time.", { status: 400 });
   }
   const result = {
     ...p,
@@ -2131,12 +2131,13 @@ export function alternatives(meal, prefs, lib, limit = 8, profile = null, accept
     reduceCarbs: Boolean(hasGlycemic && !['keto', 'low_carb'].includes(p.diet))
   };
   const seen = new Set([ingredientIdentity(meal.snapshot)]);
+  const canonicalSlot = { suhoor: "breakfast", iftar: "lunch", ramadan_snack: "snack", night_snack: "snack" }[meal.slot] || meal.slot;
   const invE = 1 / Math.max(e, 1);
   const invP = 1 / Math.max(protein, 10);
   const ranked = preparePool(lib, p, profile)
     .filter(
       (t) =>
-        t.meal_slots.includes(meal.slot) &&
+        t.meal_slots.includes(canonicalSlot) &&
         t.id !== meal.snapshot.template_id &&
         (!templateFilter || templateFilter(t)),
     )

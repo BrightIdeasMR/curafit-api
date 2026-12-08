@@ -26,7 +26,7 @@ This document records the founder-reviewed product, monetization, unit-economics
 | Clinical safety gates (`safety_recovery_deload`, medical/allergy/injury warnings, mandatory injury swaps, `PAR-Q` holds) | `$0` | `Free` (Never gated) | Ethical & trust moat |
 | Offline-first sync (`offline_sync`, `command_batch`, `delta_receipts`), Google/Apple OAuth, `GDPR` | `$0` | `Free` | Core platform quality |
 | Basic Ramadan/IF timers, basic menstrual cycle tracking, `comeback_protocol`, `zero_guilt_reset` | `$0` | `Free` (Basic) | Cultural acquisition moat |
-| `868` bilingual exercise library + Interactive 2D Anatomy Explorer (muscle descriptions + injury badges) + 1 custom workout day / `open_workout_session` | `$0` | `Free` | Daily gym reference & visual wow |
+| `591` MoveKit video-backed bilingual exercises (`Catalog v6`) + Interactive 2D Anatomy Explorer (muscle descriptions + injury badges) + 1 custom workout day / `open_workout_session` | `$0` | `Free` | Daily gym reference & visual wow |
 | `7-30d` basic analytics, shareable `weekly-wrapped`, home widgets, `24` badges, public challenges, private circles, `1` hosted friend challenge, referrals (`7d Pro` each) | `$0` | `Free` | Organic viral growth (lowers `CAC`) |
 
 ### B. Tightened Free Starter Quotas vs Unlimited `Pro`
@@ -71,7 +71,7 @@ This document records the founder-reviewed product, monetization, unit-economics
 ## 4. Two New High-Moat Competitive Features (`$0` Marginal AI Cost)
 
 ### Feature 1: Custom Weekly Workout Plan Builder + Interactive 2D Anatomy Explorer
-- **Existing Foundation (~60%):** `868` bilingual exercises, `69` muscles mapped to `14` `MUSCLE_REGIONS`, `/v1/exercises?muscle=&equipment=`, `/v1/workouts/muscle-status`, `open_workout_session`, `isFriendlyForInjuries`.
+- **Existing Foundation (~60%):** `591` MoveKit video-backed bilingual exercises (`Catalog v6`), `69` muscles mapped to `14` `MUSCLE_REGIONS`, `/v1/exercises?muscle=&equipment=`, `/v1/workouts/muscle-status`, `open_workout_session`, `isFriendlyForInjuries`.
 - **New Backend Endpoints / Commands:**
   - `POST /v1/workout-plans/custom/validate`: Validates a user-built weekly split against declared injuries/senior/maternal rules (`warningCodes` + safe alternatives) and computes weekly working-set volume per muscle region against `MEV/MAV` balance bands.
   - Command `save_custom_workout_plan`: Persists user's custom split into `s.workoutPlan` (`source: 'user_custom'`) so `Progressive Overload`, `PRs`, rescheduling, and travel overrides work seamlessly on the user's own routine.
@@ -93,8 +93,8 @@ This document records the founder-reviewed product, monetization, unit-economics
 To scale comfortably to `30,000-50,000` active users on the `$5/month` Cloudflare Workers Paid tier while guaranteeing zero exposure of proprietary clinical or adaptive logic inside the APK/IPA, CuraFit enforces a strict **Data-vs-Brain boundary**:
 
 ### A. Strict IP Separation (Zero "Brain" in APK/IPA)
-- **Safe On-Device Read-Only Reference Data (`~1.5-2 MB` compressed SQLite FTS5):**
-  - `3,070` bilingual food items & macros per `100g`, `868` bilingual exercises with instructions/mistakes, `69` muscles mapped to `14` body regions, and `300+` seeded MENA barcodes.
+- **Safe On-Device Read-Only Reference Data (`Catalog v6`, `catalog-v6.sqlite.gz`, `~1.7 MB` compressed SQLite FTS5):**
+  - Bilingual MENA/global food items & macros per `100g` across `4` regions (`egypt`, `gulf`, `levant`, `maghreb`), `55` household units, `591` video-backed MoveKit exercises with instructions/mistakes, `69` muscles mapped to `14` body regions, and seeded MENA barcode hints.
   - User's own local diary/logs in Room (`< 16ms` optimistic offline UI).
 - **100% Server-Only Proprietary Engine (Cloudflare Workers — Never Shipped to Client):**
   - `fitMeal` mathematical portion solver & My Routine Hybrid Meal Builder solver.

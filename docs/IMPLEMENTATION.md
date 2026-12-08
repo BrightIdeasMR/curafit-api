@@ -1,3 +1,5 @@
+> **[ARCHIVED — SUPERSESSION NOTICE]:** This legacy v0.10 preview document is preserved as a historical snapshot only. For active CuraFit API v1 architecture, hosting rules, and verification gates, see [`BACKEND_ARCHITECTURE.md`](BACKEND_ARCHITECTURE.md), [`DEVELOPMENT_WORKFLOW.md`](DEVELOPMENT_WORKFLOW.md), and [`AGENTS.md`](../AGENTS.md).
+
 # Coaching preview 0.10
 
 ## Daily simulation and lifecycle review
