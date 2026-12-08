@@ -85,59 +85,103 @@ const NON_FOOD_CUES_RE = /\b(blank table|empty table|empty plate|no food|wall|ce
 // High-frequency Egyptian, Gulf, Levantine & English food phrases -> catalog search query + default unit grams + allergen/clinical tags
 // Order matters: more specific phrases (e.g. peanut butter / chicken shawarma / french fries) MUST appear before generic substrings (e.g. fava / chicken / potato).
 const DIALECT_FOOD_LEXICON = [
-  { re: /peanut\s*butter|زبدة\s*فول\s*سوداني|فول\s*سوداني/i, query: 'peanut', labelEn: 'Peanut Butter', unitG: 16, spoonG: 16, unitLabel: 'tbsp', tags: ['nuts', 'peanuts'] },
-  { re: /boiled\s+eggs?|eggs?|بيض\s*مسلوق|بيضتين|بيضة|بيض/i, query: 'egg', labelEn: 'Boiled Egg', unitG: 50, unitLabel: 'egg', tags: ['eggs'] },
-  { re: /baladi\s*bread|baladi\s*loaf|عيش\s*بلدي|خبز\s*بلدي|رغيف\s*بلدي/i, query: 'bread', labelEn: 'Egyptian Baladi Bread', unitG: 90, unitLabel: 'loaf', tags: ['gluten'] },
-  { re: /whole\s*wheat\s*bread|brown\s*bread|toast|عيش\s*سن|توست|خبز\s*اسمر|خبز\s*بر/i, query: 'wholebread', labelEn: 'Whole Wheat Bread', unitG: 56, unitLabel: 'slice', tags: ['gluten'] },
-  { re: /\bfoul\b|\bful\b|fava\s*beans?|فول\s*مدمس|فول/i, query: 'fava', labelEn: 'Ful Medames (Fava Beans)', unitG: 150, spoonG: 25, unitLabel: 'serving', tags: ['fava', 'legumes'] },
-  { re: /falafel|taameya|tameya|طعمية|طعميه|فلافل/i, query: 'falafel', labelEn: 'Falafel / Taameya', unitG: 35, unitLabel: 'piece', tags: ['fava', 'legumes'] },
-  { re: /olive\s*oil|زيت\s*زيتون/i, query: 'olive', labelEn: 'Extra Virgin Olive Oil', unitG: 14, spoonG: 14, unitLabel: 'tbsp', tags: [] },
-  { re: /tahini|طحينة|طحينه/i, query: 'tahini', labelEn: 'Sesame Tahini', unitG: 15, spoonG: 15, unitLabel: 'tbsp', tags: ['sesame'] },
-  { re: /chicken\s*shawarma|shawarma|شاورما\s*فراخ|شاورما/i, query: 'shawarma_chicken', labelEn: 'Chicken Shawarma', unitG: 180, unitLabel: 'wrap', tags: ['chicken', 'gluten'], fallbackPer100g: { energy: 215, protein: 22, carbs: 14, fat: 8, fiber: 1.5, sodium: 620 } },
-  { re: /grilled\s*chicken|chicken\s*breast|shish\s*tawook|فراخ\s*مشوية|صدور\s*فراخ|صدر\s*دجاج|دجاج\s*مشوي|شيش\s*طاووق|\bchicken\b|فراخ|دجاج/i, query: 'chicken', labelEn: 'Grilled Chicken Breast', unitG: 150, unitLabel: 'portion', tags: ['chicken'] },
-  { re: /molokhia|mulukhiyah|ملوخية|ملوخيه/i, query: 'ملوخية', labelEn: 'Egyptian Molokhia', unitG: 200, unitLabel: 'bowl', tags: [] },
-  { re: /koshary|koshari|kushari|كشري/i, query: 'كشري', labelEn: 'Egyptian Koshary', unitG: 250, unitLabel: 'bowl', tags: ['gluten', 'legumes'] },
-  { re: /mahshi|stuffed\s*vine|ورق\s*عنب|محشي/i, query: 'محشي', labelEn: 'Stuffed Vegetables (Mahshi)', unitG: 180, unitLabel: 'serving', tags: [] },
-  { re: /brown\s*rice|رز\s*بني|أرز\s*بني/i, query: 'brownrice', labelEn: 'Cooked Brown Rice', unitG: 150, spoonG: 25, unitLabel: 'serving', tags: [] },
-  { re: /basmati|بسمتي/i, query: 'basmati', labelEn: 'Cooked Basmati Rice', unitG: 150, spoonG: 25, unitLabel: 'serving', tags: [] },
-  { re: /white\s*rice|egyptian\s*rice|\brice\b|أرز|ارز|رز/i, query: 'rice', labelEn: 'Cooked White Rice', unitG: 150, spoonG: 25, unitLabel: 'serving', tags: [] },
-  { re: /pasta|macaroni|مكرونة|مكرونه/i, query: 'pasta', labelEn: 'Cooked Pasta', unitG: 150, unitLabel: 'serving', tags: ['gluten'] },
-  { re: /fries|french\s*fries|بطاطس\s*محمرة|بطاطس\s*مقلية/i, query: null, labelEn: 'French Fries', unitG: 120, unitLabel: 'small serving', tags: [], fallbackPer100g: { energy: 312, protein: 3.4, carbs: 41, fat: 15, fiber: 3.8, sodium: 210 } },
-  { re: /sweet\s*potato|بطاطا\s*حلوة|بطاطا/i, query: 'sweetpotato', labelEn: 'Baked Sweet Potato', unitG: 150, unitLabel: 'medium', tags: [] },
-  { re: /potato|بطاطس/i, query: 'potato', labelEn: 'Boiled / Roasted Potato', unitG: 150, unitLabel: 'medium', tags: [] },
-  { re: /whey\s*protein|protein\s*shake|\bwhey\b|واي\s*بروتين|بروتين/i, query: null, labelEn: 'Whey Protein Scoop', unitG: 30, scoopG: 30, unitLabel: 'scoop', tags: ['dairy'], fallbackPer100g: { energy: 380, protein: 80, carbs: 6, fat: 3, fiber: 1, sodium: 200 } },
-  { re: /\bmilk\b|\bhalib\b|حليب|لبن/i, query: 'milk', labelEn: 'Milk', unitG: 200, unitLabel: 'cup', tags: ['dairy'] },
-  { re: /greek\s*yogurt|زبادي\s*يوناني/i, query: 'yogurt', labelEn: 'Greek Yogurt', unitG: 150, unitLabel: 'cup', tags: ['dairy'] },
-  { re: /yogurt|yoghurt|زبادي|روب/i, query: 'yogurt', labelEn: 'Plain Yogurt', unitG: 105, unitLabel: 'cup', tags: ['dairy'] },
-  { re: /cottage\s*cheese|quraish|جبنة\s*قريش|قريش/i, query: 'cottage', labelEn: 'Cottage Cheese (Quraish)', unitG: 100, unitLabel: 'serving', tags: ['dairy'] },
-  { re: /feta|cheese|جبنة|جبنه|جبن/i, query: 'cheese', labelEn: 'White Cheese', unitG: 40, unitLabel: 'serving', tags: ['dairy'] },
-  { re: /\btuna\b|تونة|تونه/i, query: 'tuna', labelEn: 'Canned Tuna (Drained)', unitG: 140, unitLabel: 'can', tags: ['fish'] },
-  { re: /salmon|سلمون/i, query: 'salmon', labelEn: 'Grilled Salmon', unitG: 150, unitLabel: 'fillet', tags: ['fish'] },
-  { re: /fish|tilapia|سمك|بلطي|قاروص/i, query: 'fish', labelEn: 'Grilled Fish Fillet', unitG: 150, unitLabel: 'fillet', tags: ['fish'] },
-  { re: /shrimp|prawns|جمبري|روبيان/i, query: 'shrimp', labelEn: 'Grilled Shrimp', unitG: 150, unitLabel: 'serving', tags: ['fish', 'shellfish'] },
-  { re: /kofta|beef|steak|meat|كفتة|كفته|لحم|لحمة/i, query: 'beef', labelEn: 'Grilled Lean Beef / Kofta', unitG: 150, unitLabel: 'serving', tags: ['meat', 'red_meat'] },
-  { re: /liver|كبدة|كبده/i, query: 'liver', labelEn: 'Beef / Chicken Liver', unitG: 120, unitLabel: 'serving', tags: ['offal'] },
-  { re: /oats|oatmeal|شوفان/i, query: 'oats', labelEn: 'Rolled Oats', unitG: 50, spoonG: 10, unitLabel: 'serving', tags: ['oats'] },
-  { re: /banana|موز/i, query: 'banana', labelEn: 'Banana', unitG: 118, unitLabel: 'medium', tags: [] },
-  { re: /apple|تفاح/i, query: 'apple', labelEn: 'Apple', unitG: 180, unitLabel: 'medium', tags: [] },
-  { re: /dates|تمر|بلح/i, query: 'dates', labelEn: 'Dates', unitG: 24, unitLabel: '3 dates', tags: [] },
-  { re: /almonds|nuts|لوز|مكسرات/i, query: 'almonds', labelEn: 'Raw Almonds', unitG: 28, unitLabel: 'handful', tags: ['nuts', 'tree_nuts'] },
-  { re: /salad|سلطة|سلطه/i, query: 'salad', labelEn: 'Fresh Green Salad', unitG: 150, unitLabel: 'bowl', tags: [] },
-  { re: /lentil|عدس/i, query: 'lentils', labelEn: 'Lentil Soup / Cooked Lentils', unitG: 200, unitLabel: 'bowl', tags: ['legumes'] },
-  { re: /hummus|حمص/i, query: 'chickpeas', labelEn: 'Hummus / Chickpeas', unitG: 60, spoonG: 20, unitLabel: 'serving', tags: ['legumes'] }
+  { re: /peanut\s*butter|زبده\s*فول\s*سوداني|فول\s*سوداني/i, query: 'peanut', labelEn: 'Peanut Butter', labelAr: 'زبدة فول سوداني', unitG: 16, spoonG: 16, unitLabel: 'tbsp', tags: ['nuts', 'peanuts'] },
+  { re: /boiled\s+eggs?|eggs?|بيض\s*مسلوق|بيضتين|بيضه|بيض/i, query: 'egg', labelEn: 'Boiled Egg', labelAr: 'بيض مسلوق', unitG: 50, unitLabel: 'egg', tags: ['eggs'] },
+  { re: /baladi\s*bread|baladi\s*loaf|عيش\s*بلدي|خبز\s*بلدي|رغيف\s*بلدي/i, query: 'bread', labelEn: 'Egyptian Baladi Bread', labelAr: 'عيش بلدي', unitG: 90, unitLabel: 'loaf', tags: ['gluten'] },
+  { re: /whole\s*wheat\s*bread|brown\s*bread|toast|عيش\s*سن|توست|خبز\s*اسمر|عيش\s*اسمر|خبز\s*بر/i, query: 'wholebread', labelEn: 'Whole Wheat Bread', labelAr: 'عيش أسمر', unitG: 56, unitLabel: 'slice', tags: ['gluten'] },
+  { re: /fino\s*(?:bread|roll)?|عيش\s*فينو|فينو/i, query: 'عيش فينو', labelEn: 'Egyptian Fino Roll', labelAr: 'عيش فينو', unitG: 55, unitLabel: 'roll', tags: ['gluten'] },
+  { re: /(?:^|\s)(?:عيش|رغيف|خبز)(?=$|\s)/i, query: 'bread', labelEn: 'Egyptian Baladi Bread', labelAr: 'عيش بلدي', unitG: 90, unitLabel: 'loaf', tags: ['gluten'] },
+  { re: /\bfoul\b|\bful\b|fava\s*beans?|فول\s*مدمس|فول/i, query: 'fava', labelEn: 'Ful Medames (Fava Beans)', labelAr: 'فول مسلوق', unitG: 150, spoonG: 25, unitLabel: 'serving', tags: ['fava', 'legumes'] },
+  { re: /falafel|taameya|tameya|طعميه|فلافل/i, query: 'falafel', labelEn: 'Falafel / Taameya', labelAr: 'طعمية بيتي', unitG: 35, unitLabel: 'piece', tags: ['fava', 'legumes'] },
+  { re: /olive\s*oil|زيت\s*زيتون/i, query: 'olive', labelEn: 'Extra Virgin Olive Oil', labelAr: 'زيت زيتون', unitG: 14, spoonG: 14, unitLabel: 'tbsp', tags: [] },
+  { re: /tahini|طحينه/i, query: 'tahini', labelEn: 'Sesame Tahini', labelAr: 'طحينة', unitG: 15, spoonG: 15, unitLabel: 'tbsp', tags: ['sesame'] },
+  { re: /chicken\s*shawarma|shawarma|شاورما\s*فراخ|شاورما/i, query: 'shawarma_chicken', labelEn: 'Chicken Shawarma', labelAr: 'شاورما فراخ', unitG: 180, unitLabel: 'wrap', tags: ['chicken', 'gluten'], fallbackPer100g: { energy: 215, protein: 22, carbs: 14, fat: 8, fiber: 1.5, sodium: 620 } },
+  { re: /grilled\s*chicken|chicken\s*breast|shish\s*tawook|فراخ\s*مشويه|صدور\s*فراخ|صدر\s*دجاج|دجاج\s*مشوي|شيش\s*طاووق|\bchicken\b|فراخ|دجاج/i, query: 'chicken', labelEn: 'Grilled Chicken Breast', labelAr: 'صدور فراخ مشوية', unitG: 150, unitLabel: 'portion', tags: ['chicken'] },
+  { re: /molokhia|mulukhiyah|ملوخيه/i, query: 'ملوخية', labelEn: 'Egyptian Molokhia', labelAr: 'ملوخية', unitG: 200, unitLabel: 'bowl', tags: [] },
+  { re: /koshary|koshari|kushari|كشري/i, query: 'كشري', labelEn: 'Egyptian Koshary', labelAr: 'كشري مصري', unitG: 250, unitLabel: 'bowl', tags: ['gluten', 'legumes'] },
+  { re: /mahshi|stuffed\s*vine|ورق\s*عنب|محشي/i, query: 'محشي', labelEn: 'Stuffed Vegetables (Mahshi)', labelAr: 'محشي', unitG: 180, unitLabel: 'serving', tags: [] },
+  { re: /brown\s*rice|رز\s*بني|ارز\s*بني/i, query: 'brownrice', labelEn: 'Cooked Brown Rice', labelAr: 'أرز بني مطبوخ', unitG: 150, spoonG: 25, unitLabel: 'serving', tags: [] },
+  { re: /basmati|بسمتي/i, query: 'basmati', labelEn: 'Cooked Basmati Rice', labelAr: 'أرز بسمتي مطبوخ', unitG: 150, spoonG: 25, unitLabel: 'serving', tags: [] },
+  { re: /white\s*rice|egyptian\s*rice|\brice\b|ارز|رز/i, query: 'rice', labelEn: 'Cooked White Rice', labelAr: 'أرز أبيض مطبوخ', unitG: 150, spoonG: 25, unitLabel: 'serving', tags: [] },
+  { re: /pasta|macaroni|مكرونه/i, query: 'pasta', labelEn: 'Cooked Pasta', labelAr: 'مكرونة مسلوقة', unitG: 150, unitLabel: 'serving', tags: ['gluten'] },
+  { re: /fries|french\s*fries|بطاطس\s*محمره|بطاطس\s*مقليه/i, query: null, labelEn: 'French Fries', labelAr: 'بطاطس محمرة', unitG: 120, unitLabel: 'small serving', tags: [], fallbackPer100g: { energy: 312, protein: 3.4, carbs: 41, fat: 15, fiber: 3.8, sodium: 210 } },
+  { re: /sweet\s*potato|بطاطا\s*حلوه|بطاطا/i, query: 'sweetpotato', labelEn: 'Baked Sweet Potato', labelAr: 'بطاطا حلوة', unitG: 150, unitLabel: 'medium', tags: [] },
+  { re: /potato|بطاطس/i, query: 'potato', labelEn: 'Boiled / Roasted Potato', labelAr: 'بطاطس مسلوقة', unitG: 150, unitLabel: 'medium', tags: [] },
+  { re: /whey\s*protein|protein\s*shake|\bwhey\b|واي\s*بروتين|بروتين/i, query: null, labelEn: 'Whey Protein Scoop', labelAr: 'واي بروتين', unitG: 30, scoopG: 30, unitLabel: 'scoop', tags: ['dairy'], fallbackPer100g: { energy: 380, protein: 80, carbs: 6, fat: 3, fiber: 1, sodium: 200 } },
+  { re: /\bmilk\b|\bhalib\b|حليب|لبن/i, query: 'milk', labelEn: 'Milk', labelAr: 'لبن قليل الدسم', unitG: 200, unitLabel: 'cup', tags: ['dairy'] },
+  { re: /greek\s*yogurt|زبادي\s*يوناني/i, query: 'yogurt', labelEn: 'Greek Yogurt', labelAr: 'زبادي يوناني', unitG: 150, unitLabel: 'cup', tags: ['dairy'] },
+  { re: /yogurt|yoghurt|زبادي|روب/i, query: 'yogurt', labelEn: 'Plain Yogurt', labelAr: 'زبادي سادة قليل الدسم', unitG: 105, unitLabel: 'cup', tags: ['dairy'] },
+  { re: /cottage\s*cheese|quraish|جبنه\s*قريش|قريش/i, query: 'cottage', labelEn: 'Cottage Cheese (Quraish)', labelAr: 'جبنة قريش', unitG: 100, unitLabel: 'serving', tags: ['dairy'] },
+  { re: /feta|cheese|جبنه|جبن/i, query: 'feta', labelEn: 'White Cheese (Feta)', labelAr: 'جبنة بيضاء فيتا', unitG: 40, unitLabel: 'serving', tags: ['dairy'] },
+  { re: /\btuna\b|تونه/i, query: 'tuna', labelEn: 'Canned Tuna (Drained)', labelAr: 'تونة مصفاة', unitG: 140, unitLabel: 'can', tags: ['fish'] },
+  { re: /salmon|سلمون/i, query: 'salmon', labelEn: 'Grilled Salmon', labelAr: 'سلمون مشوي', unitG: 150, unitLabel: 'fillet', tags: ['fish'] },
+  { re: /fish|tilapia|سمك|بلطي|قاروص/i, query: 'fish', labelEn: 'Grilled Fish Fillet', labelAr: 'سمك بلطي مشوي', unitG: 150, unitLabel: 'fillet', tags: ['fish'] },
+  { re: /shrimp|prawns|جمبري|روبيان/i, query: 'shrimp', labelEn: 'Grilled Shrimp', labelAr: 'جمبري مسلوق', unitG: 150, unitLabel: 'serving', tags: ['fish', 'shellfish'] },
+  { re: /kofta|beef|steak|meat|كفته|لحم|لحمه/i, query: 'beef', labelEn: 'Grilled Lean Beef / Kofta', labelAr: 'لحم بقري مشوي', unitG: 150, unitLabel: 'serving', tags: ['meat', 'red_meat'] },
+  { re: /liver|كبده/i, query: 'liver', labelEn: 'Beef / Chicken Liver', labelAr: 'كبدة مطبوخة', unitG: 120, unitLabel: 'serving', tags: ['offal'] },
+  { re: /oats|oatmeal|شوفان/i, query: 'oats', labelEn: 'Rolled Oats', labelAr: 'شوفان', unitG: 50, spoonG: 10, unitLabel: 'serving', tags: ['oats'] },
+  { re: /banana|موز/i, query: 'banana', labelEn: 'Banana', labelAr: 'موز', unitG: 118, unitLabel: 'medium', tags: [] },
+  { re: /apple|تفاح/i, query: 'apple', labelEn: 'Apple', labelAr: 'تفاح', unitG: 180, unitLabel: 'medium', tags: [] },
+  { re: /dates|تمر|بلح/i, query: 'dates', labelEn: 'Dates', labelAr: 'تمر', unitG: 24, unitLabel: '3 dates', tags: [] },
+  { re: /almonds|nuts|لوز|مكسرات/i, query: 'almonds', labelEn: 'Raw Almonds', labelAr: 'لوز', unitG: 28, unitLabel: 'handful', tags: ['nuts', 'tree_nuts'] },
+  { re: /salad|سلطه/i, query: 'salad', labelEn: 'Fresh Green Salad', labelAr: 'سلطة خضراء', unitG: 150, unitLabel: 'bowl', tags: [] },
+  { re: /lentil|عدس/i, query: 'lentils', labelEn: 'Lentil Soup / Cooked Lentils', labelAr: 'عدس مسلوق', unitG: 200, unitLabel: 'bowl', tags: ['legumes'] },
+  { re: /hummus|حمص/i, query: 'chickpeas', labelEn: 'Hummus / Chickpeas', labelAr: 'حمص مسلوق', unitG: 60, spoonG: 20, unitLabel: 'serving', tags: ['legumes'] }
 ];
 
 function normalizeDigitsLocal(str) {
   return String(str || '').replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(0) - 0x0660));
 }
 
+function normalizeArabicForMatch(str) {
+  return normalizeDigitsLocal(str)
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه')
+    .replace(/ؤ/g, 'و')
+    .replace(/ئ/g, 'ي');
+}
+
+function cleanMealCaptureLabelEn(rawEn, fallbackEn) {
+  const cleaned = String(rawEn || '').trim();
+  if (!cleaned) return fallbackEn;
+  if (/\b(toukh\s*study|wf\s*control|table\s*\d|study\s*(?:19|20)\d{2})\b|,\s*control\b/i.test(cleaned)) {
+    return fallbackEn || cleaned.split(',')[0].trim();
+  }
+  return cleaned;
+}
+
+function splitMealCaptureSegments(rawText) {
+  const cleaned = normalizeArabicForMatch(String(rawText || '').trim());
+  if (!cleaned) return [];
+  const baseSegments = cleaned
+    .split(/(?:,|،|\+|\n|;|\band\b|\bwith\b|\s+و\s+|\s+مع\s+)/i)
+    .map(x => x.trim())
+    .filter(Boolean);
+  const out = [];
+  for (const chunk of baseSegments) {
+    const parts = chunk
+      .split(/\s+و(?!(?:رق|راك|رك|جب|يك|ساب|اي|افل|سط|نص|نصف|ربع|تلت|ثلث))(?=[\u0621-\u064A])/i)
+      .map(x => x.trim())
+      .filter(Boolean);
+    out.push(...parts);
+  }
+  return out;
+}
+
 function parseSegmentQuantity(seg, lex) {
-  const s = normalizeDigitsLocal(seg);
+  const s = normalizeArabicForMatch(seg);
   // Explicit grams or ml (supports Arabic units without relying on ASCII \b)
   const gmMatch = s.match(/(\d+(?:\.\d+)?)\s*(g|gm|grams?|جم|جرام|مل|ml)(?=$|[\s,،.;)+-])/i);
   if (gmMatch) {
     const g = Math.max(5, Math.min(2000, Math.round(Number(gmMatch[1]))));
     return { grams: g, portionLabel: `${g} ${/ml|مل/i.test(gmMatch[2]) ? 'ml' : 'g'}`, exact: true };
+  }
+  // One and a half (رغيف ونص / ونص)
+  if (/(?:^|[\s,،])(?:ونص|ونصف)(?=$|[\s,،])/i.test(s)) {
+    const g = Math.round(lex.unitG * 1.5);
+    return { grams: g, portionLabel: `1.5 ${lex.unitLabel}s (~${g} g)`, exact: false };
   }
   // Fractions (Arabic-safe boundaries)
   if (/(?:^|[\s,،])(?:half|نصف|نص)(?=$|[\s,،])/i.test(s)) {
@@ -149,7 +193,7 @@ function parseSegmentQuantity(seg, lex) {
     return { grams: g, portionLabel: `0.25 ${lex.unitLabel} (~${g} g)`, exact: false };
   }
   // Spoons / tablespoons
-  const spoonMatch = s.match(/(\d+(?:\.\d+)?)\s*(tbsp|tablespoons?|spoons?|معالق|ملاعق|معلقة|ملعقة)/i);
+  const spoonMatch = s.match(/(\d+(?:\.\d+)?)\s*(tbsp|tablespoons?|spoons?|معالق|ملاعق|معلقه|ملعقه)/i);
   if (spoonMatch) {
     const count = Math.max(0.5, Math.min(20, Number(spoonMatch[1])));
     const perSpoon = lex.spoonG || 15;
@@ -163,7 +207,7 @@ function parseSegmentQuantity(seg, lex) {
     const g = Math.round(count * (lex.scoopG || 30));
     return { grams: g, portionLabel: `${count} scoop(s) (${g} g)`, exact: true };
   }
-  // Dual Arabic noun (بيضتين)
+  // Dual Arabic noun (بيضتين / رغيفين / كوبين)
   if (/بيضتين|رغيفين|كوبين/i.test(s)) {
     const g = Math.round(lex.unitG * 2);
     return { grams: g, portionLabel: `2 ${lex.unitLabel}s (~${g} g)`, exact: false };
@@ -193,8 +237,8 @@ function groundFoodItem(lex, qty, rawSeg) {
   const scale = qty.grams / 100;
   const r1 = v => (v == null || !Number.isFinite(Number(v)) ? null : Math.round(Number(v) * scale * 10) / 10);
   return {
-    label: matched?.name_en || lex.labelEn,
-    labelAr: matched?.name_ar || null,
+    label: cleanMealCaptureLabelEn(matched?.name_en, lex.labelEn),
+    labelAr: matched?.name_ar || lex.labelAr || null,
     matchedFoodId: matched?.planningKey || matched?.id || null,
     source: matched ? 'ingredient' : 'manual',
     grams: qty.grams,
@@ -301,30 +345,35 @@ function inferAllergenAndClinicalTags(catItem) {
 }
 
 function parseFreeTextToGroundedItems(rawText) {
-  const cleaned = normalizeDigitsLocal(String(rawText || '').trim());
+  const cleaned = normalizeArabicForMatch(String(rawText || '').trim());
   if (!cleaned || NON_FOOD_CUES_RE.test(cleaned)) return [];
 
-  const segments = cleaned
-    .split(/(?:,|\+|\n|;|\band\b|\bwith\b|\s+و\s+|\s+مع\s+)/i)
-    .map(x => x.trim())
-    .filter(Boolean);
-
+  const segments = splitMealCaptureSegments(cleaned);
   const items = [];
   const usedQueries = new Set();
 
   for (const seg of segments) {
-    let matchedLex = null;
+    const claims = [];
+    const segHits = [];
     for (const lex of DIALECT_FOOD_LEXICON) {
-      if (lex.re.test(seg)) {
-        matchedLex = lex;
-        break;
-      }
+      const m = lex.re.exec(seg);
+      if (!m) continue;
+      const start = m.index;
+      const end = start + m[0].length;
+      const overlaps = claims.some(c => start < c.end && end > c.start);
+      if (overlaps) continue;
+      claims.push({ start, end });
+      segHits.push({ start, lex });
     }
-    if (matchedLex) {
-      const qty = parseSegmentQuantity(seg, matchedLex);
-      const item = groundFoodItem(matchedLex, qty, seg);
-      items.push(item);
-      usedQueries.add(matchedLex.labelEn);
+    if (segHits.length > 0) {
+      segHits.sort((a, b) => a.start - b.start);
+      for (const hit of segHits) {
+        if (usedQueries.has(hit.lex.labelEn)) continue;
+        const qty = parseSegmentQuantity(seg, hit.lex);
+        const item = groundFoodItem(hit.lex, qty, seg);
+        items.push(item);
+        usedQueries.add(hit.lex.labelEn);
+      }
       continue;
     }
     // Direct catalog search fallback for any Arabic or English dish name
@@ -336,8 +385,9 @@ function parseFreeTextToGroundedItems(rawText) {
         const gMatch = seg.match(/(\d+(?:\.\d+)?)\s*(g|gm|ml|جم|مل)/i);
         const grams = gMatch ? Math.max(5, Math.min(2000, Math.round(Number(gMatch[1])))) : 120;
         const scale = grams / 100;
+        const cleanEn = cleanMealCaptureLabelEn(top.name_en, top.name_ar || top.name);
         items.push({
-          label: top.name_en || top.name,
+          label: cleanEn || top.name,
           labelAr: top.name_ar || null,
           matchedFoodId: top.planningKey || top.id,
           source: 'ingredient',

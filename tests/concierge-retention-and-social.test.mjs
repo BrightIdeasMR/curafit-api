@@ -774,6 +774,82 @@ test('Backend Wave 2: End-to-End Verification (KAN-116, 119, 121, 123, 120, 124,
       assert.ok(!darkChoc.nameEn.includes('&quot;'), `Expected decoded quotes in ${darkChoc.nameEn}`);
       assert.ok(darkChoc.nameEn.includes('"Millennium Favorite"'));
     });
+
+    await t.test('Voice Meal Capture Arabic STT normalization, attached waw splitting, and Baladi bread batch log totals', async () => {
+      const u = await createUser('Tarek Voice', 'dev-voice-ar', {
+        ...baseDraft,
+        sex: 'male',
+        weight: 80,
+        height: 178,
+        goal: 'maintain',
+        targetWeight: null,
+      });
+      await grantPro(u.userId);
+
+      // 1. Arabic STT spelling with Alif Maksura ('عيش بلدى') resolves cleanly without Toukh study label
+      const baladi = await okJson(await call('/v1/nutrition/meal-parse', {
+        method: 'POST',
+        headers: u.headers,
+        body: JSON.stringify({ inputType: 'voice', text: 'عيش بلدى' }),
+      }));
+      assert.equal(baladi.items.length, 1);
+      assert.equal(baladi.items[0].labelAr, 'عيش بلدي');
+      assert.equal(baladi.items[0].label, 'Egyptian Baladi Bread');
+      assert.ok(!/toukh|study\s*2018/i.test(baladi.items[0].label));
+      assert.equal(baladi.items[0].grams, 90);
+      assert.ok(baladi.items[0].nutrients.energy > 200);
+      assert.ok(baladi.items[0].nutrients.protein > 5);
+      assert.ok(baladi.items[0].nutrients.carbs > 30);
+
+      // 2. Attached Arabic conjunction ('عيش وفول وطعمية') yields all 3 distinct items
+      const triple = await okJson(await call('/v1/nutrition/meal-parse', {
+        method: 'POST',
+        headers: u.headers,
+        body: JSON.stringify({ inputType: 'voice', text: 'عيش وفول وطعمية' }),
+      }));
+      assert.equal(triple.items.length, 3);
+      assert.deepEqual(
+        triple.items.map(i => i.matchedFoodId),
+        ['bread', 'fava', 'falafel'],
+      );
+      assert.ok(triple.items.every(i => Number(i.nutrients?.energy || 0) > 0));
+
+      // 3. Protected 'و' stems like 'ورق عنب' stay intact, while 'فراخ وورق عنب' splits cleanly
+      const vineSingle = await okJson(await call('/v1/nutrition/meal-parse', {
+        method: 'POST',
+        headers: u.headers,
+        body: JSON.stringify({ inputType: 'voice', text: 'طبق ورق عنب' }),
+      }));
+      assert.equal(vineSingle.items.length, 1);
+
+      const vinePair = await okJson(await call('/v1/nutrition/meal-parse', {
+        method: 'POST',
+        headers: u.headers,
+        body: JSON.stringify({ inputType: 'voice', text: 'فراخ وورق عنب' }),
+      }));
+      assert.equal(vinePair.items.length, 2);
+
+      // 4. Logging parsed Baladi bread via food_entry_batch writes complete non-null macros into food diary
+      const logDate = new Date().toISOString().slice(0, 10);
+      await okJson(await cmd(u, 'food_entry_batch', {
+        date: logDate,
+        slot: 'lunch',
+        items: [{
+          date: logDate,
+          slot: 'lunch',
+          source: 'ingredient',
+          foodId: baladi.items[0].matchedFoodId,
+          key: baladi.items[0].matchedFoodId,
+          grams: baladi.items[0].grams,
+          name: baladi.items[0].labelAr,
+        }],
+      }));
+      const diary = await okJson(await call(`/v1/food-diary?date=${logDate}`, { headers: u.headers }));
+      assert.ok(Number(diary.totals.energy) > 200, `Expected non-zero energy, got ${diary.totals.energy}`);
+      assert.ok(Number(diary.totals.protein) > 5, `Expected non-zero protein, got ${diary.totals.protein}`);
+      assert.ok(Number(diary.totals.carbs) > 30, `Expected non-zero carbs, got ${diary.totals.carbs}`);
+      assert.ok(Number(diary.totals.fat) > 0.5, `Expected non-zero fat, got ${diary.totals.fat}`);
+    });
   } finally {
     await mf.dispose();
   }
