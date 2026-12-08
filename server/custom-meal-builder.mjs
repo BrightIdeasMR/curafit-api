@@ -17,6 +17,7 @@ import { medicalContraindicatedKeys } from '../diet-patterns.mjs';
 import { expandedKeys } from '../planner-exclusions.mjs';
 import {
   ENGINE_VERSION,
+  makeWeek,
   estimateNeeds,
   applyDietMacroTargets,
   ingredientAllowed,
@@ -555,41 +556,113 @@ function solveComboMeal(combo, slot, targetEnergy, targetProtein, mealId, region
   };
 }
 
-function buildAutoFillMealForSlot(slot, targetEnergy, targetProtein, prefs, profile, templates, dayIdx, mealId) {
+const PRIMARY_PROTEIN_KEYS = new Set([
+  'fava', 'falafel', 'chicken', 'chickenthigh', 'shawarma_chicken',
+  'beef', 'shawarma_beef', 'lamb', 'liver', 'fish', 'salmon', 'tuna',
+  'egg', 'eggwhite', 'cottage', 'greekyogurt', 'feta', 'halloumi',
+  'mozzarella', 'lentils', 'whitebeans', 'chickpeas', 'shrimp', 'turkey', 'tofu'
+]);
+
+const LUNCH_MAIN_PROTEIN_KEYS = new Set([
+  'chicken', 'chickenthigh', 'shawarma_chicken', 'fish', 'salmon',
+  'beef', 'shawarma_beef', 'lamb', 'liver', 'tuna', 'lentils',
+  'whitebeans', 'shrimp', 'turkey', 'tofu'
+]);
+
+const SLOT_ROTATION_OFFSETS = Object.freeze({
+  breakfast: 0,
+  suhoor: 0,
+  lunch: 3,
+  iftar: 3,
+  dinner: 7,
+  snack: 11,
+  ramadan_snack: 11
+});
+
+function extractPrimaryProteinKeys(items) {
+  const keys = new Set();
+  for (const item of items || []) {
+    const k = item?.key || item?.planningKey;
+    if (k && PRIMARY_PROTEIN_KEYS.has(k)) keys.add(k);
+  }
+  return keys;
+}
+
+function buildAutoFillMealForSlot(slot, targetEnergy, targetProtein, prefs, profile, templates, dayIdx, mealId, ctx = {}) {
   const canonicalSlot = slot === 'suhoor' ? 'breakfast' : (slot === 'iftar' ? 'lunch' : (slot === 'ramadan_snack' ? 'snack' : slot));
   const pool = templates.filter(t => Array.isArray(t.meal_slots) ? t.meal_slots.includes(canonicalSlot) : t.slot === canonicalSlot);
   const fallbackPool = pool.length ? pool : templates;
   if (!fallbackPool.length) return null;
+
+  const {
+    usedTemplateIds = new Set(),
+    usedPrimaryProteins = new Set(),
+    prevDaySlotTemplateId = null
+  } = ctx;
+
   const diseases = new Set(Array.isArray(profile?.diseases) ? profile.diseases : []);
   const fitOpts = {
     capProtein: diseases.has('kidney') || diseases.has('gout'),
     reduceCarbs: diseases.has('diabetes') || diseases.has('pcos') || prefs?.diet === 'low_carb'
   };
-  for (let offset = 0; offset < Math.min(fallbackPool.length, 8); offset++) {
-    const picked = fallbackPool[(dayIdx + offset) % fallbackPool.length];
-    try {
-      const snapshot = fitMeal(picked, targetEnergy, targetProtein, library, fitOpts);
-      if (snapshot?.values) {
-        return {
-          id: mealId,
-          slot,
-          target_energy: Math.round(targetEnergy),
-          source: 'curafit_autofill',
-          autoFilled: true,
-          fillReason: 'MISSING_SLOT_FILL',
-          snapshot: { ...snapshot, slot, source: 'curafit_autofill' }
-        };
-      }
-    } catch {}
+
+  const offsetStart = (dayIdx + (SLOT_ROTATION_OFFSETS[slot] ?? 0)) % fallbackPool.length;
+  const rotated = Array.from({ length: fallbackPool.length }, (_, i) => fallbackPool[(offsetStart + i) % fallbackPool.length]);
+  const hasLunchMains = canonicalSlot === 'lunch' && rotated.some(t =>
+    [...extractPrimaryProteinKeys(t.items || t.ingredients)].some(k => LUNCH_MAIN_PROTEIN_KEYS.has(k))
+  );
+
+  const passes = [
+    t => {
+      if (usedTemplateIds.has(t.id) || (prevDaySlotTemplateId && t.id === prevDaySlotTemplateId)) return false;
+      const protKeys = extractPrimaryProteinKeys(t.items || t.ingredients);
+      if ([...protKeys].some(k => usedPrimaryProteins.has(k))) return false;
+      if (hasLunchMains && ![...protKeys].some(k => LUNCH_MAIN_PROTEIN_KEYS.has(k))) return false;
+      return true;
+    },
+    t => {
+      if (usedTemplateIds.has(t.id)) return false;
+      const protKeys = extractPrimaryProteinKeys(t.items || t.ingredients);
+      return ![...protKeys].some(k => usedPrimaryProteins.has(k));
+    },
+    t => !usedTemplateIds.has(t.id),
+    () => true
+  ];
+
+  const tried = new Set();
+  for (const pred of passes) {
+    for (const picked of rotated) {
+      if (tried.has(picked.id) || !pred(picked)) continue;
+      tried.add(picked.id);
+      try {
+        const snapshot = fitMeal(picked, targetEnergy, targetProtein, library, fitOpts);
+        if (snapshot?.values) {
+          return {
+            id: mealId,
+            slot,
+            target_energy: Math.round(targetEnergy),
+            source: 'curafit_autofill',
+            autoFilled: true,
+            fillReason: 'MISSING_SLOT_FILL',
+            snapshot: { ...snapshot, slot, source: 'curafit_autofill' }
+          };
+        }
+      } catch {}
+    }
   }
   return null;
 }
 
-function buildProteinComplementMeal(proteinGapG, maxKcalBudget, s, mealId) {
+function buildProteinComplementMeal(proteinGapG, maxKcalBudget, s, mealId, { slot = 'snack', usedPrimaryProteins = new Set() } = {}) {
   const profile = s?.profile || {};
   const prefs = s?.preferences || { diet: 'balanced', region: 'egypt', budget: 'medium', excludedGroups: [] };
   const contraindicated = medicalContraindicatedKeys(profile);
-  const priorityKeys = ['chicken', 'greekyogurt', 'cottage', 'egg', 'eggwhite', 'fish', 'tuna', 'lentils', 'chickpeas'];
+  // Keep auto protein complements strictly snack-appropriate (never grilled chicken/fish/beef in a snack)
+  const baseKeys = ['greekyogurt', 'cottage', 'egg', 'eggwhite', 'chickpeas', 'milk', 'yogurt'];
+  const priorityKeys = [
+    ...baseKeys.filter(k => !usedPrimaryProteins.has(k)),
+    ...baseKeys.filter(k => usedPrimaryProteins.has(k))
+  ];
   for (const k of priorityKeys) {
     const ing = library.ingredients[k];
     if (!ing) continue;
@@ -597,7 +670,7 @@ function buildProteinComplementMeal(proteinGapG, maxKcalBudget, s, mealId) {
     if (!ingredientAllowed(ing, prefs, profile)) continue;
     const p100 = Number(ing.values?.protein || 0);
     const e100 = Number(ing.values?.energy || 0);
-    if (p100 < 8 || e100 <= 0) continue;
+    if (p100 < 4 || e100 <= 0) continue;
     let g = roundPortionGrams((proteinGapG / p100) * 100, 30);
     const maxByKcal = maxKcalBudget > 50 ? roundPortionGrams((maxKcalBudget / e100) * 100, 30) : 200;
     g = Math.max(Number(ing.min_g ?? ing.min_grams ?? 60), Math.min(Number(ing.max_g ?? ing.max_grams ?? 220), maxByKcal, g));
@@ -605,7 +678,7 @@ function buildProteinComplementMeal(proteinGapG, maxKcalBudget, s, mealId) {
     const servingLabel = formatPracticalServingSummary(k, g, { region: prefs.region || 'egypt' }) || `${g} g`;
     return {
       id: mealId,
-      slot: 'snack',
+      slot,
       target_energy: Math.round(e100 * f),
       source: 'curafit_autofill',
       autoFilled: true,
@@ -614,7 +687,7 @@ function buildProteinComplementMeal(proteinGapG, maxKcalBudget, s, mealId) {
         template_id: `autofill_protein_${k}`,
         name: `Protein Boost: ${ing.english || ing.label || k}`,
         name_ar: `إضافة بروتين: ${ing.label || k}`,
-        slot: 'snack',
+        slot,
         source: 'curafit_autofill',
         values: {
           energy: String(Math.round(e100 * f)),
@@ -872,6 +945,8 @@ export function buildCustomHybridMealPlan(s, body = {}, { previewOnly = false, n
     slotSchedules.set(slotKey, scheduleSlotCombosAcrossWeek(choices, startDate, dayCount, isPregnant));
   }
 
+  let prevDayAutoTemplateBySlot = new Map();
+
   for (let dIdx = 0; dIdx < dayCount; dIdx++) {
     const date = addDays(startDate, dIdx);
     const dow = new Date(`${date}T12:00:00Z`).getUTCDay();
@@ -889,6 +964,13 @@ export function buildCustomHybridMealPlan(s, body = {}, { previewOnly = false, n
     const totalShare = activeSlotDefs.reduce((sum, sd) => sum + Number(sd.share || STANDARD_SLOT_SHARES[sd.slot] || 0.25), 0) || 1;
     const meals = [];
     const slotRepeat = new Map();
+    const usedTemplateIds = new Set();
+    const usedPrimaryProteins = new Set();
+    const todayAutoTemplateBySlot = new Map();
+    const recordDayMealUsage = (meal) => {
+      if (meal?.snapshot?.template_id) usedTemplateIds.add(meal.snapshot.template_id);
+      for (const pk of extractPrimaryProteinKeys(meal?.snapshot?.ingredients)) usedPrimaryProteins.add(pk);
+    };
 
     for (let sIdx = 0; sIdx < activeSlotDefs.length; sIdx++) {
       const slotDef = activeSlotDefs[sIdx];
@@ -905,11 +987,19 @@ export function buildCustomHybridMealPlan(s, body = {}, { previewOnly = false, n
       const mealId = `cm_${dIdx}_${slotDef.id || slot}_${crypto.randomUUID().slice(0, 8)}`;
 
       if (chosen) {
-        meals.push(solveComboMeal(chosen, slot, slotKcal, slotProt, mealId, prefs.region || 'egypt'));
+        const comboMeal = solveComboMeal(chosen, slot, slotKcal, slotProt, mealId, prefs.region || 'egypt');
+        meals.push(comboMeal);
+        recordDayMealUsage(comboMeal);
       } else if (autoFillGaps) {
-        const autoMeal = buildAutoFillMealForSlot(slot, slotKcal, slotProt, prefs, s.profile, templates, dIdx + repIdx, mealId);
+        const autoMeal = buildAutoFillMealForSlot(slot, slotKcal, slotProt, prefs, s.profile, templates, dIdx + repIdx, mealId, {
+          usedTemplateIds,
+          usedPrimaryProteins,
+          prevDaySlotTemplateId: prevDayAutoTemplateBySlot.get(slot) || null
+        });
         if (autoMeal) {
           meals.push(autoMeal);
+          recordDayMealUsage(autoMeal);
+          if (autoMeal.snapshot?.template_id) todayAutoTemplateBySlot.set(slot, autoMeal.snapshot.template_id);
         } else {
           gaps.push({ date, slot, type: 'MISSING_SLOT', severity: 'hard', message: `No compatible template available to auto-fill ${slot} on ${date}.` });
         }
@@ -917,6 +1007,7 @@ export function buildCustomHybridMealPlan(s, body = {}, { previewOnly = false, n
         gaps.push({ date, slot, type: 'MISSING_SLOT', severity: 'advisory', message: `No dishes selected for ${slot} on ${date}; enable autoFillGaps or add a meal choice.` });
       }
     }
+    prevDayAutoTemplateBySlot = todayAutoTemplateBySlot;
 
     let summary = sumSnapshots([...meals.map(m => m.snapshot), ...plannedDrinks.map(pd => pd.snapshot)]);
     const currentProt = Number(summary?.values?.protein || 0);
@@ -928,9 +1019,14 @@ export function buildCustomHybridMealPlan(s, body = {}, { previewOnly = false, n
     if (autoFillGaps && currentProt < targetProt * 0.85) {
       const protShortfall = Math.max(15, targetProt - currentProt);
       const kcalHeadroom = Math.max(180, (targetKcal * 1.12) - currentKcal);
-      const comp = buildProteinComplementMeal(protShortfall, kcalHeadroom, s, `cm_${dIdx}_comp_${crypto.randomUUID().slice(0, 8)}`);
+      const compSlot = isRamadanActiveOnDate(s?.ramadanMode, date) ? 'ramadan_snack' : 'snack';
+      const comp = buildProteinComplementMeal(protShortfall, kcalHeadroom, s, `cm_${dIdx}_comp_${crypto.randomUUID().slice(0, 8)}`, {
+        slot: compSlot,
+        usedPrimaryProteins
+      });
       if (comp) {
         meals.push(comp);
+        recordDayMealUsage(comp);
         summary = sumSnapshots([...meals.map(m => m.snapshot), ...plannedDrinks.map(pd => pd.snapshot)]);
       }
     }
@@ -1046,9 +1142,13 @@ export function buildCustomHybridMealPlan(s, body = {}, { previewOnly = false, n
     days.push({
       date,
       is_workout_day: isWorkoutDay,
-      userModified: true,
+      userModified: false,
       targets: dayTargets,
-      meals: meals.map(m => ({ ...m, userModified: true, snapshot: m.snapshot ? { ...m.snapshot, user_modified: true } : m.snapshot })),
+      meals: meals.map(m => ({
+        ...m,
+        userModified: false,
+        snapshot: m.snapshot ? { ...m.snapshot, user_modified: false } : m.snapshot
+      })),
       ...(plannedDrinks.length ? { plannedDrinks } : {}),
       summary
     });
@@ -1173,11 +1273,17 @@ function serializeSlotsForPersistence(rawSlots, s) {
   return out;
 }
 
+export function isProForRoutine(s) {
+  if (typeof s?._resolvedProTier === 'boolean') return s._resolvedProTier;
+  const tier = String(s?.entitlements?.tier || '').toLowerCase();
+  return tier === 'pro' || tier === 'premium';
+}
+
 /**
  * Builds an active routine request payload for the user's persisted `routineMealProfile`,
  * applying Zero-Data-Loss Free-tier limits (1 routine meal + up to 3 daily drinks) on Pro downgrade.
  */
-export function buildRoutinePayloadForState(s, { isRamadan = null, isPro = s?.entitlements?.tier === 'pro', startDate = null } = {}) {
+export function buildRoutinePayloadForState(s, { isRamadan = null, isPro = isProForRoutine(s), startDate = null } = {}) {
   const rp = s?.routineMealProfile;
   if (!rp || rp.enabled !== true) return null;
   const effectiveRamadan = isRamadan != null ? Boolean(isRamadan) : isRamadanActiveOnDate(s?.ramadanMode, startDate);
@@ -1226,7 +1332,7 @@ export function evaluateRoutineCompatibility(s, { profile = s?.profile, preferen
   if (!rp) return { hasRoutine: false, enabled: false, compatible: true, conflicts: [], warningsCount: 0 };
   const isRamadan = Boolean(ramadanMode?.enabled);
   const testState = { ...s, profile, preferences, ramadanMode };
-  const payload = buildRoutinePayloadForState(testState, { isRamadan, isPro: s?.entitlements?.tier === 'pro' });
+  const payload = buildRoutinePayloadForState(testState, { isRamadan, isPro: isProForRoutine(testState) });
   if (!payload) {
     return {
       hasRoutine: true,
@@ -1275,12 +1381,126 @@ export function evaluateRoutineCompatibility(s, { profile = s?.profile, preferen
 
 export { getQuickRoutineStaples };
 
+function mergeTodayPreservingLoggedSlotsForDisable(prevToday, newToday, todayEntries = []) {
+  if (!prevToday || !newToday) return newToday;
+  const loggedMealIds = new Set(todayEntries.filter(e => e.mealId).map(e => String(e.mealId)));
+  const prevMeals = Array.isArray(prevToday.meals) ? prevToday.meals : [];
+  for (const entry of todayEntries) {
+    if (entry?.source === 'planned' && !entry.mealId && entry.slot) {
+      const matched = prevMeals.find(m => m.slot === entry.slot && !loggedMealIds.has(String(m.id)));
+      if (matched) loggedMealIds.add(String(matched.id));
+    }
+  }
+  const loggedBySlot = new Map();
+  for (const pm of prevMeals) {
+    if (!loggedMealIds.has(String(pm.id))) continue;
+    const arr = loggedBySlot.get(pm.slot) || [];
+    arr.push(pm);
+    loggedBySlot.set(pm.slot, arr);
+  }
+  const mergedMeals = [];
+  for (const nm of (newToday.meals || [])) {
+    const queue = loggedBySlot.get(nm.slot);
+    if (queue && queue.length) {
+      mergedMeals.push(structuredClone(queue.shift()));
+    } else {
+      mergedMeals.push(nm);
+    }
+  }
+  for (const rem of loggedBySlot.values()) {
+    for (const pm of rem) mergedMeals.push(structuredClone(pm));
+  }
+  const summary = sumSnapshots(mergedMeals.map(m => m.snapshot));
+  return { ...newToday, meals: mergedMeals, summary };
+}
+
 export function applyCommitCustomMealPlan(s, p = {}, now = clockNow()) {
   if (p?.disableRoutine === true) {
     if (s.routineMealProfile) {
-      s.routineMealProfile = { ...s.routineMealProfile, enabled: false, updatedAt: isoNow() };
+      s.routineMealProfile = { ...s.routineMealProfile, enabled: false, pausedConflicts: [], updatedAt: isoNow() };
     }
-    return activePlan(s);
+    if (!s?.profile || s.onboarding?.serviceTrack === 'workouts_only') {
+      return activePlan(s);
+    }
+    const tz = s.profile.timezone || clockTimeZone() || 'Africa/Cairo';
+    const today = localDate(now, tz);
+    const prev = activePlan(s);
+    const liveProf = { ...s.profile, weight: resolveEffectiveWeightKg(s) };
+    const prefs = s.preferences || {};
+    let next = null;
+    if (isRamadanActiveOnDate(s.ramadanMode, today)) {
+      try {
+        const ramRes = buildCustomHybridMealPlan(
+          { ...s, profile: liveProf },
+          { slots: {}, dailyDrinks: [], autoFillGaps: true, startDate: today },
+          { previewOnly: false, now, allowAutoOnly: true }
+        );
+        if (ramRes.canCommit) {
+          next = {
+            id: `plan-${crypto.randomUUID()}`,
+            start_date: ramRes.days[0]?.date || today,
+            end_date: ramRes.days.at(-1)?.date || ramRes.endDate,
+            source: 'ramadan_schedule',
+            autoFillGaps: true,
+            profile: structuredClone(liveProf),
+            preferences: structuredClone(prefs),
+            targets: structuredClone(ramRes.targets),
+            days: ramRes.days,
+            warnings: ramRes.warnings,
+            clinicalWarnings: ramRes.clinicalWarnings,
+            engine_version: ENGINE_VERSION,
+            data_version: library.data_version
+          };
+        }
+      } catch {}
+    }
+    if (!next) {
+      next = makeWeek(liveProf, prefs, library, today, crypto.randomUUID(), null);
+      next.end_date ||= next.days?.at(-1)?.date || today;
+    }
+    const todayEntries = (s.foodEntries || []).filter(e => e.date === today);
+    if (prev && next.days?.[0]?.date === today) {
+      const prevToday = (prev.days || []).find(d => d.date === today);
+      if (p?.preserveToday === true && prevToday) {
+        next.days[0] = structuredClone(prevToday);
+      } else if (todayEntries.length > 0 && prevToday) {
+        next.days[0] = mergeTodayPreservingLoggedSlotsForDisable(prevToday, next.days[0], todayEntries);
+      }
+    }
+    next.parent_id = prev?.id || null;
+    next.created_at = isoNow();
+    next.changeReason = 'Custom meal routine disabled; CuraFit expert plan restored';
+    s.plans ||= [];
+    if (prev?.id) migratePlanGroceryChecks(s, prev.id, next.id, next.created_at);
+    s.plans.push(next);
+    s.active_plan_id = next.id;
+    s.nutritionAdjustment = null;
+    s.lastCalibrationMetadata = buildCalibrationMetadata({
+      calibrationReasons: ['CUSTOM_MEAL_ROUTINE_DISABLED'],
+      adjustedCalories: next.targets?.energy,
+      previousCalories: prev?.targets?.energy ?? null,
+      adjustedMacros: next.targets,
+      injuries: s.profile?.injuries || [],
+      seniorMode: Boolean(s.profile?.seniorMode),
+      maternalStatus: s.profile?.maternalStatus || 'none',
+      dietType: s.preferences?.diet || 'balanced',
+      diseases: s.profile?.diseases || [],
+      excludedGroups: s.preferences?.excludedGroups || []
+    });
+    s.history ||= [];
+    s.history.push({
+      at: isoNow(),
+      kind: 'custom_meal_routine_disabled',
+      previousId: prev?.id || null,
+      nextId: next.id
+    });
+    for (const a of s.adaptations || []) {
+      if (a.status === 'pending' && ['calories', 'maintenance'].includes(a.kind)) {
+        a.status = 'superseded';
+        a.supersededAt = isoNow();
+      }
+    }
+    return next;
   }
   const result = buildCustomHybridMealPlan(s, p, { previewOnly: false, now });
   if (result.hasBlockedClinical) {

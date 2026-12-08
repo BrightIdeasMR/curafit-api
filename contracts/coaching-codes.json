@@ -1632,6 +1632,12 @@
       "params": [],
       "message": "Your custom routine meal plan has been saved and calibrated against your daily targets."
     },
+    "CUSTOM_MEAL_ROUTINE_DISABLED": {
+      "domain": "nutrition",
+      "severity": "info",
+      "params": [],
+      "message": "Custom meal routine was disabled and your weekly nutrition plan was restored from CuraFit clinical defaults."
+    },
     "RAMADAN_PRE_IFTAR_LIGHT_INTENSITY": {
       "domain": "training",
       "severity": "info",

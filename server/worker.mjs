@@ -136,6 +136,7 @@ const HEALTH_CONSENT_GATED_ACTIONS=new Set(['generate','review','adaptation','re
 const AUTO_REVIEW_ACTIONS=new Set(['recovery','weight','food','food_entry','food_entry_batch','food_entry_update','food_complete','food_delete','copy_meal','dining_out_log','session','session_delete','workout','workout_delete','coaching_feedback','renew_plan','comeback_restart','timezone','confirm_health','confirm_schedule']);
 const PRESERVE_ADAPTATIONS_ACTIONS=new Set(['water','steps','activity','notification_preferences','voice_coaching_preferences','workout_ui_mode','profile_update','food_favorite','grocery_toggle','grocery_batch_toggle','fasting_log','cycle_gentle_session','body_measurement','streak_freeze','recipe_save','recipe_delete','cardio_log','cardio_delete','cycle_settings','post_feast_rebalance']);
 const REBASE_ADAPTATIONS_ACTIONS=new Set([...PRESERVE_ADAPTATIONS_ACTIONS,'cycle_log','ramadan_mode','seasonal_flex','ad_hoc_exercise','open_workout_session','coaching_ack','coaching_decision','coaching_outcome']);
+const ROUTINE_ENTITLEMENT_ACTIONS=new Set(['profile_clinical_update','profile_update','ramadan_mode','renew_plan','adaptation','commit_custom_meal_plan','generate','comeback_restart']);
 const MAX_BATCH_COMMANDS=25;
 const MAX_BATCH_BYTES=262144;
 const MAX_SINGLE_COMMAND_BYTES=40000;
@@ -156,7 +157,13 @@ async function executeCommandStep(env,user,currentState,action,payload,currDate,
   const alreadyStaged=pendingQuotas?pendingQuotas.filter(q=>q.quotaKey==='meal_swap'&&q.windowKey===currDate).length:0;
   await checkProOrQuotaAvailable(env.DB,currentState,user,{feature:'unlimited_meal_swaps',quotaKey:'meal_swap',windowKey:currDate,freeLimit:Math.max(0,2-alreadyStaged)},env);
  }
- const next=command(structuredClone(currentState),action,payload);
+ const cmdInput=structuredClone(currentState);
+ if(ROUTINE_ENTITLEMENT_ACTIONS.has(action)){
+  const ent=await resolveEntitlements(env.DB,currentState,user,currDate,env);
+  cmdInput._resolvedProTier=env?.ENFORCE_PRO_ENTITLEMENTS!=='true'||ent.tier==='pro';
+ }
+ const next=command(cmdInput,action,payload);
+ delete next._resolvedProTier;
 
  // Server-side Free Quota & Pro Entitlement Enforcement AFTER domain validation succeeds
  // so invalid/rejected or uncommitted commands never burn a Free user's quota (safety actions are ALWAYS 100% Free!)
@@ -1101,7 +1108,9 @@ async function handleWorkerFetch(request,env,url,reqId){
    if(!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type')||''))return errorJson('Content-Type must be application/json.',415,reqId,{code:'UNSUPPORTED_MEDIA_TYPE'});
    if(await isHealthConsentWithdrawn(env.DB,user))return errorJson('Active health_data_processing consent is required to preview clinical plan settings.',403,reqId,{code:'HEALTH_CONSENT_REQUIRED'});
    const body=JSON.parse(await requestJson(request));
-   return json(previewClinicalProfile(s,body),200,{},reqId);
+   const ent=await resolveEntitlements(env.DB,s,user,currDate,env);
+   const resolvedPro=env?.ENFORCE_PRO_ENTITLEMENTS!=='true'||ent.tier==='pro';
+   return json(previewClinicalProfile({...s,_resolvedProTier:resolvedPro},body),200,{},reqId);
   }
   if(request.method==='GET'&&url.pathname==='/v1/plans/custom-builder/staples'){
    return json(getQuickRoutineStaples(s),200,{},reqId);

@@ -19,7 +19,7 @@ import {saveCustomRecipe,deleteCustomRecipe,logCardioSession,deleteCardioSession
 import {applyDiningOutLog,applyPostFeastRebalance} from './dining-out.mjs';
 import {applyOpenWorkoutSession} from './workouts-adaptive-sessions.mjs';
 import {applySaveCustomWorkoutPlan} from './custom-workout-builder.mjs';
-import {applyCommitCustomMealPlan,buildCustomHybridMealPlan,buildRoutinePayloadForState,evaluateRoutineCompatibility} from './custom-meal-builder.mjs';
+import {applyCommitCustomMealPlan,buildCustomHybridMealPlan,buildRoutinePayloadForState,evaluateRoutineCompatibility,isProForRoutine} from './custom-meal-builder.mjs';
 import {canonicalGroceryKey,groceryAliasKeysFor} from '../grocery-consolidation.mjs';
 import {resolveClinicalNutritionProfile} from '../clinical-nutrition-matrix.mjs';
 import {apiError} from '../coaching-error.mjs';
@@ -1197,7 +1197,7 @@ function generateWeeklyPlanWithRoutine(s,planProfile,prefs,startDate,seed,accept
   };
   const routinePayload=buildRoutinePayloadForState(tempState,{
    isRamadan:Boolean(s.ramadanMode?.enabled),
-   isPro:s.entitlements?.tier==='pro',
+   isPro:isProForRoutine(s),
    startDate
   });
   if(routinePayload){
@@ -2163,7 +2163,8 @@ export function command(input,action,p){
    let nextPlan;
    if(enabled){
     // Build Ramadan-slotted plan using ramadanSlots routine if present, else auto-filled Ramadan templates
-    const rpPayload=buildRoutinePayloadForState({...s,profile:liveProf},{isRamadan:true,isPro:s.entitlements?.tier==='pro',startDate:effStart})||{slots:{},dailyDrinks:(s.routineMealProfile?.dailyDrinks||[]).slice(0,s.entitlements?.tier==='pro'?8:3),autoFillGaps:true,startDate:effStart};
+    const proNow=isProForRoutine(s);
+    const rpPayload=buildRoutinePayloadForState({...s,profile:liveProf},{isRamadan:true,isPro:proNow,startDate:effStart})||{slots:{},dailyDrinks:(s.routineMealProfile?.dailyDrinks||[]).slice(0,proNow?8:3),autoFillGaps:true,startDate:effStart};
     try{
      const ramRes=buildCustomHybridMealPlan({...s,profile:liveProf},{...rpPayload,autoFillGaps:true,startDate:effStart},{previewOnly:false,now:clockNow(),allowAutoOnly:true});
      if(ramRes.canCommit){

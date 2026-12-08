@@ -247,6 +247,7 @@ Generated automatically from [`contracts/coaching-codes.json`](../contracts/coac
 | `RAMADAN_DISABLED_CLINICAL` | `nutrition` | `attention` | — | Ramadan fasting mode paused pending medical clearance. |
 | `CARB_CYCLING_DISABLED_CLINICAL` | `nutrition` | `attention` | — | Carb cycling disabled for pregnancy or glycemic stability. |
 | `CUSTOM_MEAL_PLAN_COMMITTED` | `nutrition` | `info` | — | Your custom routine meal plan has been saved and calibrated against your daily targets. |
+| `CUSTOM_MEAL_ROUTINE_DISABLED` | `nutrition` | `info` | — | Custom meal routine was disabled and your weekly nutrition plan was restored from CuraFit clinical defaults. |
 | `RAMADAN_PRE_IFTAR_LIGHT_INTENSITY` | `training` | `info` | — | Pre-Iftar Ramadan session active: conditioning finishers are disabled and working intensity is guided conservatively (RIR >= 3). |
 | `POSTPARTUM_REBUILDING_SAFETY_ACTIVE` | `training` | `info` | — | Postpartum rebuilding safeguards active: working sets are capped conservatively and diastasis-safe movements are prioritized. |
 | `DETRAINING_REBUILD_BASELINE` | `progression` | `info` | `gapDays` | Returning after {gapDays} days away: rebuild two clean baseline sessions before increasing load. |

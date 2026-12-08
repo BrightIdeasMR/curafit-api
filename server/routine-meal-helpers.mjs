@@ -475,6 +475,39 @@ export function scheduleSlotCombosAcrossWeek(choices, startDate, dayCount, isPre
     }
   }
 
+  // Pass 3: Gently cover remaining unpinned days (+1 day/combo max) when user supplied >=2 flexible non-tuna choices
+  const flexibleIndices = choices
+    .map((c, idx) => ({ c, idx }))
+    .filter(({ c }) =>
+      !hasTuna(c) &&
+      c.maxDaysPerWeek == null &&
+      c.frequency !== 'occasional' &&
+      !(Array.isArray(c.specificDays) && c.specificDays.length > 0)
+    );
+  if (flexibleIndices.length >= 2) {
+    for (let dIdx = 0; dIdx < dayCount; dIdx++) {
+      if (schedule[dIdx]) continue;
+      const prevChoice = dIdx > 0 ? schedule[dIdx - 1] : null;
+      let pickedIdx = -1;
+      for (let pass = 0; pass < 2 && pickedIdx < 0; pass++) {
+        for (let step = 0; step < choices.length; step++) {
+          const idx = (cursor + step) % choices.length;
+          const c = choices[idx];
+          if (!flexibleIndices.some(f => f.idx === idx)) continue;
+          if (used[idx] >= Math.min(7, caps[idx] + 1)) continue;
+          if (pass === 0 && c === prevChoice) continue;
+          pickedIdx = idx;
+          break;
+        }
+      }
+      if (pickedIdx >= 0) {
+        schedule[dIdx] = choices[pickedIdx];
+        used[pickedIdx]++;
+        cursor = (pickedIdx + 1) % choices.length;
+      }
+    }
+  }
+
   return schedule;
 }
 

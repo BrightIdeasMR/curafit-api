@@ -561,6 +561,80 @@ test('Sustainable Freemium v2 (KAN-105), 2D Custom Workout Builder (KAN-126), My
         autoFillGaps: true,
         slots: { breakfast: [{ title: 'Fava Breakfast', items: [{ ingredientKey: 'fava' }, { ingredientKey: 'bread' }] }] },
       }), 422, 'CUSTOM_MEAL_CLINICAL_BLOCKED');
+
+      // C. Pro user with D1 subscription (coaching_accounts.body.entitlements.tier stays 'free')
+      // updating clinical profile or previewing clinical changes MUST NOT truncate multi-slot Pro routine!
+      const proRoutineUser = await signInNewUser('sub-cmb-pro-clinical', 'pro-clinical@curafit.app', 'Karim Pro Routine');
+      const proGen = await generateAccount(proRoutineUser, { sex: 'male', weight: 86, height: 178, goal: 'lose', mealsCount: 4 });
+      await okJson(await call('/v1/subscriptions/verify', {
+        method: 'POST',
+        headers: { ...proRoutineUser.hdr, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ platform: 'android', productId: 'curafit_pro.annual', purchaseToken: 'pro-clinical-token-001' }),
+      }));
+      const full12CombosPayload = {
+        autoFillGaps: true,
+        slots: {
+          breakfast: [
+            { title: 'Fava & Eggs', frequency: 'frequent', items: [{ ingredientKey: 'fava' }, { ingredientKey: 'egg' }, { ingredientKey: 'bread' }] },
+            { title: 'Cottage & Toast', frequency: 'frequent', items: [{ ingredientKey: 'cottage' }, { ingredientKey: 'toast' }] },
+            { title: 'Oats & Milk', frequency: 'frequent', items: [{ ingredientKey: 'oats' }, { ingredientKey: 'milk' }] }
+          ],
+          lunch: [
+            { title: 'Grilled Chicken & Rice', frequency: 'frequent', items: [{ ingredientKey: 'chicken' }, { ingredientKey: 'rice' }] },
+            { title: 'Lean Beef & Basmati', frequency: 'frequent', items: [{ ingredientKey: 'beef' }, { ingredientKey: 'basmati' }] },
+            { title: 'Grilled Tilapia & Rice', frequency: 'frequent', items: [{ ingredientKey: 'fish' }, { ingredientKey: 'rice' }] }
+          ],
+          dinner: [
+            { title: 'Cottage & Bread', frequency: 'frequent', items: [{ ingredientKey: 'cottage' }, { ingredientKey: 'bread' }] },
+            { title: 'Boiled Eggs & Toast', frequency: 'frequent', items: [{ ingredientKey: 'egg' }, { ingredientKey: 'toast' }] },
+            { title: 'Greek Yogurt & Apple', frequency: 'frequent', items: [{ ingredientKey: 'greekyogurt' }, { ingredientKey: 'apple' }] }
+          ],
+          snack: [
+            { title: 'Apple & Almonds', frequency: 'frequent', items: [{ ingredientKey: 'apple' }, { ingredientKey: 'almonds' }] },
+            { title: 'Orange & Peanuts', frequency: 'frequent', items: [{ ingredientKey: 'orange' }, { ingredientKey: 'peanuts' }] },
+            { title: 'Greek Yogurt & Banana', frequency: 'frequent', items: [{ ingredientKey: 'greekyogurt' }, { ingredientKey: 'banana' }] }
+          ]
+        }
+      };
+      const proCommitted = await okJson(await postCmd(proRoutineUser.token, proGen.revision, 'commit_custom_meal_plan', full12CombosPayload));
+      let proRev = proCommitted.revision;
+
+      // Preview clinical update -> must NOT mark frozenForDowngrade!
+      const clinPrev = await okJson(await call('/v1/profile/clinical-preview', {
+        method: 'POST',
+        headers: { ...proRoutineUser.hdr, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ weightKg: 84, budget: 'high' }),
+      }));
+      assert.equal(clinPrev.routineCompatibility?.compatible, true);
+      assert.equal(clinPrev.routineCompatibility?.frozenForDowngrade, false);
+
+      // Apply profile_clinical_update via Worker HTTP -> must keep all slots populated with user_custom_combo (NO truncation to 1!)
+      const afterClinUpdate = await okJson(await postCmd(proRoutineUser.token, proRev, 'profile_clinical_update', { weightKg: 84, budget: 'high' }));
+      proRev = afterClinUpdate.revision;
+      const rebuiltPlan = afterClinUpdate.plans.find(p => p.id === afterClinUpdate.active_plan_id);
+      assert.equal(rebuiltPlan.source, 'user_hybrid_builder');
+      for (const day of rebuiltPlan.days) {
+        const bf = day.meals.find(m => m.slot === 'breakfast');
+        const ln = day.meals.find(m => m.slot === 'lunch');
+        const dn = day.meals.find(m => m.slot === 'dinner');
+        const sn = day.meals.find(m => m.slot === 'snack');
+        assert.equal(bf?.source, 'user_custom_combo', `Day ${day.date} breakfast must stay user_custom_combo`);
+        assert.equal(ln?.source, 'user_custom_combo', `Day ${day.date} lunch must stay user_custom_combo`);
+        assert.equal(dn?.source, 'user_custom_combo', `Day ${day.date} dinner must stay user_custom_combo`);
+        assert.equal(sn?.source, 'user_custom_combo', `Day ${day.date} snack must stay user_custom_combo`);
+        assert.equal(bf?.userModified, false);
+        assert.equal(ln?.userModified, false);
+      }
+
+      // Ephemeral _resolvedProTier must never leak into persisted coaching_accounts.body
+      const acctRow = await mf.getD1Database('DB').then(d => d.prepare('SELECT body FROM coaching_accounts WHERE user_id=?').bind(proRoutineUser.userId).first());
+      assert.equal(acctRow.body.includes('_resolvedProTier'), false);
+
+      // Calling commit_custom_meal_plan with disableRoutine: true via Worker HTTP immediately restores expert plan!
+      const afterDisable = await okJson(await postCmd(proRoutineUser.token, proRev, 'commit_custom_meal_plan', { disableRoutine: true }));
+      const disabledPlan = afterDisable.plans.find(p => p.id === afterDisable.active_plan_id);
+      assert.notEqual(disabledPlan.source, 'user_hybrid_builder');
+      assert.equal(afterDisable.routineMealProfile?.enabled, false);
     });
   } finally {
     await mf.dispose();

@@ -359,3 +359,110 @@ test('carbCycling disables for keto, low_carb, and nutrition_only with 0 trainin
   assert.ok(prevNoWorkouts.calibrationEvents.some(e => e.code === 'CARB_CYCLING_DISABLED_CLINICAL'));
 });
 
+test('My Routine bugfixes: zero same-day duplicate templates/proteins, snack-safe protein complements, PLANNED attribution (userModified=false), 7-day pair coverage, and disableRoutine immediate expert restore', () => {
+  // 1. Fresh My Routine plan with only breakfast fava beans -> autofill never duplicates templates or fava in lunch/dinner,
+  // protein complement never puts chicken/fish/beef in snack, and fresh meals are PLANNED (userModified === false)
+  const base = createBaselineAccount({ weight: 95, goal: 'maintain', activity: 'active', sex: 'male', mealsCount: 4 });
+  const committed = command(base, 'commit_custom_meal_plan', {
+    slots: {
+      breakfast: [
+        { title: 'Fava Beans & Boiled Eggs', frequency: 'daily', items: [{ ingredientKey: 'fava' }, { ingredientKey: 'egg' }, { ingredientKey: 'bread' }] }
+      ],
+      dinner: [
+        { title: 'Cottage Cheese & Cucumber', frequency: 'frequent', items: [{ ingredientKey: 'cottage' }, { ingredientKey: 'bread' }] },
+        { title: 'Greek Yogurt & Apple', frequency: 'frequent', items: [{ ingredientKey: 'greekyogurt' }, { ingredientKey: 'apple' }] }
+      ]
+    },
+    autoFillGaps: true
+  });
+  const plan = activePlan(committed);
+  assert.equal(plan.source, 'user_hybrid_builder');
+  assert.equal(plan.days.length, 7);
+
+  for (const day of plan.days) {
+    assert.equal(day.userModified, false, `Expected fresh routine day ${day.date} userModified === false`);
+    const lunch = day.meals.find(m => m.slot === 'lunch');
+    const dinner = day.meals.find(m => m.slot === 'dinner');
+    const snackMeals = day.meals.filter(m => m.slot === 'snack');
+    assert.ok(lunch && dinner, `Expected lunch and dinner on ${day.date}`);
+
+    // No duplicate autofill template on same day
+    assert.notEqual(lunch.snapshot?.template_id, dinner.snapshot?.template_id);
+    // Breakfast has fava; autofilled lunch MUST NOT also be fava!
+    assert.equal((lunch.snapshot?.ingredients || []).some(i => i.key === 'fava'), false, `Auto-filled lunch on ${day.date} should not repeat fava`);
+
+    // 2 frequent dinner combos cover all 7 days cleanly (Pass 3 coverage) without surprise autofill
+    assert.equal(dinner.source, 'user_custom_combo');
+
+    for (const m of day.meals) {
+      assert.equal(m.userModified, false, `Expected fresh routine meal ${m.slot} userModified === false`);
+      assert.equal(m.snapshot?.user_modified, false, `Expected snapshot.user_modified === false`);
+    }
+
+    // Snack & protein complement NEVER contains chicken/fish/tuna/beef
+    for (const sm of snackMeals) {
+      for (const ing of sm.snapshot?.ingredients || []) {
+        assert.equal(
+          ['chicken', 'chickenthigh', 'fish', 'salmon', 'tuna', 'beef', 'lamb', 'liver'].includes(ing.key),
+          false,
+          `Snack on ${day.date} should not contain main meat/fish ingredient ${ing.key}`
+        );
+      }
+    }
+  }
+
+  // 2. Even in Ramadan mode, protein complement targets ramadan_snack and never uses chicken/fish/beef
+  const ramUser = createBaselineAccount({ weight: 98, goal: 'maintain', activity: 'active' });
+  const ramOn = command(ramUser, 'ramadan_mode', { enabled: true, iftarTime: '18:05', suhoorCutoffTime: '04:20', workoutTiming: 'post_iftar' });
+  const ramPrev = buildCustomHybridMealPlan(ramOn, {
+    slots: { suhoor: [{ title: 'Fava Suhoor', frequency: 'daily', items: [{ ingredientKey: 'fava' }, { ingredientKey: 'bread' }] }] },
+    autoFillGaps: true
+  });
+  for (const d of ramPrev.days) {
+    assert.equal(d.meals.some(m => m.slot === 'snack'), false, 'Ramadan mode should use ramadan_snack, never standard snack');
+    const comp = d.meals.find(m => m.fillReason === 'PROTEIN_GAP_COMPLEMENT');
+    if (comp) {
+      assert.equal(comp.slot, 'ramadan_snack');
+      assert.equal((comp.snapshot?.ingredients || []).some(i => ['chicken', 'fish', 'tuna', 'beef'].includes(i.key)), false);
+    }
+  }
+
+  // 3. disableRoutine: true immediately disables routineMealProfile, keeps draft intact, and restores fresh expert plan!
+  const beforeDisableId = activePlan(committed).id;
+  const disabled = command(committed, 'commit_custom_meal_plan', { disableRoutine: true });
+  const restoredPlan = activePlan(disabled);
+  assert.notEqual(restoredPlan.id, beforeDisableId);
+  assert.notEqual(restoredPlan.source, 'user_hybrid_builder');
+  assert.equal(restoredPlan.days.length, 7);
+  assert.equal(restoredPlan.days[0].userModified, false);
+  assert.equal(disabled.routineMealProfile.enabled, false);
+  // Draft stays saved for re-enabling later (Zero-Data-Loss)
+  assert.equal(disabled.routineMealProfile.standardSlots.breakfast.length, 1);
+  assert.equal(disabled.routineMealProfile.standardSlots.dinner.length, 2);
+  assert.equal(disabled.lastCalibrationMetadata?.calibrationReasons?.includes('CUSTOM_MEAL_ROUTINE_DISABLED'), true);
+
+  // 4. disableRoutine when today already has logged lunch preserves logged lunch while refreshing unlogged breakfast/dinner
+  const recommitted = command(disabled, 'commit_custom_meal_plan', {
+    slots: {
+      breakfast: [{ title: 'Fava Routine', frequency: 'daily', items: [{ ingredientKey: 'fava' }, { ingredientKey: 'bread' }] }]
+    },
+    autoFillGaps: true
+  });
+  const recommittedPlan = activePlan(recommitted);
+  const todayStr = recommittedPlan.days[0].date;
+  const loggedLunchMeal = recommittedPlan.days[0].meals.find(m => m.slot === 'lunch');
+  const loggedState = command(recommitted, 'food_entry', {
+    date: todayStr,
+    slot: 'lunch',
+    source: 'planned',
+    mealId: loggedLunchMeal.id,
+    quantity: 1
+  });
+  const disabledWithLogs = command(loggedState, 'commit_custom_meal_plan', { disableRoutine: true });
+  const restoredAfterLogs = activePlan(disabledWithLogs);
+  assert.notEqual(restoredAfterLogs.source, 'user_hybrid_builder');
+  assert.ok(restoredAfterLogs.days[0].meals.some(m => m.id === loggedLunchMeal.id), 'Logged lunch must be preserved when disabling routine');
+  const restoredBf = restoredAfterLogs.days[0].meals.find(m => m.slot === 'breakfast');
+  assert.notEqual(restoredBf?.source, 'user_custom_combo', 'Unlogged breakfast must refresh immediately to expert plan');
+});
+
