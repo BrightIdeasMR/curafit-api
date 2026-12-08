@@ -120,6 +120,13 @@
       "when": 1796721855821,
       "tag": "0016_mena_barcodes_supermarket_enrichment",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "6",
+      "when": 1796722926140,
+      "tag": "0017_mena_barcodes_off_brand_and_sibling_enrichment",
+      "breakpoints": true
     }
   ]
 }

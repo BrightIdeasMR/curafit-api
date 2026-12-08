@@ -282,7 +282,7 @@ test('OpenFoodFacts + Doc 4 MENA v6 barcodes & Migration 0014: >=2000 Halal GS1/
   assert.equal(barcodesArtifact.schema_version, '2026.12-barcodes-mena-v6');
   assert.ok(barcodesArtifact.barcodes.length >= 2050, `Expected >= 2050 v6 barcodes, got ${barcodesArtifact.barcodes.length}`);
   assert.equal(barcodesArtifact.counts.seeded_reference, 50);
-  assert.ok(barcodesArtifact.counts.curated_label_v6 >= 59, `Expected >= 59 curated_label_v6 rows after 0016 enrichment, got ${barcodesArtifact.counts.curated_label_v6}`);
+  assert.ok(barcodesArtifact.counts.curated_label_v6 >= 73, `Expected >= 73 curated_label_v6 rows after 0016+0017 enrichment, got ${barcodesArtifact.counts.curated_label_v6}`);
   assert.ok(barcodesArtifact.counts.openfoodfacts >= 2000, `Expected >= 2000 openfoodfacts SKUs, got ${barcodesArtifact.counts.openfoodfacts}`);
   assert.equal(barcodesArtifact.identities.length, 868, 'Expected all 868 Doc 4 verified barcode identities');
   for (const r of ['egypt', 'gulf', 'levant', 'maghreb']) {
@@ -347,6 +347,13 @@ test('OpenFoodFacts + Doc 4 MENA v6 barcodes & Migration 0014: >=2000 Halal GS1/
     assert.equal(enrichedJuhayna.valuesPer100g.energy, 57);
     const enrichedIdRow = await db.prepare('SELECT has_verified_nutrition FROM barcode_identities WHERE barcode=?').bind('6223000350003').first();
     assert.equal(Number(enrichedIdRow?.has_verified_nutrition || 0), 1);
+
+    // Migration 0017 OFF brand bulk & normalized sibling SKUs resolve cleanly in D1
+    const spiro330 = await lookupBarcode(db, { ENABLE_OPENFOODFACTS: 'false' }, '6225000381629');
+    assert.equal(spiro330.barcode, '6225000381629');
+    assert.equal(spiro330.valuesPer100g.energy, 47);
+    const nescafe190 = await lookupBarcode(db, { ENABLE_OPENFOODFACTS: 'false' }, '6221007041818');
+    assert.equal(nescafe190.valuesPer100g.energy, 0);
 
     // Newly harvested Egypt/MENA OpenFoodFacts SKU resolves instantly from D1 without external network
     const sampleOff = barcodesArtifact.barcodes.find(x => x.provenance === 'openfoodfacts' && x.regions.includes('egypt'));

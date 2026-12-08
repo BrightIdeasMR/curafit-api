@@ -1,12 +1,12 @@
 {
   "schema_version": "2026.12-barcodes-mena-v6",
-  "generated_at": "2026-12-08T09:24:15.811Z",
+  "generated_at": "2026-12-08T09:42:06.128Z",
   "attribution": "Product nutrition data includes entries sourced from Open Food Facts (ODbL) and CuraFit MENA clinical label audits.",
   "counts": {
-    "total": 2266,
+    "total": 2293,
     "seeded_reference": 50,
-    "curated_label_v6": 59,
-    "openfoodfacts": 2157,
+    "curated_label_v6": 73,
+    "openfoodfacts": 2170,
     "doc4_tier1_merged": 29,
     "doc4_tier2_existing_enriched": 82,
     "doc4_tier2_off_promoted": 162,
@@ -49340,6 +49340,589 @@
         "sugars": 22.8
       },
       "provenance": "curated_label_v6"
+    },
+    {
+      "barcode": "6222014300981",
+      "name_ar": "حليب جهينة نصف دسم 1 لتر × 6 عبوات",
+      "name_en": "Juhayna Half Cream Milk 1L x 6",
+      "brand": "Juhayna",
+      "regions": [
+        "egypt"
+      ],
+      "serving_size_grams": 1000,
+      "serving_label": "1 l",
+      "values_per_100g": {
+        "energy": 45,
+        "protein": 3.1,
+        "carbs": 4.8,
+        "fat": 1.5,
+        "fiber": 0,
+        "saturated": 1,
+        "sodium": 50,
+        "sugars": 4.8
+      },
+      "provenance": "curated_label_v6"
+    },
+    {
+      "barcode": "6224008637059",
+      "name_ar": "حليب لمار بالشوكولاتة 200 مل",
+      "name_en": "Lamar Chocolate Milk 200ml",
+      "brand": "Lamar",
+      "regions": [
+        "egypt"
+      ],
+      "serving_size_grams": 200,
+      "serving_label": "200 ml",
+      "values_per_100g": {
+        "energy": 76,
+        "protein": 2.7,
+        "carbs": 12.8,
+        "fat": 1.5,
+        "saturated": 1,
+        "sugars": 12.8
+      },
+      "provenance": "curated_label_v6"
+    },
+    {
+      "barcode": "6223000751282",
+      "name_ar": "جبنة فيتا دومتي 700 جم",
+      "name_en": "Domty Feta Cheese 700g",
+      "brand": "Domty",
+      "regions": [
+        "egypt"
+      ],
+      "serving_size_grams": 700,
+      "serving_label": "700 g",
+      "values_per_100g": {
+        "energy": 270,
+        "protein": 6.5,
+        "carbs": 6,
+        "fat": 24
+      },
+      "provenance": "curated_label_v6"
+    },
+    {
+      "barcode": "6223004772443",
+      "name_ar": "جبنة مثلثات جرين لاند عرض 1+1",
+      "name_en": "Greenland Triangle Cheese 1+1",
+      "brand": null,
+      "regions": [
+        "egypt"
+      ],
+      "serving_size_grams": 100,
+      "serving_label": "100 g",
+      "values_per_100g": {
+        "energy": 239,
+        "protein": 6.5,
+        "carbs": 5,
+        "fat": 21.5,
+        "fiber": 0,
+        "saturated": 0.4,
+        "sodium": 0,
+        "sugars": 0,
+        "inorganicPhosphorusAdditive": true
+      },
+      "provenance": "curated_label_v6"
+    },
+    {
+      "barcode": "3073780811309",
+      "name_ar": "جبنة مربعات كيري 6 قطع 108 جم",
+      "name_en": "Kiri Squared Cream Cheese 6 Pieces 108g",
+      "brand": "Kiri",
+      "regions": [
+        "egypt"
+      ],
+      "serving_size_grams": 108,
+      "serving_label": "108 g",
+      "values_per_100g": {
+        "energy": 241,
+        "protein": 8.9,
+        "carbs": 3.9,
+        "fat": 21.1,
+        "saturated": 20,
+        "sodium": 560,
+        "sugars": 2.2,
+        "inorganicPhosphorusAdditive": true
+      },
+      "provenance": "curated_label_v6"
+    },
+    {
+      "barcode": "3073781014020",
+      "name_ar": "جبنة مربعات كيري 8 قطع",
+      "name_en": "Kiri Squared Cream Cheese 8 Pieces",
+      "brand": "Kiri",
+      "regions": [
+        "egypt"
+      ],
+      "serving_size_grams": 100,
+      "serving_label": "100 g",
+      "values_per_100g": {
+        "energy": 241,
+        "protein": 8.9,
+        "carbs": 3.9,
+        "fat": 21.1,
+        "saturated": 20,
+        "sodium": 560,
+        "sugars": 2.2,
+        "inorganicPhosphorusAdditive": true
+      },
+      "provenance": "curated_label_v6"
+    },
+    {
+      "barcode": "3073780624435",
+      "name_ar": "جبنة مربعات كيري 12 قطعة 216 جم",
+      "name_en": "Kiri Squared Cream Cheese 12 Pieces 216g",
+      "brand": "Kiri",
+      "regions": [
+        "egypt"
+      ],
+      "serving_size_grams": 216,
+      "serving_label": "216 g",
+      "values_per_100g": {
+        "energy": 241,
+        "protein": 8.9,
+        "carbs": 3.9,
+        "fat": 21.1,
+        "saturated": 20,
+        "sodium": 560,
+        "sugars": 2.2,
+        "inorganicPhosphorusAdditive": true
+      },
+      "provenance": "curated_label_v6"
+    },
+    {
+      "barcode": "3073781083200",
+      "name_ar": "جبنة مربعات كيري 48 قطعة",
+      "name_en": "Kiri Squared Cream Cheese 48 Pieces",
+      "brand": "Kiri",
+      "regions": [
+        "egypt"
+      ],
+      "serving_size_grams": 100,
+      "serving_label": "100 g",
+      "values_per_100g": {
+        "energy": 241,
+        "protein": 8.9,
+        "carbs": 3.9,
+        "fat": 21.1,
+        "saturated": 20,
+        "sodium": 560,
+        "sugars": 2.2,
+        "inorganicPhosphorusAdditive": true
+      },
+      "provenance": "curated_label_v6"
+    },
+    {
+      "barcode": "3073781062755",
+      "name_ar": "جبنة كيري كريمي سبريد 500 جم",
+      "name_en": "Kiri Creamy Spread 500g",
+      "brand": "Kiri",
+      "regions": [
+        "egypt"
+      ],
+      "serving_size_grams": 500,
+      "serving_label": "500 g",
+      "values_per_100g": {
+        "energy": 233,
+        "protein": 4.5,
+        "carbs": 2,
+        "fat": 23,
+        "saturated": 16,
+        "sodium": 200,
+        "sugars": 2,
+        "inorganicPhosphorusAdditive": true
+      },
+      "provenance": "curated_label_v6"
+    },
+    {
+      "barcode": "6221029000152",
+      "name_ar": "برجر بقري حلواني إخوان 8 قطع",
+      "name_en": "Halwani Bros Beef Burger 8 Pieces",
+      "brand": "Halwani Bros",
+      "regions": [
+        "egypt"
+      ],
+      "serving_size_grams": 100,
+      "serving_label": "100 g",
+      "values_per_100g": {
+        "energy": 168,
+        "protein": 13,
+        "carbs": 9.7,
+        "fat": 8.5,
+        "fiber": 0.3,
+        "saturated": 3.5,
+        "sodium": 600
+      },
+      "provenance": "curated_label_v6"
+    },
+    {
+      "barcode": "6221029040219",
+      "name_ar": "كفتة بقري حلواني إخوان 350 جم",
+      "name_en": "Halwani Bros Beef Kofta 350g",
+      "brand": "Halwani Bros",
+      "regions": [
+        "egypt"
+      ],
+      "serving_size_grams": 350,
+      "serving_label": "350 g",
+      "values_per_100g": {
+        "energy": 151,
+        "protein": 14,
+        "carbs": 8,
+        "fat": 7,
+        "fiber": 0.3,
+        "saturated": 2.7,
+        "sodium": 800
+      },
+      "provenance": "curated_label_v6"
+    },
+    {
+      "barcode": "6221007038276",
+      "name_ar": "كوفي ميكس بونجورنو 400 جم",
+      "name_en": "Bonjorno Coffee Mix 400g",
+      "brand": "Bonjorno",
+      "regions": [
+        "egypt"
+      ],
+      "serving_size_grams": 400,
+      "serving_label": "400 g",
+      "values_per_100g": {
+        "energy": 30,
+        "protein": 0.4,
+        "carbs": 3.6,
+        "fat": 1.6,
+        "fiber": 0.2,
+        "saturated": 1.6,
+        "sodium": 9,
+        "sugars": 0.3
+      },
+      "provenance": "curated_label_v6"
+    },
+    {
+      "barcode": "032894022103",
+      "name_ar": "فول مدمس بالزيت والليمون والكمون أمريكانا 400 جم",
+      "name_en": "Americana Oil, Lemon & Cumin Fava Beans 400g",
+      "brand": "Americana",
+      "regions": [
+        "egypt"
+      ],
+      "serving_size_grams": 400,
+      "serving_label": "400 g",
+      "values_per_100g": {
+        "energy": 92,
+        "protein": 5.4,
+        "carbs": 14.6,
+        "fat": 0.8,
+        "fiber": 4.6,
+        "saturated": 0.8,
+        "sodium": 392,
+        "sugars": 0.8,
+        "potassium": 154,
+        "iron": 0.8
+      },
+      "provenance": "curated_label_v6"
+    },
+    {
+      "barcode": "032894022066",
+      "name_ar": "فول مدمس بزيت الزيتون أمريكانا 400 جم",
+      "name_en": "Americana Olive Oil Fava Beans 400g",
+      "brand": "Americana",
+      "regions": [
+        "egypt"
+      ],
+      "serving_size_grams": 400,
+      "serving_label": "400 g",
+      "values_per_100g": {
+        "energy": 115,
+        "protein": 5.4,
+        "carbs": 12.3,
+        "fat": 5.4,
+        "fiber": 5.4,
+        "saturated": 0.8,
+        "sodium": 246,
+        "sugars": 0.8,
+        "potassium": 115,
+        "iron": 0
+      },
+      "provenance": "curated_label_v6"
+    },
+    {
+      "barcode": "6281007023689",
+      "name_ar": "لبن المراعي طازج فايتال 360 مل",
+      "name_en": "Almarai Fresh Laban Vetal 360ml",
+      "brand": "almarai, المراعي",
+      "regions": [
+        "gulf"
+      ],
+      "serving_size_grams": 360,
+      "serving_label": "360 ml",
+      "values_per_100g": {
+        "energy": 50,
+        "protein": 3.1,
+        "carbs": 4.8,
+        "fat": 2,
+        "saturated": 1.4,
+        "sodium": 51
+      },
+      "provenance": "openfoodfacts"
+    },
+    {
+      "barcode": "6221024050039",
+      "name_ar": "مربى تين فيتراك 850 جم",
+      "name_en": "Vitrac Fig Jam 850g",
+      "brand": "Vitrac",
+      "regions": [
+        "egypt"
+      ],
+      "serving_size_grams": 850,
+      "serving_label": "850 g",
+      "values_per_100g": {
+        "energy": 240,
+        "protein": 0,
+        "carbs": 60,
+        "fat": 0,
+        "fiber": 0,
+        "saturated": 0,
+        "sugars": 50,
+        "sodium": 0
+      },
+      "provenance": "openfoodfacts"
+    },
+    {
+      "barcode": "6221134001068",
+      "name_ar": "شوكولاتة جالاكسي حليب ناعمة مصر",
+      "name_en": "Galaxy Smooth Milk Chocolate Egypt",
+      "brand": "Galaxy, Mars",
+      "regions": [
+        "egypt"
+      ],
+      "serving_size_grams": 100,
+      "serving_label": "100 g",
+      "values_per_100g": {
+        "energy": 544,
+        "protein": 7.3,
+        "carbs": 55,
+        "fat": 32,
+        "saturated": 20,
+        "sugars": 54,
+        "sodium": 128
+      },
+      "provenance": "openfoodfacts"
+    },
+    {
+      "barcode": "6294001830313",
+      "name_ar": "شوكولاتة جالاكسي حليب ناعمة 80 جم",
+      "name_en": "Galaxy Smooth Milk Chocolate 80g",
+      "brand": "Galaxy, Mars",
+      "regions": [
+        "gulf"
+      ],
+      "serving_size_grams": 80,
+      "serving_label": "80 g",
+      "values_per_100g": {
+        "energy": 544,
+        "protein": 7.3,
+        "carbs": 55,
+        "fat": 32,
+        "saturated": 20,
+        "sugars": 54,
+        "sodium": 128
+      },
+      "provenance": "openfoodfacts"
+    },
+    {
+      "barcode": "7622202278105",
+      "name_ar": "شوكولاتة كادبوري ديري ميلك 85 جم",
+      "name_en": "Cadbury Dairy Milk Chocolate 85g",
+      "brand": "Cadbury",
+      "regions": [
+        "egypt"
+      ],
+      "serving_size_grams": 85,
+      "serving_label": "85 g",
+      "values_per_100g": {
+        "energy": 528,
+        "protein": 8.3,
+        "carbs": 58.3,
+        "fat": 30.6,
+        "fiber": 2.8,
+        "saturated": 19.4,
+        "sugars": 55.6,
+        "sodium": 97
+      },
+      "provenance": "openfoodfacts"
+    },
+    {
+      "barcode": "6221007041856",
+      "name_ar": "قهوة سريعة التحضير نسكافيه كلاسيك 47.5 جم",
+      "name_en": "Nescafe Classic Instant Coffee 47.5g",
+      "brand": "Nescafé",
+      "regions": [
+        "egypt"
+      ],
+      "serving_size_grams": 48,
+      "serving_label": "47.5 g",
+      "values_per_100g": {
+        "energy": 0,
+        "protein": 0,
+        "carbs": 0,
+        "fat": 0,
+        "fiber": 0,
+        "saturated": 0,
+        "sugars": 0,
+        "sodium": 0
+      },
+      "provenance": "openfoodfacts"
+    },
+    {
+      "barcode": "6221007043539",
+      "name_ar": "قهوة سريعة التحضير نسكافيه كلاسيك 95 جم",
+      "name_en": "Nescafe Classic Instant Coffee 95g",
+      "brand": "Nescafé",
+      "regions": [
+        "egypt"
+      ],
+      "serving_size_grams": 95,
+      "serving_label": "95 g",
+      "values_per_100g": {
+        "energy": 0,
+        "protein": 0,
+        "carbs": 0,
+        "fat": 0,
+        "fiber": 0,
+        "saturated": 0,
+        "sugars": 0,
+        "sodium": 0
+      },
+      "provenance": "openfoodfacts"
+    },
+    {
+      "barcode": "6221007041818",
+      "name_ar": "قهوة سريعة التحضير نسكافيه كلاسيك 190 جم",
+      "name_en": "Nescafe Classic Instant Coffee 190g",
+      "brand": "Nescafé",
+      "regions": [
+        "egypt"
+      ],
+      "serving_size_grams": 190,
+      "serving_label": "190 g",
+      "values_per_100g": {
+        "energy": 0,
+        "protein": 0,
+        "carbs": 0,
+        "fat": 0,
+        "fiber": 0,
+        "saturated": 0,
+        "sugars": 0,
+        "sodium": 0
+      },
+      "provenance": "openfoodfacts"
+    },
+    {
+      "barcode": "6225000381629",
+      "name_ar": "مشروب غازي سبيرو سباتس تفاح أحمر 330 مل",
+      "name_en": "Spiro Spathis Red Apple Soda 330ml",
+      "brand": "Spiro Spathis",
+      "regions": [
+        "egypt"
+      ],
+      "serving_size_grams": 330,
+      "serving_label": "330 ml",
+      "values_per_100g": {
+        "energy": 47,
+        "protein": 0,
+        "carbs": 11.5,
+        "fat": 0,
+        "saturated": 0,
+        "sugars": 11.3,
+        "sodium": 2
+      },
+      "provenance": "openfoodfacts"
+    },
+    {
+      "barcode": "054881006002",
+      "name_ar": "شاي أحمد تي إنجليش بريكفاست 100 كيس",
+      "name_en": "Ahmad Tea English Breakfast 100 Bags",
+      "brand": "Ahmad Tea",
+      "regions": [
+        "egypt"
+      ],
+      "serving_size_grams": 100,
+      "serving_label": "100 g",
+      "values_per_100g": {
+        "energy": 0,
+        "protein": 0.1,
+        "carbs": 0.2,
+        "fat": 0,
+        "saturated": 0,
+        "sugars": 0,
+        "sodium": 0
+      },
+      "provenance": "openfoodfacts"
+    },
+    {
+      "barcode": "54490543",
+      "name_ar": "شويبس مياه صودا (كلوب صودا) 250 مل",
+      "name_en": "Schweppes Club Soda 250ml",
+      "brand": "Schweppes",
+      "regions": [
+        "egypt"
+      ],
+      "serving_size_grams": 250,
+      "serving_label": "250 ml",
+      "values_per_100g": {
+        "energy": 0,
+        "protein": 0,
+        "carbs": 0,
+        "fat": 0,
+        "saturated": 0,
+        "sugars": 0,
+        "sodium": 0
+      },
+      "provenance": "openfoodfacts"
+    },
+    {
+      "barcode": "90492907",
+      "name_ar": "شويبس مياه تونيك 250 مل",
+      "name_en": "Schweppes Tonic Water 250ml",
+      "brand": "Schweppes",
+      "regions": [
+        "egypt"
+      ],
+      "serving_size_grams": 250,
+      "serving_label": "250 ml",
+      "values_per_100g": {
+        "energy": 37,
+        "protein": 0,
+        "carbs": 8.9,
+        "fat": 0,
+        "fiber": 0,
+        "saturated": 0,
+        "sugars": 8.9,
+        "sodium": 0
+      },
+      "provenance": "openfoodfacts"
+    },
+    {
+      "barcode": "6224001998874",
+      "name_ar": "مشروب غازي سبيرو سباتس تفاح أحمر 2 لتر",
+      "name_en": "Spiro Spathis Red Apple Soda 2L",
+      "brand": "Spiro Spathis",
+      "regions": [
+        "egypt"
+      ],
+      "serving_size_grams": 2000,
+      "serving_label": "2 l",
+      "values_per_100g": {
+        "energy": 47,
+        "protein": 0,
+        "carbs": 11.5,
+        "fat": 0,
+        "saturated": 0,
+        "sugars": 11.3,
+        "sodium": 2
+      },
+      "provenance": "openfoodfacts"
     }
   ],
   "identities": [
@@ -49831,7 +50414,7 @@
       "unit_basis": "100ml",
       "inorganic_phosphorus_additive": false,
       "inorganic_phosphorus_suspected": false,
-      "has_verified_nutrition": false
+      "has_verified_nutrition": true
     },
     {
       "barcode": "6223000350256",
@@ -50363,7 +50946,7 @@
       "unit_basis": "100ml",
       "inorganic_phosphorus_additive": false,
       "inorganic_phosphorus_suspected": false,
-      "has_verified_nutrition": false
+      "has_verified_nutrition": true
     },
     {
       "barcode": "6224008637073",
@@ -51008,7 +51591,7 @@
       "unit_basis": "100ml",
       "inorganic_phosphorus_additive": false,
       "inorganic_phosphorus_suspected": false,
-      "has_verified_nutrition": false
+      "has_verified_nutrition": true
     },
     {
       "barcode": "6281007022934",
@@ -51485,7 +52068,7 @@
       "unit_basis": "100g",
       "inorganic_phosphorus_additive": false,
       "inorganic_phosphorus_suspected": false,
-      "has_verified_nutrition": false
+      "has_verified_nutrition": true
     },
     {
       "barcode": "6223000750742",
@@ -51933,7 +52516,7 @@
       "unit_basis": "100g",
       "inorganic_phosphorus_additive": true,
       "inorganic_phosphorus_suspected": false,
-      "has_verified_nutrition": false
+      "has_verified_nutrition": true
     },
     {
       "barcode": "6223004772801",
@@ -52340,7 +52923,7 @@
       "unit_basis": "100g",
       "inorganic_phosphorus_additive": true,
       "inorganic_phosphorus_suspected": false,
-      "has_verified_nutrition": false
+      "has_verified_nutrition": true
     },
     {
       "barcode": "3073781014020",
@@ -52354,7 +52937,7 @@
       "unit_basis": "100g",
       "inorganic_phosphorus_additive": true,
       "inorganic_phosphorus_suspected": false,
-      "has_verified_nutrition": false
+      "has_verified_nutrition": true
     },
     {
       "barcode": "3073780624435",
@@ -52368,7 +52951,7 @@
       "unit_basis": "100g",
       "inorganic_phosphorus_additive": true,
       "inorganic_phosphorus_suspected": false,
-      "has_verified_nutrition": false
+      "has_verified_nutrition": true
     },
     {
       "barcode": "3073780792264",
@@ -52410,7 +52993,7 @@
       "unit_basis": "100g",
       "inorganic_phosphorus_additive": true,
       "inorganic_phosphorus_suspected": false,
-      "has_verified_nutrition": false
+      "has_verified_nutrition": true
     },
     {
       "barcode": "3073781010725",
@@ -52453,7 +53036,7 @@
       "unit_basis": "100g",
       "inorganic_phosphorus_additive": true,
       "inorganic_phosphorus_suspected": false,
-      "has_verified_nutrition": false
+      "has_verified_nutrition": true
     },
     {
       "barcode": "3073780904131",
@@ -52972,7 +53555,7 @@
       "unit_basis": "100g",
       "inorganic_phosphorus_additive": false,
       "inorganic_phosphorus_suspected": true,
-      "has_verified_nutrition": false
+      "has_verified_nutrition": true
     },
     {
       "barcode": "6221029000404",
@@ -53056,7 +53639,7 @@
       "unit_basis": "100g",
       "inorganic_phosphorus_additive": false,
       "inorganic_phosphorus_suspected": false,
-      "has_verified_nutrition": false
+      "has_verified_nutrition": true
     },
     {
       "barcode": "6221029020617",
@@ -55150,7 +55733,7 @@
       "unit_basis": "100g",
       "inorganic_phosphorus_additive": false,
       "inorganic_phosphorus_suspected": false,
-      "has_verified_nutrition": false
+      "has_verified_nutrition": true
     },
     {
       "barcode": "6221024992391",
@@ -57690,7 +58273,7 @@
       "unit_basis": "100g",
       "inorganic_phosphorus_additive": false,
       "inorganic_phosphorus_suspected": false,
-      "has_verified_nutrition": false
+      "has_verified_nutrition": true
     },
     {
       "barcode": "6221021195009",
@@ -57788,7 +58371,7 @@
       "unit_basis": "100g",
       "inorganic_phosphorus_additive": false,
       "inorganic_phosphorus_suspected": false,
-      "has_verified_nutrition": false
+      "has_verified_nutrition": true
     },
     {
       "barcode": "6294001832591",
@@ -58108,7 +58691,7 @@
       "unit_basis": "100g",
       "inorganic_phosphorus_additive": false,
       "inorganic_phosphorus_suspected": false,
-      "has_verified_nutrition": false
+      "has_verified_nutrition": true
     },
     {
       "barcode": "7622210077691",
@@ -59217,7 +59800,7 @@
       "unit_basis": "100g",
       "inorganic_phosphorus_additive": false,
       "inorganic_phosphorus_suspected": false,
-      "has_verified_nutrition": false
+      "has_verified_nutrition": true
     },
     {
       "barcode": "6221007043539",
@@ -59231,7 +59814,7 @@
       "unit_basis": "100g",
       "inorganic_phosphorus_additive": false,
       "inorganic_phosphorus_suspected": false,
-      "has_verified_nutrition": false
+      "has_verified_nutrition": true
     },
     {
       "barcode": "6221007041818",
@@ -59245,7 +59828,7 @@
       "unit_basis": "100g",
       "inorganic_phosphorus_additive": false,
       "inorganic_phosphorus_suspected": false,
-      "has_verified_nutrition": false
+      "has_verified_nutrition": true
     },
     {
       "barcode": "6221007041993",
@@ -59385,7 +59968,7 @@
       "unit_basis": "100g",
       "inorganic_phosphorus_additive": false,
       "inorganic_phosphorus_suspected": true,
-      "has_verified_nutrition": false
+      "has_verified_nutrition": true
     },
     {
       "barcode": "6221007030089",
@@ -59917,7 +60500,7 @@
       "unit_basis": "100ml",
       "inorganic_phosphorus_additive": false,
       "inorganic_phosphorus_suspected": false,
-      "has_verified_nutrition": false
+      "has_verified_nutrition": true
     },
     {
       "barcode": "6225000381629",
@@ -59931,7 +60514,7 @@
       "unit_basis": "100ml",
       "inorganic_phosphorus_additive": false,
       "inorganic_phosphorus_suspected": false,
-      "has_verified_nutrition": false
+      "has_verified_nutrition": true
     },
     {
       "barcode": "6224011241427",
@@ -60211,7 +60794,7 @@
       "unit_basis": "100g",
       "inorganic_phosphorus_additive": false,
       "inorganic_phosphorus_suspected": false,
-      "has_verified_nutrition": false
+      "has_verified_nutrition": true
     },
     {
       "barcode": "054881005920",
@@ -60494,7 +61077,7 @@
       "unit_basis": "100ml",
       "inorganic_phosphorus_additive": false,
       "inorganic_phosphorus_suspected": false,
-      "has_verified_nutrition": false
+      "has_verified_nutrition": true
     },
     {
       "barcode": "90492907",
@@ -60508,7 +61091,7 @@
       "unit_basis": "100ml",
       "inorganic_phosphorus_additive": false,
       "inorganic_phosphorus_suspected": false,
-      "has_verified_nutrition": false
+      "has_verified_nutrition": true
     },
     {
       "barcode": "90162602",
@@ -61335,7 +61918,7 @@
       "unit_basis": "100g",
       "inorganic_phosphorus_additive": false,
       "inorganic_phosphorus_suspected": false,
-      "has_verified_nutrition": false
+      "has_verified_nutrition": true
     },
     {
       "barcode": "032894022240",
@@ -61363,7 +61946,7 @@
       "unit_basis": "100g",
       "inorganic_phosphorus_additive": false,
       "inorganic_phosphorus_suspected": false,
-      "has_verified_nutrition": false
+      "has_verified_nutrition": true
     },
     {
       "barcode": "032894022202",
