@@ -14,9 +14,11 @@ export async function migrateLocal(db){
   const legacy=name.startsWith('0000')&&await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='coaching_accounts'").first();
   if(!legacy){
    const chunks=(await readFile('drizzle/'+name,'utf8')).split('--> statement-breakpoint').map(s=>s.trim()).filter(Boolean);
-   const allPureInserts=chunks.length>1&&chunks.every(s=>/^INSERT\s+/i.test(s.replace(/^(?:--[^\r\n]*\r?\n\s*)*/,'')));
-   if(allPureInserts&&typeof db.batch==='function'){
-    await db.batch(chunks.map(s=>db.prepare(s)));
+   const isInsertChunk=s=>/^INSERT\s+/i.test(s.replace(/^(?:--[^\r\n]*\r?\n\s*)*/,''));
+   const insertIdx=chunks.findIndex(isInsertChunk);
+   if(typeof db.batch==='function'&&insertIdx>=0&&chunks.slice(insertIdx).length>1&&chunks.slice(insertIdx).every(isInsertChunk)){
+    for(const ddl of chunks.slice(0,insertIdx))await db.prepare(ddl).run();
+    await db.batch(chunks.slice(insertIdx).map(s=>db.prepare(s)));
    }else{
     for(const sql of chunks)await db.prepare(sql).run();
    }

@@ -5,7 +5,8 @@ import { resolve } from 'node:path';
 import { Miniflare } from 'miniflare';
 import { migrateLocal } from '../scripts/local-migrations.mjs';
 import { empty, generate, previewPlan, evaluateEligibility, dailyWaterTarget } from '../server/coaching.mjs';
-import { lookupBarcode } from '../server/nutrition-tools.mjs';
+import { getPlanGroceryList, lookupBarcode, lookupBarcodeIdentity } from '../server/nutrition-tools.mjs';
+import { estimateRawPurchaseGrams, resolveShoppingHouseholdMeasure } from '../grocery-consolidation.mjs';
 import { isValidGs1 } from '../scripts/ingest-mena-barcodes-v6.mjs';
 import { getFoodCatalogItem, searchFoodCatalog, getFoodCatalogManifest } from '../server/food-catalog.mjs';
 import {
@@ -253,8 +254,9 @@ test('Doc 3 v6: 100 MENA adaptive meals normalized, Halal-safe, 11-nutrient comp
 
   assert.ok(regionCounts.egypt > 0 && regionCounts.gulf > 0 && regionCounts.levant > 0 && regionCounts.maghreb > 0);
 
-  // Manifest counts
+  // Manifest version & counts
   const manifest = getFoodCatalogManifest();
+  assert.equal(manifest.version, '0.6.0-data.5+mena-v6');
   assert.equal(manifest.counts.menaV6AdaptiveMeals, 100);
   assert.equal(manifest.counts.portionArchetypes, 55);
   assert.equal(manifest.counts.cookingYields, 33);
@@ -345,7 +347,70 @@ test('OpenFoodFacts + Doc 4 MENA v6 barcodes & Migration 0014: >=2000 Halal GS1/
     assert.equal(offHit.barcode, sampleOff.barcode);
     assert.equal(offHit.provenance, 'openfoodfacts');
     assert.equal(offHit.isApproximate, false);
+
+    // Migration 0015 seeds all 868 Doc 4 identities and serves zero-quota lookupBarcodeIdentity
+    const idCount = await db.prepare('SELECT COUNT(*) AS c FROM barcode_identities').first();
+    assert.equal(Number(idCount?.c || 0), 868);
+    const juhaynaIdentity = await lookupBarcodeIdentity(db, '6223000350003');
+    assert.equal(juhaynaIdentity.barcode, '6223000350003');
+    assert.match(juhaynaIdentity.nameEn, /Juhayna/i);
+    assert.equal(juhaynaIdentity.unitBasis, '100ml');
+    assert.equal(juhaynaIdentity.inorganicPhosphorusAdditive, false);
+
+    const pPlusIdentity = barcodesArtifact.identities.find(x => x.inorganic_phosphorus_additive === true);
+    assert.ok(pPlusIdentity);
+    const pPlusResolved = await lookupBarcodeIdentity(db, pPlusIdentity.barcode);
+    assert.equal(pPlusResolved.inorganicPhosphorusAdditive, true);
+
+    await assert.rejects(() => lookupBarcodeIdentity(db, '9999999999999'), err => err.code === 'BARCODE_NOT_FOUND');
   } finally {
     await mf.dispose();
   }
+});
+
+test('Grocery consolidation v6: uses Doc 1 cooking yields and region-aware MENA household measures', () => {
+  // Doc 1 scientific cooking yields take precedence over legacy constants
+  assert.equal(estimateRawPurchaseGrams('rice', 280, 'cooked'), 100);
+  assert.equal(estimateRawPurchaseGrams('pasta', 235, 'cooked'), 100);
+  assert.equal(estimateRawPurchaseGrams('chicken', 730, 'cooked'), 1000);
+
+  // Region-aware household measures across all 4 regions
+  assert.equal(resolveShoppingHouseholdMeasure('bread', 180, null, 'egypt')?.unitKey, 'baladi_loaf');
+  assert.equal(resolveShoppingHouseholdMeasure('bread', 130, null, 'gulf')?.unitKey, 'arabic_loaf');
+  assert.equal(resolveShoppingHouseholdMeasure('bread', 130, null, 'levant')?.unitKey, 'pita_loaf');
+  assert.equal(resolveShoppingHouseholdMeasure('bread', 140, null, 'maghreb')?.unitKey, 'khobz_piece');
+
+  assert.equal(resolveShoppingHouseholdMeasure('yogurt', 340, null, 'gulf')?.unitCount, 2);
+  assert.equal(resolveShoppingHouseholdMeasure('yogurt', 300, null, 'levant')?.unitCount, 2);
+  assert.equal(resolveShoppingHouseholdMeasure('yogurt', 220, null, 'maghreb')?.unitCount, 2);
+
+  const syntheticPlan = {
+    id: 'plan-region-grocery-v6',
+    start_date: '2026-12-07',
+    days: [{
+      date: '2026-12-07',
+      meals: [{
+        id: 'm-gulf-1',
+        slot: 'breakfast',
+        snapshot: {
+          ingredients: [
+            { key: 'bread', name: 'خبز', grams: '130' },
+            { key: 'yogurt', name: 'زبادي', grams: '340' },
+            { key: 'chicken', name: 'صدور دجاج', grams: '730', state: 'cooked' }
+          ]
+        }
+      }]
+    }]
+  };
+
+  const gulfGroc = getPlanGroceryList({ preferences: { region: 'gulf', budget: 'medium' }, foodEntries: [], groceryChecks: {} }, syntheticPlan, 'all', '2026-12-07');
+  const gulfItems = gulfGroc.categories.flatMap(c => c.items);
+  const gulfBread = gulfItems.find(i => i.ingredientKey === 'bread');
+  const gulfYogurt = gulfItems.find(i => i.ingredientKey === 'yogurt');
+  const gulfChicken = gulfItems.find(i => i.ingredientKey === 'chicken');
+  assert.equal(gulfBread?.householdUnitKey, 'arabic_loaf');
+  assert.equal(gulfBread?.householdUnitCount, 2);
+  assert.equal(gulfYogurt?.householdUnitCount, 2);
+  assert.equal(gulfChicken?.estimatedRawGrams, 1000);
+  assert.equal(gulfChicken?.marketQuantityAr, '1 كجم');
 });

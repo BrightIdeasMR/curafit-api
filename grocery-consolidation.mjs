@@ -180,8 +180,7 @@ const READY_TO_EAT_SHOPPING_KEYS = new Set([
  * macro-audited `totalGrams`.
  */
 const COOKING_YIELD_FACTORS = Object.freeze({
-  ...(foodPortionsRegistry.yieldByPlanningKey || {}),
-  // Lean meat, poultry, fish, liver, and shrimp lose ~25% moisture when grilled/boiled/baked (yield ~0.75)
+  // Legacy baseline fallbacks overridden by authoritative Doc 1 v6 scientific yields below
   chicken: 0.75,
   chickenthigh: 0.75,
   beef: 0.75,
@@ -192,7 +191,6 @@ const COOKING_YIELD_FACTORS = Object.freeze({
   seabass: 0.75,
   salmon: 0.78,
   shrimp: 0.75,
-  // Dry grains and pasta absorb water (~2.6x cooked weight)
   rice: 2.6,
   basmati: 2.6,
   brownrice: 2.5,
@@ -200,13 +198,11 @@ const COOKING_YIELD_FACTORS = Object.freeze({
   bulgur: 2.5,
   couscous: 2.5,
   quinoa: 2.6,
-  // Dry legumes expand ~2.4x when boiled
   lentils: 2.4,
   chickpeas: 2.3,
   whitebeans: 2.4,
   kidney: 2.4,
   soybeans: 2.3,
-  // Cooked vegetables retain ~90% of fresh weight
   potato: 0.9,
   sweetpotato: 0.88,
   zucchini: 0.9,
@@ -220,7 +216,8 @@ const COOKING_YIELD_FACTORS = Object.freeze({
   taro: 0.9,
   beetroot: 0.9,
   pumpkin: 0.88,
-  mushrooms: 0.8
+  mushrooms: 0.8,
+  ...(foodPortionsRegistry.yieldByPlanningKey || {})
 });
 
 /**
@@ -334,15 +331,31 @@ export function resolveShoppingDisplayNames(canonicalKey, fallbackAr, fallbackEn
 
 /**
  * Formats an Egyptian supermarket kilo-fraction weight label (e.g. "ربع كيلو", "نص كيلو", "كيلو إلا ربع",
- * "كيلو وربع", "كيلو ونص") alongside exact grams for bulk weight-sold items >= 200g.
+ * "كيلو وربع", "كيلو ونص") or clean MSA metric supermarket weight for non-Egypt regions alongside exact grams.
  */
-export function formatEgyptianMarketWeight(grams) {
+export function formatEgyptianMarketWeight(grams, region = 'egypt') {
   const g = Math.round(Number(grams));
   if (!Number.isFinite(g) || g < 200) return null;
+  const normRegion = typeof region === 'string' && region.trim() ? region.trim().toLowerCase() : 'egypt';
   const quarters = Math.max(1, Math.round(g / 250));
   const marketWeightGrams = quarters * 250;
   const wholeKg = Math.floor(quarters / 4);
   const rem = quarters % 4;
+  const kgValue = marketWeightGrams / 1000;
+  const enUnit = kgValue < 1
+    ? (quarters === 1 ? 'Quarter kilo' : quarters === 2 ? 'Half kilo' : 'Three-quarter kilo')
+    : `${Number(kgValue.toFixed(2))} kg`;
+
+  if (normRegion !== 'egypt') {
+    const arMsaUnit = marketWeightGrams < 1000
+      ? `${marketWeightGrams} جم`
+      : `${Number(kgValue.toFixed(2))} كجم`;
+    return {
+      marketWeightGrams,
+      marketQuantityAr: marketWeightGrams === g ? arMsaUnit : `${arMsaUnit} (${g} جم)`,
+      marketQuantityEn: `${enUnit} (${g} g)`
+    };
+  }
 
   let arUnit;
   if (wholeKg === 0) {
@@ -360,11 +373,6 @@ export function formatEgyptianMarketWeight(grams) {
           ? `${wholeKg} كيلو ونص`
           : `${wholeKg} كيلو وتلات أرباع`;
   }
-
-  const kgValue = marketWeightGrams / 1000;
-  const enUnit = kgValue < 1
-    ? (quarters === 1 ? 'Quarter kilo' : quarters === 2 ? 'Half kilo' : 'Three-quarter kilo')
-    : `${Number(kgValue.toFixed(2))} kg`;
 
   return {
     marketWeightGrams,
@@ -401,16 +409,44 @@ export function estimateRawPurchaseGrams(canonicalKey, totalGrams, purchaseState
   return Math.max(5, rounded);
 }
 
+const YOGURT_TUB_REGION_GRAMS = (() => {
+  const arch = PORTION_ARCHETYPES.find(a => a.unitKey === 'yogurt_tub');
+  return arch?.regionGrams || {};
+})();
+
+const SHOPPING_REGIONAL_DISCRETE_OVERRIDES = Object.freeze({
+  gulf: {
+    bread: { unitKey: 'arabic_loaf', unitGrams: 65, step: 0.5, quarterBelow: 0.38 },
+    wholebread: { unitKey: 'arabic_loaf', unitGrams: 65, step: 0.5, quarterBelow: 0.38 },
+    yogurt: { unitKey: 'yogurt_tub', unitGrams: Number(YOGURT_TUB_REGION_GRAMS.gulf || 170), step: 0.5 },
+    falafel: { unitKey: 'falafel_piece', unitGrams: 20, step: 1 }
+  },
+  levant: {
+    bread: { unitKey: 'pita_loaf', unitGrams: 65, step: 0.5, quarterBelow: 0.38 },
+    wholebread: { unitKey: 'pita_loaf', unitGrams: 65, step: 0.5, quarterBelow: 0.38 },
+    yogurt: { unitKey: 'yogurt_tub', unitGrams: Number(YOGURT_TUB_REGION_GRAMS.levant || 150), step: 0.5 },
+    falafel: { unitKey: 'falafel_piece', unitGrams: 22, step: 1 }
+  },
+  maghreb: {
+    bread: { unitKey: 'khobz_piece', unitGrams: 70, step: 0.5, quarterBelow: 0.38 },
+    wholebread: { unitKey: 'khobz_piece', unitGrams: 70, step: 0.5, quarterBelow: 0.38 },
+    yogurt: { unitKey: 'yogurt_tub', unitGrams: Number(YOGURT_TUB_REGION_GRAMS.maghreb || 110), step: 1 },
+    falafel: { unitKey: 'falafel_piece', unitGrams: 22, step: 1 }
+  }
+});
+
 /**
  * Resolves a supermarket-realistic household quantity for a consolidated grocery item,
  * omitting impractical ladles/tablespoons for bulk weight-sold staples.
  */
-export function resolveShoppingHouseholdMeasure(canonicalKey, totalGrams, estimatedRawGrams = null) {
+export function resolveShoppingHouseholdMeasure(canonicalKey, totalGrams, estimatedRawGrams = null, region = 'egypt') {
   const g = Number(totalGrams);
   if (!canonicalKey || !Number.isFinite(g) || g <= 0) return null;
   if (BULK_WEIGHT_ONLY_SHOPPING_KEYS.has(canonicalKey)) return null;
-  if (Object.hasOwn(SHOPPING_DISCRETE_UNITS, canonicalKey)) {
-    const spec = SHOPPING_DISCRETE_UNITS[canonicalKey];
+  const normRegion = typeof region === 'string' && region.trim() ? region.trim().toLowerCase() : 'egypt';
+  const regSpec = SHOPPING_REGIONAL_DISCRETE_OVERRIDES[normRegion]?.[canonicalKey];
+  const spec = regSpec || (Object.hasOwn(SHOPPING_DISCRETE_UNITS, canonicalKey) ? SHOPPING_DISCRETE_UNITS[canonicalKey] : null);
+  if (spec) {
     const basisGrams = (spec.unitKey === 'medium_item' && Number.isFinite(Number(estimatedRawGrams)) && Number(estimatedRawGrams) > 0)
       ? Number(estimatedRawGrams)
       : g;
@@ -427,7 +463,7 @@ export function resolveShoppingHouseholdMeasure(canonicalKey, totalGrams, estima
       step: effectiveStep
     };
   }
-  return resolveEgyptianHouseholdMeasure(canonicalKey, g);
+  return resolveEgyptianHouseholdMeasure(canonicalKey, g, normRegion);
 }
 
 /**

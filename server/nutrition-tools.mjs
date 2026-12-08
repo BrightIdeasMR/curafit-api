@@ -155,10 +155,11 @@ export function getPlanGroceryList(s, plan, daysScope = 'all', todayDate = null,
     if (!buckets.has(aisleKey)) buckets.set(aisleKey, { ...AISLE_META[aisleKey], items: [] });
     const totalGrams = item.grams != null ? Math.round(Number(item.grams)) : null;
     const ing = library.ingredients[item.ingredientKey];
+    const region = s?.preferences?.region || 'egypt';
     const purchaseState = resolveShoppingPurchaseState(item.ingredientKey, item.state);
     const estimatedRawGrams = estimateRawPurchaseGrams(item.ingredientKey, totalGrams, purchaseState);
     let household = totalGrams != null
-      ? resolveShoppingHouseholdMeasure(item.ingredientKey, totalGrams, estimatedRawGrams)
+      ? resolveShoppingHouseholdMeasure(item.ingredientKey, totalGrams, estimatedRawGrams, region)
       : null;
     if (item.ingredientKey === 'egg' && item.eggEquivalentCount > 0) {
       household = {
@@ -170,7 +171,7 @@ export function getPlanGroceryList(s, plan, daysScope = 'all', todayDate = null,
     }
     const displayBasisGrams = estimatedRawGrams ?? totalGrams;
     const marketWeight = !household && displayBasisGrams != null
-      ? formatEgyptianMarketWeight(displayBasisGrams)
+      ? formatEgyptianMarketWeight(displayBasisGrams, region)
       : null;
     const practicalQuantityLabel = displayBasisGrams != null
       ? formatPracticalServingSummary(item.ingredientKey, displayBasisGrams, {
@@ -421,6 +422,35 @@ export async function lookupBarcode(db, env, rawEan, userId = null) {
     } catch {}
   }
   throw apiError('BARCODE_NOT_FOUND', 'No product nutrition record found for this barcode.', { status: 404, params: { barcode: ean } });
+}
+
+export async function lookupBarcodeIdentity(db, rawEan) {
+  const ean = String(rawEan || '').trim();
+  if (!BARCODE_RE.test(ean)) {
+    throw apiError('INVALID_BARCODE_FORMAT', 'Barcode must be a valid 8 to 14 digit EAN or UPC code.', { status: 400 });
+  }
+  try {
+    const row = await db.prepare('SELECT * FROM barcode_identities WHERE barcode=?').bind(ean).first();
+    if (row) {
+      let regions = [];
+      try { regions = JSON.parse(row.regions_json || '[]'); } catch {}
+      return {
+        barcode: row.barcode,
+        nameAr: decodeBarcodeText(row.name_ar),
+        nameEn: decodeBarcodeText(row.name_en) || `Product ${row.barcode}`,
+        brand: decodeBarcodeText(row.brand),
+        category: row.category || 'general',
+        regions: Array.isArray(regions) ? regions : [],
+        unitBasis: row.unit_basis || '100g',
+        inorganicPhosphorusAdditive: Boolean(Number(row.inorganic_phosphorus_additive)),
+        inorganicPhosphorusSuspected: Boolean(Number(row.inorganic_phosphorus_suspected)),
+        hasVerifiedNutrition: Boolean(Number(row.has_verified_nutrition))
+      };
+    }
+  } catch (e) {
+    if (!/no such table/i.test(e?.message || '')) throw e;
+  }
+  throw apiError('BARCODE_NOT_FOUND', 'No product identity record found for this barcode.', { status: 404, params: { barcode: ean } });
 }
 
 export async function submitBarcode(db, userId, body = {}) {

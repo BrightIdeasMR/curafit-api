@@ -877,7 +877,7 @@ export function registerExternalFoodCatalogSnapshot(snapshot) {
 
 export function getFoodCatalogManifest() {
   return {
-    version: meta.version,
+    version: `${meta.version}+mena-v6`,
     nutrientSourceEdition: meta.nutrient_source_edition,
     sqliteSha256: meta.sqlite_sha256,
     counts: {

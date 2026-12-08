@@ -9,7 +9,7 @@ import {enrichExercise,matchesExerciseQuery,enrichMuscleCatalog,computeWorkoutPr
 import {enrichWorkoutPlan,composeActiveRecoverySession} from './workout-sessions-composer.mjs';
 import {accountRecovery} from './recovery.mjs';
 import {splitReview} from '../split-review.mjs';
-import {getPantryCatalog,getPantryAlternatives,getPlanGroceryList,lookupBarcode,submitBarcode,getFastingState} from './nutrition-tools.mjs';
+import {getPantryCatalog,getPantryAlternatives,getPlanGroceryList,lookupBarcode,lookupBarcodeIdentity,submitBarcode,getFastingState} from './nutrition-tools.mjs';
 import {listCustomRecipes,listCardioLogs,computeCycleState} from './wellness-tools.mjs';
 import {computeProgressAnalytics,computeWeeklyWrapped,buildWidgetSnapshot,computeStreakAndEngagement} from './progress-analytics.mjs';
 import {authenticateSocialOAuth,linkOAuthProvider,unlinkOAuthProvider,listLinkedProviders,revokeAppleTokenOnDelete} from './oauth.mjs';
@@ -518,6 +518,10 @@ async function handleWorkerFetch(request,env,url,reqId){
     return {...fav,valuesPer100g,grams,servings,scaledValues,nutrientBasis:'per_100g'};
    });
    return json({total:all.length,offset,limit,nextOffset:offset+limit<all.length?offset+limit:null,items:all.slice(offset,offset+limit)},200,{},reqId);
+  }
+  if(request.method==='GET'&&url.pathname.startsWith('/v1/foods/barcode-identity/')){
+   const ean=decodePathParam(url.pathname.slice('/v1/foods/barcode-identity/'.length));
+   return json(await lookupBarcodeIdentity(env.DB,ean),200,{},reqId);
   }
   if(request.method==='GET'&&url.pathname.startsWith('/v1/foods/barcode/')){
    const ean=decodePathParam(url.pathname.slice('/v1/foods/barcode/'.length));

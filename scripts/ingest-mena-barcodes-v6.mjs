@@ -36,6 +36,7 @@ const DOC4_ARCHIVE_PATH = path.join(ROOT, 'data/sources/curafit-barcodes-doc4-v6
 const DEFAULT_DOC4_TXT_PATH = 'C:\\Users\\rabee\\.gemini\\antigravity\\brain\\0a6175ee-7957-4eb8-aa5a-fe51caf710a3\\scratch\\doc4_barcodes.txt';
 const OUT_JSON_PATH = path.join(ROOT, 'data/barcodes-mena-v6.json');
 const OUT_SQL_PATH = path.join(ROOT, 'drizzle/0014_mena_barcodes_v6.sql');
+const OUT_IDENTITIES_SQL_PATH = path.join(ROOT, 'drizzle/0015_barcode_identities_v6.sql');
 const JOURNAL_PATH = path.join(ROOT, 'drizzle/meta/_journal.json');
 
 const DOC4_TIER2_CATEGORIES = Object.freeze({
@@ -475,6 +476,38 @@ function writeMigration0014(sqlItems) {
   }
 }
 
+function writeMigration0015(identities) {
+  const createStmt = [
+    '-- CuraFit Migration 0015: Verified Egypt/MENA Barcode Shelf Identities & Phosphate Flags (868 SKUs)',
+    'CREATE TABLE IF NOT EXISTS barcode_identities (barcode TEXT PRIMARY KEY, name_ar TEXT NOT NULL, name_en TEXT NOT NULL, brand TEXT, category TEXT NOT NULL, regions_json TEXT NOT NULL DEFAULT \'[]\', unit_basis TEXT NOT NULL DEFAULT \'100g\', inorganic_phosphorus_additive INTEGER NOT NULL DEFAULT 0, inorganic_phosphorus_suspected INTEGER NOT NULL DEFAULT 0, has_verified_nutrition INTEGER NOT NULL DEFAULT 0);'
+  ].join('\n');
+  const stmts = [createStmt];
+  const batchSize = 150;
+  for (let i = 0; i < identities.length; i += batchSize) {
+    const batch = identities.slice(i, i + batchSize);
+    const valuesRows = batch.map(item => {
+      const regJson = JSON.stringify(Array.isArray(item.regions) ? item.regions : []);
+      return `  (${sqlStr(item.barcode)}, ${sqlStr(item.name_ar)}, ${sqlStr(item.name_en)}, ${sqlStr(item.brand)}, ${sqlStr(item.category || 'general')}, ${sqlStr(regJson)}, ${sqlStr(item.unit_basis || '100g')}, ${item.inorganic_phosphorus_additive ? 1 : 0}, ${item.inorganic_phosphorus_suspected ? 1 : 0}, ${item.has_verified_nutrition ? 1 : 0})`;
+    }).join(',\n');
+    stmts.push(`INSERT OR IGNORE INTO barcode_identities (barcode, name_ar, name_en, brand, category, regions_json, unit_basis, inorganic_phosphorus_additive, inorganic_phosphorus_suspected, has_verified_nutrition) VALUES\n${valuesRows};`);
+  }
+  fs.writeFileSync(OUT_IDENTITIES_SQL_PATH, stmts.join('\n--> statement-breakpoint\n') + '\n', 'utf8');
+
+  const journal = JSON.parse(fs.readFileSync(JOURNAL_PATH, 'utf8'));
+  const entries = Array.isArray(journal.entries) ? journal.entries : [];
+  if (!entries.some(e => e.tag === '0015_barcode_identities_v6')) {
+    entries.push({
+      idx: entries.length,
+      version: '6',
+      when: Date.now(),
+      tag: '0015_barcode_identities_v6',
+      breakpoints: true
+    });
+    journal.entries = entries;
+    fs.writeFileSync(JOURNAL_PATH, JSON.stringify(journal, null, 2) + '\n', 'utf8');
+  }
+}
+
 export function parseDoc4BarcodesText(rawTxt) {
   const jsonMatch = rawTxt.match(/\{\s*"schema_version":\s*"2026\.12-barcodes-v6"[\s\S]*?\n\}/);
   if (!jsonMatch) {
@@ -797,6 +830,7 @@ export async function runDoc4Merge(doc4TxtPath = DEFAULT_DOC4_TXT_PATH) {
 
   fs.writeFileSync(OUT_JSON_PATH, JSON.stringify(artifact, null, 2) + '\n', 'utf8');
   writeMigration0014(sqlItems);
+  writeMigration0015(identities);
   console.log(JSON.stringify(artifact.counts, null, 2));
 }
 
@@ -890,6 +924,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       ? process.argv[idx + 1]
       : DEFAULT_DOC4_TXT_PATH;
     runDoc4Merge(customPath);
+  } else if (process.argv.includes('--write-identities-sql') && fs.existsSync(OUT_JSON_PATH)) {
+    const existing = JSON.parse(fs.readFileSync(OUT_JSON_PATH, 'utf8'));
+    const idList = existing.identities || [];
+    writeMigration0015(idList);
+    console.log(`Wrote drizzle/0015_barcode_identities_v6.sql with ${idList.length} barcode identities.`);
   } else if (process.argv.includes('--rewrite-sql-only') && fs.existsSync(OUT_JSON_PATH)) {
     const existing = JSON.parse(fs.readFileSync(OUT_JSON_PATH, 'utf8'));
     const sqlItems = (existing.barcodes || []).filter(b => b.provenance === 'curated_label_v6' || b.provenance === 'openfoodfacts');

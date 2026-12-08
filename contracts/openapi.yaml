@@ -1473,6 +1473,24 @@ paths:
                 $ref: "#/components/schemas/ErrorEnvelope"
         "404":
           $ref: "#/components/responses/NotFoundError"
+  /v1/foods/barcode-identity/{ean}:
+    get:
+      operationId: lookupBarcodeIdentity
+      summary: Look up verified Egypt/MENA product identity metadata (name, category, unit basis, and phosphate additive flags) for an EAN/UPC barcode without consuming barcode scan quota.
+      parameters:
+        - name: ean
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Verified barcode identity entry from barcode_identities
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessEnvelope"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
   /v1/foods/barcode:
     post:
       operationId: submitBarcode

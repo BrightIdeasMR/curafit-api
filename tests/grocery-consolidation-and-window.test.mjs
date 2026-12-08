@@ -128,13 +128,13 @@ test('Grocery consolidation merges cooking variants, classifies canned/raw/cooke
   assert.equal(eggRows[0].checked, true, 'legacy friedegg check should hydrate canonical egg row');
   assert.deepEqual(eggRows[0].mealRefs.sort(), ['m-egg-1', 'm-egg-2']);
 
-  // Chicken merged from chicken + chickenboiled + shawarma_chicken -> 600g cooked, ~800g raw estimate
+  // Chicken merged from chicken + chickenboiled + shawarma_chicken -> 600g cooked, ~820g raw estimate (Doc 1 v6 yield 0.73)
   const chickenRows = items.filter(i => ['chicken', 'chickenboiled', 'shawarma_chicken'].includes(i.ingredientKey));
   assert.equal(chickenRows.length, 1);
   assert.equal(chickenRows[0].ingredientKey, 'chicken');
   assert.equal(chickenRows[0].totalGrams, 600);
   assert.equal(chickenRows[0].preparationState, 'cooked');
-  assert.equal(chickenRows[0].estimatedRawGrams, 800);
+  assert.equal(chickenRows[0].estimatedRawGrams, 820);
   assert.equal(chickenRows[0].nameAr, 'صدور فراخ');
   assert.equal(chickenRows[0].householdUnitKey, undefined, 'bulk chicken should display clean weight instead of pieces');
 
@@ -150,7 +150,7 @@ test('Grocery consolidation merges cooking variants, classifies canned/raw/cooke
   assert.equal(zucchini.nameAr, 'كوسة');
   assert.equal(zucchini.nameEn, 'Zucchini');
   assert.equal(zucchini.householdUnitKey, 'medium_item');
-  assert.equal(zucchini.householdUnitCount, 2);
+  assert.equal(zucchini.householdUnitCount, 2.5);
 
   // Rice is bulk weight-sold on grocery list (with dry estimatedRawGrams)
   const rice = items.find(i => i.ingredientKey === 'rice');

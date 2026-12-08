@@ -1,3 +1,5 @@
+import foodPortionsRegistry from './data/food-portions-registry.json' with { type: 'json' };
+
 const FALLBACK_UNITS={
  taro:["كوب",132,0.25,"92637116-4f64-4035-a13c-051ab2314dac","1 cup, sliced undetermined"],
  corn:["كوب",149,0.25,"04a9b514-92c7-4381-9f18-55298543b792","1 cup cut undetermined"],
@@ -319,34 +321,49 @@ const EGYPTIAN_HOUSEHOLD_BY_KEY=Object.freeze({
 const QUARTER_LOAF_KEYS = new Set(['bread', 'wholebread']);
 const CUP_PROMOTED_GRAIN_KEYS = new Set(['rice', 'basmati', 'brownrice', 'pasta', 'bulgur', 'couscous', 'quinoa']);
 
+const YOGURT_ARCHETYPE_REGIONS = (() => {
+ const arch = (foodPortionsRegistry.portionArchetypes || []).find(a => a.unitKey === 'yogurt_tub');
+ return arch?.regionGrams || {};
+})();
+
 const REGIONAL_HOUSEHOLD_OVERRIDES = Object.freeze({
  gulf: {
   bread: { unitKey: 'arabic_loaf', unitGrams: 65, step: 0.5 },
   wholebread: { unitKey: 'arabic_loaf', unitGrams: 65, step: 0.5 },
   falafel: { unitKey: 'falafel_piece', unitGrams: 20, step: 1 },
-  yogurt: { unitKey: 'yogurt_tub', unitGrams: 170, step: 0.5 }
+  yogurt: { unitKey: 'yogurt_tub', unitGrams: Number(YOGURT_ARCHETYPE_REGIONS.gulf || 170), step: 0.5 }
  },
  levant: {
   bread: { unitKey: 'pita_loaf', unitGrams: 65, step: 0.5 },
   wholebread: { unitKey: 'pita_loaf', unitGrams: 65, step: 0.5 },
   falafel: { unitKey: 'falafel_piece', unitGrams: 22, step: 1 },
-  yogurt: { unitKey: 'yogurt_tub', unitGrams: 170, step: 0.5 }
+  yogurt: { unitKey: 'yogurt_tub', unitGrams: Number(YOGURT_ARCHETYPE_REGIONS.levant || 150), step: 0.5 }
  },
  maghreb: {
   bread: { unitKey: 'khobz_piece', unitGrams: 70, step: 0.5 },
   wholebread: { unitKey: 'khobz_piece', unitGrams: 70, step: 0.5 },
   falafel: { unitKey: 'falafel_piece', unitGrams: 22, step: 1 },
-  yogurt: { unitKey: 'yogurt_tub', unitGrams: 110, step: 1 }
+  yogurt: { unitKey: 'yogurt_tub', unitGrams: Number(YOGURT_ARCHETYPE_REGIONS.maghreb || 110), step: 1 }
  },
  global: {
   bread: { unitKey: 'pita_loaf', unitGrams: 65, step: 0.5 },
   wholebread: { unitKey: 'pita_loaf', unitGrams: 65, step: 0.5 },
   falafel: { unitKey: 'falafel_piece', unitGrams: 22, step: 1 },
-  yogurt: { unitKey: 'yogurt_tub', unitGrams: 150, step: 0.5 }
+  yogurt: { unitKey: 'yogurt_tub', unitGrams: Number(YOGURT_ARCHETYPE_REGIONS.levant || 150), step: 0.5 }
  }
 });
 
+const ARCHETYPE_ENGLISH_UNIT_OVERRIDES = Object.fromEntries(
+ (foodPortionsRegistry.portionArchetypes || [])
+  .filter(a => a?.unitKey && a?.labelEn)
+  .map(a => {
+   const label = String(a.labelEn).replace(/\s*\([^)]*\)\s*/g, ' ').replace(/\s+/g, ' ').trim();
+   return [a.unitKey, [label, `${label}s`]];
+  })
+);
+
 const ENGLISH_UNIT_SINGULAR_PLURAL = Object.freeze({
+ ...ARCHETYPE_ENGLISH_UNIT_OVERRIDES,
  baladi_loaf: ['Baladi loaf', 'Baladi loaves'],
  arabic_loaf: ['Arabic loaf', 'Arabic loaves'],
  pita_loaf: ['pita loaf', 'pita loaves'],
