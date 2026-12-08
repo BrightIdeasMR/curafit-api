@@ -163,7 +163,7 @@ function inferRegions(code, countriesTags = [], fallbackRegion = null) {
   return [...out];
 }
 
-function passesStrictHalalGate(p, nameAr, nameEn, brand) {
+export function passesStrictHalalGate(p, nameAr, nameEn, brand) {
   const fakeItem = {
     name_ar: nameAr,
     name_en: nameEn,

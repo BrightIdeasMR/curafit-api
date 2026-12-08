@@ -87,8 +87,8 @@
         "LATEST_IOS_VERSION": "1.0.0",
         "CATALOG_PUBLIC_BASE_URL": "https://pub-2c247a5ddc9243d291db0b2dfa9d79c9.r2.dev",
         "CATALOG_SQLITE_BUNDLE_URL": "https://pub-2c247a5ddc9243d291db0b2dfa9d79c9.r2.dev/v1/bundles/catalog-v6.sqlite.gz",
-        "CATALOG_SQLITE_BUNDLE_SHA256": "e7e6a9d6b6d748631feb598740b5701f33b32f243a5a8eb202740c90e99ee1eb",
-        "CATALOG_SQLITE_BUNDLE_SIZE_BYTES": "1683857"
+        "CATALOG_SQLITE_BUNDLE_SHA256": "957432bcbe8ff90ef6dc262abc309d4e2331905174fcc8f61d1a9e1d78c0d757",
+        "CATALOG_SQLITE_BUNDLE_SIZE_BYTES": "1686492"
       },
       "r2_buckets": [
         {

@@ -113,6 +113,13 @@
       "when": 1796715045282,
       "tag": "0015_barcode_identities_v6",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "6",
+      "when": 1796721855821,
+      "tag": "0016_mena_barcodes_supermarket_enrichment",
+      "breakpoints": true
     }
   ]
 }

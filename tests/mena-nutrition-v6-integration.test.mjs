@@ -282,7 +282,7 @@ test('OpenFoodFacts + Doc 4 MENA v6 barcodes & Migration 0014: >=2000 Halal GS1/
   assert.equal(barcodesArtifact.schema_version, '2026.12-barcodes-mena-v6');
   assert.ok(barcodesArtifact.barcodes.length >= 2050, `Expected >= 2050 v6 barcodes, got ${barcodesArtifact.barcodes.length}`);
   assert.equal(barcodesArtifact.counts.seeded_reference, 50);
-  assert.equal(barcodesArtifact.counts.curated_label_v6, 25);
+  assert.ok(barcodesArtifact.counts.curated_label_v6 >= 59, `Expected >= 59 curated_label_v6 rows after 0016 enrichment, got ${barcodesArtifact.counts.curated_label_v6}`);
   assert.ok(barcodesArtifact.counts.openfoodfacts >= 2000, `Expected >= 2000 openfoodfacts SKUs, got ${barcodesArtifact.counts.openfoodfacts}`);
   assert.equal(barcodesArtifact.identities.length, 868, 'Expected all 868 Doc 4 verified barcode identities');
   for (const r of ['egypt', 'gulf', 'levant', 'maghreb']) {
@@ -339,6 +339,14 @@ test('OpenFoodFacts + Doc 4 MENA v6 barcodes & Migration 0014: >=2000 Halal GS1/
     const atyab = await lookupBarcode(db, { ENABLE_OPENFOODFACTS: 'false' }, '6224001184468');
     assert.equal(atyab.isApproximate, false);
     assert.equal(atyab.inorganicPhosphorusAdditive, true);
+
+    // Migration 0016 enriched sibling SKU resolves with exact nutrition and has_verified_nutrition = 1
+    const enrichedJuhayna = await lookupBarcode(db, { ENABLE_OPENFOODFACTS: 'false' }, '6223000350003');
+    assert.equal(enrichedJuhayna.barcode, '6223000350003');
+    assert.equal(enrichedJuhayna.provenance, 'curated_label_v6');
+    assert.equal(enrichedJuhayna.valuesPer100g.energy, 57);
+    const enrichedIdRow = await db.prepare('SELECT has_verified_nutrition FROM barcode_identities WHERE barcode=?').bind('6223000350003').first();
+    assert.equal(Number(enrichedIdRow?.has_verified_nutrition || 0), 1);
 
     // Newly harvested Egypt/MENA OpenFoodFacts SKU resolves instantly from D1 without external network
     const sampleOff = barcodesArtifact.barcodes.find(x => x.provenance === 'openfoodfacts' && x.regions.includes('egypt'));
