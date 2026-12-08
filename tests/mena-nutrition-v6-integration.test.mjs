@@ -414,3 +414,46 @@ test('Grocery consolidation v6: uses Doc 1 cooking yields and region-aware MENA 
   assert.equal(gulfChicken?.estimatedRawGrams, 1000);
   assert.equal(gulfChicken?.marketQuantityAr, '1 كجم');
 });
+
+test('lookupBarcodeIdentity falls back to Open Food Facts name-only products and caches identity hint', async () => {
+  const mf = new Miniflare({ modules: true, script: 'export default { fetch() { return new Response("ok"); } }', d1Databases: { DB: 'test-off-id' } });
+  const origFetch = globalThis.fetch;
+  try {
+    const db = await mf.getD1Database('DB');
+    const rawDdl = readFileSync(resolve('drizzle/0015_barcode_identities_v6.sql'), 'utf8').split('--> statement-breakpoint')[0];
+    const ddl = rawDdl.split('\n').filter(line => !line.trim().startsWith('--')).join(' ').trim();
+    await db.prepare(ddl).run();
+
+    let offCalls = 0;
+    globalThis.fetch = async (url) => {
+      if (String(url).includes('world.openfoodfacts.org/api/v2/product/6221333001784.json')) {
+        offCalls += 1;
+        return new Response(JSON.stringify({
+          status: 1,
+          product: {
+            product_name: 'شبتوس فشار طماطم ملهلبه',
+            brands: null,
+            categories_tags: ['en:snacks'],
+            additives_tags: ['en:e450']
+          }
+        }), { status: 200, headers: { 'content-type': 'application/json' } });
+      }
+      throw new Error(`Unexpected fetch: ${url}`);
+    };
+
+    const hint = await lookupBarcodeIdentity(db, '6221333001784', { ENABLE_OPENFOODFACTS: 'true' });
+    assert.equal(offCalls, 1);
+    assert.equal(hint.nameAr, 'شبتوس فشار طماطم ملهلبه');
+    assert.equal(hint.nameEn, 'شبتوس فشار طماطم ملهلبه');
+    assert.equal(hint.inorganicPhosphorusAdditive, true);
+    assert.equal(hint.hasVerifiedNutrition, false);
+
+    // Second lookup reads cached row from barcode_identities without hitting Open Food Facts again
+    const cached = await lookupBarcodeIdentity(db, '6221333001784', { ENABLE_OPENFOODFACTS: 'true' });
+    assert.equal(offCalls, 1);
+    assert.equal(cached.nameAr, 'شبتوس فشار طماطم ملهلبه');
+  } finally {
+    globalThis.fetch = origFetch;
+    await mf.dispose();
+  }
+});

@@ -521,7 +521,7 @@ async function handleWorkerFetch(request,env,url,reqId){
   }
   if(request.method==='GET'&&url.pathname.startsWith('/v1/foods/barcode-identity/')){
    const ean=decodePathParam(url.pathname.slice('/v1/foods/barcode-identity/'.length));
-   return json(await lookupBarcodeIdentity(env.DB,ean),200,{},reqId);
+   return json(await lookupBarcodeIdentity(env.DB,ean,env),200,{},reqId);
   }
   if(request.method==='GET'&&url.pathname.startsWith('/v1/foods/barcode/')){
    const ean=decodePathParam(url.pathname.slice('/v1/foods/barcode/'.length));

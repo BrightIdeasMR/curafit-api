@@ -424,11 +424,14 @@ export async function lookupBarcode(db, env, rawEan, userId = null) {
   throw apiError('BARCODE_NOT_FOUND', 'No product nutrition record found for this barcode.', { status: 404, params: { barcode: ean } });
 }
 
-export async function lookupBarcodeIdentity(db, rawEan) {
+const INORGANIC_PHOSPHATE_ADDITIVE_TAGS = ['e338', 'e339', 'e340', 'e341', 'e343', 'e450', 'e451', 'e452'];
+
+export async function lookupBarcodeIdentity(db, rawEan, env = null) {
   const ean = String(rawEan || '').trim();
   if (!BARCODE_RE.test(ean)) {
     throw apiError('INVALID_BARCODE_FORMAT', 'Barcode must be a valid 8 to 14 digit EAN or UPC code.', { status: 400 });
   }
+  let hasIdentitiesTable = true;
   try {
     const row = await db.prepare('SELECT * FROM barcode_identities WHERE barcode=?').bind(ean).first();
     if (row) {
@@ -448,7 +451,54 @@ export async function lookupBarcodeIdentity(db, rawEan) {
       };
     }
   } catch (e) {
-    if (!/no such table/i.test(e?.message || '')) throw e;
+    if (/no such table/i.test(e?.message || '')) hasIdentitiesTable = false;
+    else throw e;
+  }
+  if (env?.ENABLE_OPENFOODFACTS === 'true') {
+    try {
+      const signal = typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(5000) : undefined;
+      const fields = 'product_name,product_name_ar,product_name_en,brands,categories_tags,additives_tags,countries_tags';
+      const res = await fetch(`https://world.openfoodfacts.org/api/v2/product/${ean}.json?fields=${fields}`, signal ? { signal } : undefined);
+      if (res.ok) {
+        const payload = await res.json();
+        const p = payload?.product;
+        const rawAr = decodeBarcodeText(p?.product_name_ar);
+        const rawEn = decodeBarcodeText(p?.product_name_en);
+        const rawGeneric = decodeBarcodeText(p?.product_name);
+        if (payload?.status === 1 && p && (rawAr || rawEn || rawGeneric)) {
+          const nameAr = rawAr || rawGeneric || rawEn;
+          const nameEn = rawEn || rawGeneric || rawAr;
+          const brand = decodeBarcodeText(p.brands);
+          const category = Array.isArray(p.categories_tags) && p.categories_tags[0]
+            ? String(p.categories_tags[0]).replace(/^[a-z]{2}:/i, '') || 'general'
+            : 'general';
+          const additives = Array.isArray(p.additives_tags) ? p.additives_tags.map(t => String(t).toLowerCase()) : [];
+          const hasInorganicPhosphate = additives.some(tag =>
+            INORGANIC_PHOSPHATE_ADDITIVE_TAGS.some(code => tag === `en:${code}` || tag === code || tag.startsWith(`${code}`))
+          );
+          const identity = {
+            barcode: ean,
+            nameAr,
+            nameEn,
+            brand,
+            category,
+            regions: [],
+            unitBasis: '100g',
+            inorganicPhosphorusAdditive: hasInorganicPhosphate,
+            inorganicPhosphorusSuspected: false,
+            hasVerifiedNutrition: false
+          };
+          if (hasIdentitiesTable) {
+            try {
+              await db.prepare(
+                'INSERT OR IGNORE INTO barcode_identities(barcode,name_ar,name_en,brand,category,regions_json,unit_basis,inorganic_phosphorus_additive,inorganic_phosphorus_suspected,has_verified_nutrition) VALUES(?,?,?,?,?,?,?,?,0,0)'
+              ).bind(ean, nameAr || nameEn, nameEn || nameAr, brand, category, '[]', '100g', hasInorganicPhosphate ? 1 : 0).run();
+            } catch {}
+          }
+          return identity;
+        }
+      }
+    } catch {}
   }
   throw apiError('BARCODE_NOT_FOUND', 'No product identity record found for this barcode.', { status: 404, params: { barcode: ean } });
 }
