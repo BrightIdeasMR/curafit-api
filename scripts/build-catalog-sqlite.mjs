@@ -202,6 +202,10 @@ function main() {
       laterality TEXT NOT NULL,
       mechanic TEXT NOT NULL,
       implements_needed INTEGER,
+      length_bias TEXT NOT NULL DEFAULT 'mid',
+      stability_tier TEXT NOT NULL DEFAULT 'low_free',
+      impact_tier TEXT NOT NULL DEFAULT 'low',
+      load_input_basis TEXT NOT NULL DEFAULT 'barbell_total',
       primary_regions_json TEXT NOT NULL,
       all_regions_json TEXT NOT NULL,
       muscles_json TEXT NOT NULL,
@@ -387,6 +391,7 @@ function main() {
     INSERT INTO exercises (
       id, slug, name_en, name_ar, name_ar_norm, aliases, aliases_norm, tags, modality, pattern, difficulty,
       tracking, load_mode, laterality, mechanic, implements_needed,
+      length_bias, stability_tier, impact_tier, load_input_basis,
       primary_regions_json, all_regions_json, muscles_json, equipment_json,
       equipment_text, muscles_text,
       short_description_en, short_description_ar,
@@ -395,7 +400,7 @@ function main() {
       common_mistakes_en_json, common_mistakes_ar_json,
       coaching_cues_json, safe_for_injuries_json,
       media_url, thumbnail_url, duration_seconds
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
   const insertFood = db.prepare(`
     INSERT INTO foods (
@@ -454,7 +459,7 @@ function main() {
     const musclesText = [...new Set([...allRegs, ...(ex.muscles || []).map(m => m.muscle_id)])].join(' ');
     const exNameAr = en?.nameAr || ex.name;
     const regionArTerms = allRegs.map(rid => regions.find(r => (r.regionId || r.id) === rid)?.nameAr).filter(Boolean);
-    const exAliasesRaw = [...new Set([...(ex.aliases || []), ...regionArTerms])];
+    const exAliasesRaw = [...new Set([...(ex.aliases || []), ...(ex.panArabSynonyms || []), ...regionArTerms])];
     const exAliasesText = exAliasesRaw.join(' | ');
     insertExercise.run(
       ex.id,
@@ -473,6 +478,10 @@ function main() {
       ex.laterality || 'bilateral',
       ex.mechanic || 'compound',
       ex.implementsNeeded ?? null,
+      ex.lengthBias || 'mid',
+      ex.stabilityTier || 'low_free',
+      ex.impactTier || 'low',
+      ex.loadInputBasis || 'barbell_total',
       JSON.stringify(primRegs),
       JSON.stringify(allRegs),
       JSON.stringify(ex.muscles || []),
@@ -849,7 +858,7 @@ function main() {
   `);
 
   const metaEntries = {
-    schemaVersion: '3',
+    schemaVersion: '6',
     catalogVersion: catalog.manifest.version,
     foodCatalogVersion: `${String(foodsMeta.version || '0.6.0-data.5')}+mena-v6`,
     exerciseCount: String(catalog.exercises.length),

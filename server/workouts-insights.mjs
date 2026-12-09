@@ -1,9 +1,10 @@
-// Workouts services: Exercise & Muscle i18n enrichment (868 exercises + 69 muscles) and PR computation
+// Workouts services: Exercise & Muscle i18n enrichment (591 MoveKit exercises + 69 muscles) and PR computation
 import exercisesI18n from '../data/exercises-i18n.json' with { type: 'json' };
-import { MUSCLE_REGIONS } from '../coaching-shared.mjs';
+import { MUSCLE_REGIONS, resolveEffectiveWeightKg } from '../coaching-shared.mjs';
+import { normalize as normalizeAr } from '../core.mjs';
 import { catalog, regionForMuscle, primaryRegions } from './workouts.mjs';
 import { workingSetsOf } from './training-state.mjs';
-import { usesKg, resolveLoadBasis, computeSetVolumeKg } from '../exercise-load.mjs';
+import { usesKg, resolveLoadBasis, resolveLoadInputBasis, computeSetVolumeKg } from '../exercise-load.mjs';
 
 const ANATOMY_2D_REGION_META = Object.freeze({
   chest: {
@@ -116,6 +117,11 @@ export function enrichExercise(e) {
   return {
     ...merged,
     loadBasis: resolveLoadBasis(merged),
+    loadInputBasis: merged.loadInputBasis || resolveLoadInputBasis(merged),
+    lengthBias: merged.lengthBias || 'mid',
+    stabilityTier: merged.stabilityTier || 'low_free',
+    impactTier: merged.impactTier || 'low',
+    panArabSynonyms: Array.isArray(merged.panArabSynonyms) ? merged.panArabSynonyms : [],
     nameAr: meta.nameAr || null,
     implementsNeeded: merged.implementsNeeded ?? null,
     aliases: Array.isArray(merged.aliases) ? merged.aliases : [],
@@ -140,8 +146,10 @@ export function matchesExerciseQuery(e, qLower) {
   if (e.name.toLowerCase().includes(qLower)) return true;
   if (Array.isArray(e.aliases) && e.aliases.some(a => String(a).toLowerCase().includes(qLower))) return true;
   if (Array.isArray(e.tags) && e.tags.some(t => String(t).toLowerCase().includes(qLower))) return true;
+  const qNorm = normalizeAr(qLower);
+  if (Array.isArray(e.panArabSynonyms) && e.panArabSynonyms.some(s => String(s).toLowerCase().includes(qLower) || (qNorm && normalizeAr(String(s)).includes(qNorm)))) return true;
   const ar = exercisesI18n.exercises[e.id]?.nameAr;
-  return Boolean(ar && ar.toLowerCase().includes(qLower));
+  return Boolean(ar && (ar.toLowerCase().includes(qLower) || (qNorm && normalizeAr(ar).includes(qNorm))));
 }
 
 export function enrichMuscleCatalog() {
@@ -208,6 +216,7 @@ export function computeWorkoutPrs(s, { since = null, exerciseId = null } = {}) {
     if (!ws.length) continue;
 
     const isAssisted = loadMode === 'assisted';
+    const bodyWeightKg = resolveEffectiveWeightKg(s);
     const rec = best.get(l.exerciseId) || {
       exerciseId: l.exerciseId,
       name: ex?.name || l.exerciseId,
@@ -216,17 +225,28 @@ export function computeWorkoutPrs(s, { since = null, exerciseId = null } = {}) {
       heaviestWeightKg: null,
       bestRepsAtWeight: null,
       highestVolumeKg: 0,
-      estimated1RM: null
+      estimated1RM: null,
+      highestPinNumber: null
     };
 
-    const sessionVolume = ws.reduce((sum, set) => sum + computeSetVolumeKg(ex || { loadMode, laterality: l.laterality }, l, set), 0);
+    const sessionVolume = ws.reduce((sum, set) => sum + computeSetVolumeKg(ex || { loadMode, laterality: l.laterality, implementsNeeded: l.implementsNeeded }, l, set, { bodyWeightKg }), 0);
     const maxReps = Math.max(...ws.map(set => Number(set.reps || 0)));
 
     let bestWeightInSession = null;
     let bestWeightReps = null;
     let best1RmInSession = null;
     let best1RmReps = null;
+    let bestPinInSession = null;
+    let bestPinReps = null;
     for (const set of ws) {
+      const pinNum = Number(set.pinNumber);
+      if (set.pinNumber != null && Number.isFinite(pinNum) && pinNum > 0) {
+        if (bestPinInSession == null || pinNum > bestPinInSession) {
+          bestPinInSession = pinNum;
+          bestPinReps = Number(set.reps || 0);
+        }
+      }
+      if (set.displayUnit === 'pin' && !(Number(set.kg || 0) > 0)) continue;
       const kg = Number(set.kg || 0);
       const reps = Number(set.reps || 0);
       if (isWeighted && kg > 0) {
@@ -234,7 +254,7 @@ export function computeWorkoutPrs(s, { since = null, exerciseId = null } = {}) {
           bestWeightInSession = kg;
           bestWeightReps = reps;
         }
-        if (!isAssisted && reps >= 1 && reps <= 15) {
+        if (!isAssisted && set.setType !== 'dropset' && reps >= 1 && reps <= 15) {
           const e1rm = reps === 1 ? Math.round(kg * 10) / 10 : Math.round(kg * (1 + reps / 30) * 10) / 10;
           if (best1RmInSession == null || e1rm > best1RmInSession) {
             best1RmInSession = e1rm;
@@ -270,6 +290,15 @@ export function computeWorkoutPrs(s, { since = null, exerciseId = null } = {}) {
       }
       if (isBaseline || improved) {
         rec.heaviestWeightKg = bestWeightInSession;
+      }
+    }
+
+    if (bestPinInSession != null) {
+      if (rec.highestPinNumber != null && bestPinInSession > rec.highestPinNumber) {
+        pushEvent('pin', bestPinInSession, rec.highestPinNumber, bestPinReps);
+      }
+      if (rec.highestPinNumber == null || bestPinInSession > rec.highestPinNumber) {
+        rec.highestPinNumber = bestPinInSession;
       }
     }
 

@@ -636,6 +636,12 @@ paths:
           required: true
           schema:
             type: string
+        - name: excludeJointStressRegions
+          in: query
+          required: false
+          description: Optional comma-separated list of anatomical muscle regions under active pain or joint shield protection to exclude from candidate alternatives
+          schema:
+            type: string
       responses:
         "200":
           description: Validated exercise alternatives
@@ -2787,7 +2793,7 @@ paths:
             schema:
               type: object
               properties:
-                mode: { type: string, enum: [bodyweight_hotel, dumbbell_only], default: bodyweight_hotel }
+                mode: { type: string, enum: [bodyweight_hotel, dumbbell_only, express_gym, express_home, pre_iftar, no_jump_home], default: bodyweight_hotel }
                 durationMin: { type: integer, enum: [20, 30, 45, 60], default: 30 }
                 date: { type: string, format: date }
       responses:
@@ -2814,7 +2820,7 @@ paths:
   /v1/workouts/muscle-status:
     get:
       operationId: getMuscleRecoveryHeatmap
-      summary: Recovery state (fresh/recovering/fatigued) and weekly working sets vs experience-scaled MEV/MAV across all 14 MUSCLE_REGIONS (Pro-gated)
+      summary: Hybrid non-linear 14-region recovery state (readinessPct, estimatedFullRecoveryHours, recommendedSessionSwap, jointShield) and fractional weekly working sets vs experience-scaled MEV/MAV across all 14 MUSCLE_REGIONS (Pro-gated)
       parameters:
         - name: date
           in: query
@@ -3696,9 +3702,16 @@ components:
             - coaching_decision
             - coaching_outcome
             - coaching_ack
+            - pain_triage
+            - pain_t24h_followup
+            - delay_exercise_in_session
+            - today_only_swap
+            - workout_equipment_prefs
+            - muscle_recovery_calibrate
+            - pre_session_clinical_gate
         payload:
           type: object
-          description: Action-specific payload (e.g., commit_custom_meal_plan supports slots, dailyDrinks, autoFillGaps, preserveToday, disableRoutine; food_entry supports breakfast/lunch/dinner/snack/drinks/suhoor/iftar/ramadan_snack; ramadan_mode supports dismissSeasonPrompt and seasonId; voluntary_fast_mode supports enabled, scheduleType [single_day|weekly_days], dates, weekdays [js_sunday_0], iftarTime, suhoorCutoffTime, workoutTiming, medicalClearanceAcknowledged).
+          description: Action-specific payload (e.g., commit_custom_meal_plan supports slots, dailyDrinks, autoFillGaps, preserveToday, disableRoutine; food_entry supports breakfast/lunch/dinner/snack/drinks/suhoor/iftar/ramadan_snack; ramadan_mode supports dismissSeasonPrompt and seasonId; voluntary_fast_mode supports enabled, scheduleType [single_day|weekly_days], dates, weekdays [js_sunday_0], iftarTime, suhoorCutoffTime, workoutTiming, medicalClearanceAcknowledged; pre_session_clinical_gate supports bloodGlucoseMgDl, ketonesPresent, glucoseMeasurementSkipped, systolicBp, diastolicBp, warningSymptoms, feverFree48h).
     CommandReceiptResponse:
       allOf:
         - $ref: "#/components/schemas/SuccessEnvelope"
@@ -3755,6 +3768,24 @@ components:
                     - object
                     - "null"
                 painResponse:
+                  type:
+                    - object
+                    - "null"
+                painTriage:
+                  type:
+                    - object
+                    - "null"
+                  description: Clinical pain triage receipt including severity, actionCode, shieldExpiresAt, and safeAlternatives (exerciseId, name, nullable nameAr, pattern, matchScore, swapReasonCode).
+                workoutAutoReg:
+                  type:
+                    - object
+                    - "null"
+                clinicalGate:
+                  type:
+                    - object
+                    - "null"
+                  description: Pre-session safety gate decision (status, code including PRE_SESSION_UNMEASURED_GLUCOSE_CAUTION when glucoseMeasurementSkipped is true, reasons, canStartWorkout, loggedAt).
+                comebackProtocol:
                   type:
                     - object
                     - "null"
@@ -3842,6 +3873,16 @@ components:
           type: integer
         entityId:
           type: string
+        painResponse:
+          type: object
+        painTriage:
+          type: object
+        workoutAutoReg:
+          type: object
+        clinicalGate:
+          type: object
+        comebackProtocol:
+          type: object
         affected:
           type: array
           items:

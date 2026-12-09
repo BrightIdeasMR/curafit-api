@@ -262,3 +262,31 @@ Generated automatically from [`contracts/coaching-codes.json`](../contracts/coac
 | `DINING_OUT_REST_OF_DAY_REBALANCED` | `nutrition` | `info` | `remainingKcal` | Remaining unlogged meals for today were gently rescaled toward {remainingKcal} kcal while keeping protein steady. |
 | `WORKOUT_PAIN_ALTERNATIVES_QUEUED` | `training` | `attention` | `affectedRegions` | Load progression is paused for the painful joint region and joint-friendly alternatives are ready for your next set. |
 | `TODAY_UNLOGGED_SLOTS_REFRESHED` | `nutrition` | `info` | `preservedCount`, `refreshedCount` | Logged meals for today stay preserved, while your remaining unlogged meals today and upcoming week were updated immediately. |
+| `MICRO_PLATE_REP_EXTENSION` | `progression` | `info` | `kg`, `nextRepMax` | Next weight increment exceeds 10%; build 2 extra reps per set cleanly before stepping up in weight. |
+| `HOME_DUMBBELL_MAX_REP_EXTENSION` | `progression` | `info` | `kg`, `nextRepMax` | Your saved home dumbbell ceiling is reached; extend reps and slow the lowering phase to progress safely. |
+| `INTRA_SESSION_LOAD_TRIM` | `progression` | `attention` | `trimPct`, `repShortfall` | You fell short of the target rep floor on a heavy set; our CuraFit Specialist Team recommends trimming weight slightly on your next set to protect form. |
+| `GLYCOGEN_SCALE_GHOST_SHIELD` | `nutrition` | `info` | — | Starting or ramping up resistance training boosts muscle glycogen and water retention while strength holds steady; daily calories remain protected from premature cuts. |
+| `LOWER_BODY_FATIGUE_UPPER_SWAP_SUGGESTED` | `recovery` | `attention` | — | High lower-body fatigue is present from recent training or field sport; consider swapping to an upper-body session today. |
+| `WORKOUT_GLP1_LEAN_MASS_PROTECTION` | `training` | `info` | — | Training volume and rest intervals are calibrated to protect lean muscle tissue while appetite is suppressed on GLP-1 therapy. |
+| `WORKOUT_HIGH_BMI_LOW_IMPACT_ACTIVE` | `clinical` | `info` | — | High-impact plyometrics are filtered out in favor of joint-friendly strength movements suited to your current body metrics. |
+| `WORKOUT_NO_JUMP_MODE_ACTIVE` | `training` | `info` | — | Low-impact no-jump mode is active; all jumping and high-impact floor exercises are excluded from your plan and swaps. |
+| `HYDRATION_SODIUM_RESTRICTED` | `hydration` | `attention` | — | Added-sodium hydration reminders are disabled for your blood pressure and kidney safety; rely on plain fluids per specialist guidance. |
+| `CARDIO_EAT_BACK_BLOCKED_DEFAULT` | `nutrition` | `info` | — | Routine cardio expenditure stays excluded from daily calorie eat-back to preserve steady energy balance. |
+| `CARDIO_ENDURANCE_FUEL_OPTIONAL` | `nutrition` | `info` | — | High-duration vigorous cardio logged; light carbohydrate recovery fuel may be added if needed for tomorrow's session. |
+| `PAIN_TRIAGE_STOP_AND_SHIELD` | `clinical` | `urgent` | `region` | Moderate-to-severe or sharp joint pain reported; stop this movement immediately. Our CuraFit Specialist Team activated a 7-day joint shield without penalizing completion. |
+| `PAIN_TRIAGE_MODIFY_LOAD` | `clinical` | `attention` | `region` | Mild discomfort noted; reduce load by 15% and pick a joint-friendly variation if discomfort persists. |
+| `PAIN_TRIAGE_SAFE_TO_MONITOR` | `clinical` | `info` | `region` | Minimal soreness noted; warm up gradually and stay well short of sharp pain. |
+| `PAIN_T24H_RESOLVED` | `followup` | `info` | `region` | Glad the discomfort resolved; your temporary joint shield has been cleared so you can ramp back in smoothly. |
+| `PAIN_T24H_MILD_STIFFNESS_WARMUP` | `followup` | `info` | `region` | Mild stiffness reported at 24 hours; extend your warm-up and keep working weight conservative today. |
+| `PAIN_T24H_EXTEND_SHIELD` | `followup` | `attention` | `region` | Discomfort is still present after 24 hours; your CuraFit Specialist Team extended the joint protection window for 7 more days. |
+| `PAIN_T24H_CLINICAL_REFERRAL_RECOMMENDED` | `followup` | `urgent` | `region` | Worsening pain or swelling detected; loading on this region is paused until a licensed clinician or physiotherapist evaluates it. |
+| `COMEBACK_FEVER_REST_REQUIRED` | `clinical` | `urgent` | — | Full rest is required until you have been fever-free for at least 48 hours; your training streak stays protected. |
+| `PRE_SESSION_CLEAR` | `clinical` | `info` | — | Pre-session clinical readings are within safe bounds for today's training session. |
+| `PRE_SESSION_HYPOGLYCEMIA_STOP` | `clinical` | `urgent` | `glucoseMgDl` | Blood glucose below 70 mg/dL: stop exercise, take 15g fast-acting carbohydrate, and re-test before resuming. |
+| `PRE_SESSION_PRE_CARB_SNACK` | `clinical` | `attention` | `glucoseMgDl` | Pre-workout glucose is 70 to 99 mg/dL: have a 15g carbohydrate snack before starting your session. |
+| `PRE_SESSION_HYPERGLYCEMIA_STOP` | `clinical` | `urgent` | `glucoseMgDl` | Blood glucose at or above 250 mg/dL: pause vigorous resistance exercise and check ketones or hydrate first. |
+| `PRE_SESSION_BP_CRISIS_STOP` | `clinical` | `urgent` | `systolicMmHg`, `diastolicMmHg` | Blood pressure reading exceeds 180/120 mmHg: postpone exercise and seek prompt medical evaluation. |
+| `PRE_SESSION_BP_MODERATE_CAUTION` | `clinical` | `attention` | `systolicMmHg`, `diastolicMmHg` | Moderately elevated blood pressure logged; keep RIR conservative and avoid breath-holding or heavy isometric holds. |
+| `PRE_SESSION_MATERNAL_RED_FLAG_STOP` | `clinical` | `urgent` | — | Maternal warning symptoms reported: pause exercise immediately and contact your obstetric clinician. |
+| `PRE_SESSION_FEVER_REST_REQUIRED` | `clinical` | `urgent` | — | Recent fever requires 48 fever-free hours of rest before starting resistance training. |
+| `PRE_SESSION_UNMEASURED_GLUCOSE_CAUTION` | `clinical` | `attention` | — | Blood glucose was not measured before training; keep fast-acting carbs nearby, start with light intensity, and stop immediately if dizzy or shaky. |

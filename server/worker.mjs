@@ -4,7 +4,7 @@ import {coachingInbox,reconcileCoaching} from '../coaching-journey.mjs';
 import {clockNow,isoNow} from './clock.mjs';
 
 import {command,review,evaluateEligibility,progressSummary,previewPlan,previewClinicalProfile,dailyWaterTarget} from './coaching.mjs';
-import {catalog,exerciseAlternatives,regionForMuscle,workoutSafetyIssues} from './workouts.mjs';
+import {catalog,exerciseAlternatives,regionForMuscle,muscleRegions,workoutSafetyIssues} from './workouts.mjs';
 import {enrichExercise,matchesExerciseQuery,enrichMuscleCatalog,computeWorkoutPrs} from './workouts-insights.mjs';
 import {enrichWorkoutPlan,composeActiveRecoverySession} from './workout-sessions-composer.mjs';
 import {accountRecovery} from './recovery.mjs';
@@ -15,7 +15,7 @@ import {computeProgressAnalytics,computeWeeklyWrapped,buildWidgetSnapshot,comput
 import {authenticateSocialOAuth,linkOAuthProvider,unlinkOAuthProvider,listLinkedProviders,revokeAppleTokenOnDelete} from './oauth.mjs';
 import {handleSignedMediaRequest,signAvatarUrlIfNeeded,uploadProfileAvatar,deleteProfileAvatar,createProgressPhotoUploadUrl,confirmProgressPhoto,listProgressPhotos,deleteProgressPhoto,exportSignedMediaRefs,collectUserMediaKeys,purgeMediaKeys} from './media.mjs';
 import {resolveEntitlements,requireProOrConsumeQuota,checkProOrQuotaAvailable,incrementQuotaUsage,getSubscriptionOfferings,verifyStoreSubscription,restoreStoreSubscriptions,handleStoreWebhook,isoWeekKeyForDate,recordTrialTombstones,applyDevSandboxEntitlement} from './subscriptions.mjs';
-import {registerPushToken,deletePushToken,deleteAllPushTokens} from './push.mjs';
+import {registerPushToken,deletePushToken,deleteAllPushTokens,enqueuePushNotification} from './push.mjs';
 import {getDiningOutOptions,applyDiningOutLog} from './dining-out.mjs';
 import {computeProImpactLedger,recordRetentionIntent,buildClinicalSummaryReport} from './retention.mjs';
 import {syncAndEvaluateBadges,acknowledgeBadges} from './badges.mjs';
@@ -135,9 +135,9 @@ async function hydrateAuthPayloadAvatar(payload,origin,env){
 }
 
 const HEALTH_CONSENT_GATED_ACTIONS=new Set(['generate','review','adaptation','renew_plan','comeback_restart','cycle_settings','cycle_log','cycle_gentle_session','post_feast_rebalance','save_custom_workout_plan','commit_custom_meal_plan','dining_out_log','profile_clinical_update']);
-const AUTO_REVIEW_ACTIONS=new Set(['recovery','weight','food','food_entry','food_entry_batch','food_entry_update','food_complete','food_delete','copy_meal','dining_out_log','session','session_delete','workout','workout_delete','coaching_feedback','renew_plan','comeback_restart','timezone','confirm_health','confirm_schedule']);
-const PRESERVE_ADAPTATIONS_ACTIONS=new Set(['water','steps','activity','notification_preferences','voice_coaching_preferences','workout_ui_mode','profile_update','food_favorite','grocery_toggle','grocery_batch_toggle','fasting_log','voluntary_fast_mode','cycle_gentle_session','body_measurement','streak_freeze','recipe_save','recipe_delete','cardio_log','cardio_delete','cycle_settings','post_feast_rebalance']);
-const REBASE_ADAPTATIONS_ACTIONS=new Set([...PRESERVE_ADAPTATIONS_ACTIONS,'cycle_log','ramadan_mode','seasonal_flex','ad_hoc_exercise','open_workout_session','coaching_ack','coaching_decision','coaching_outcome']);
+const AUTO_REVIEW_ACTIONS=new Set(['recovery','weight','food','food_entry','food_entry_batch','food_entry_update','food_complete','food_delete','copy_meal','dining_out_log','session','session_delete','workout','workout_delete','coaching_feedback','renew_plan','comeback_restart','timezone','confirm_health','confirm_schedule','pain_triage']);
+const PRESERVE_ADAPTATIONS_ACTIONS=new Set(['water','steps','activity','notification_preferences','voice_coaching_preferences','workout_ui_mode','profile_update','food_favorite','grocery_toggle','grocery_batch_toggle','fasting_log','voluntary_fast_mode','cycle_gentle_session','body_measurement','streak_freeze','recipe_save','recipe_delete','cardio_log','cardio_delete','cycle_settings','post_feast_rebalance','delay_exercise_in_session','workout_equipment_prefs','muscle_recovery_calibrate','pre_session_clinical_gate']);
+const REBASE_ADAPTATIONS_ACTIONS=new Set([...PRESERVE_ADAPTATIONS_ACTIONS,'cycle_log','ramadan_mode','seasonal_flex','ad_hoc_exercise','open_workout_session','coaching_ack','coaching_decision','coaching_outcome','today_only_swap','pain_t24h_followup']);
 const ROUTINE_ENTITLEMENT_ACTIONS=new Set(['profile_clinical_update','profile_update','ramadan_mode','renew_plan','adaptation','commit_custom_meal_plan','generate','comeback_restart']);
 const MAX_BATCH_COMMANDS=25;
 const MAX_BATCH_BYTES=262144;
@@ -160,6 +160,7 @@ async function executeCommandStep(env,user,currentState,action,payload,currDate,
   await checkProOrQuotaAvailable(env.DB,currentState,user,{feature:'unlimited_meal_swaps',quotaKey:'meal_swap',windowKey:currDate,freeLimit:Math.max(0,2-alreadyStaged)},env);
  }
  const cmdInput=structuredClone(currentState);
+ for(const k of Object.keys(cmdInput)){if(k.startsWith('_last')||k==='_pendingPushSchedule')delete cmdInput[k];}
  if(ROUTINE_ENTITLEMENT_ACTIONS.has(action)){
   const ent=await resolveEntitlements(env.DB,currentState,user,currDate,env);
   cmdInput._resolvedProTier=env?.ENFORCE_PRO_ENTITLEMENTS!=='true'||ent.tier==='pro';
@@ -188,6 +189,19 @@ async function executeCommandStep(env,user,currentState,action,payload,currDate,
    const isSafetySwap=workoutSafetyIssues(currentState).some(x=>x.dayIndex===Number(payload?.dayIndex)&&x.exerciseId===payload?.exerciseId);
    if(!isSafetySwap){
     await stageQuota({feature:'unlimited_exercise_swaps',quotaKey:'exercise_swap',windowKey:weekKey,freeLimit:1});
+   }
+  }else if(action==='today_only_swap'){
+   const swapDate=payload?.date||currDate;
+   const dayIdx=Number(payload?.dayIndex??currentState.todayWorkoutOverrides?.[swapDate]?.dayIndex);
+   const exId=payload?.exerciseId;
+   const isPlanSafetySwap=workoutSafetyIssues(currentState).some(x=>x.dayIndex===dayIdx&&x.exerciseId===exId);
+   const targetDay=currentState.workoutPlan?.days?.find(d=>d.dayIndex===dayIdx);
+   const targetEx=targetDay?.exercises?.find(e=>e.id===exId);
+   const activeShields=Object.entries(currentState.jointShields||{}).filter(([,sh])=>sh&&Date.parse(sh.expiresAt)>clockNow()).map(([r])=>r);
+   const isShieldSafetySwap=Boolean(targetEx&&activeShields.length&&muscleRegions(targetEx).some(r=>activeShields.includes(r)));
+   const isPainReason=['pain','injury','joint_shield','clinical_safety'].includes(String(payload?.reason||'').toLowerCase());
+   if(!isPlanSafetySwap&&!isShieldSafetySwap&&!isPainReason){
+    await stageQuota({feature:'today_only_workout_swap'});
    }
   }else if(action==='renew_plan'&&payload?.earlyRenew===true){
    await stageQuota({feature:'unlimited_plan_renewals'});
@@ -1326,7 +1340,11 @@ async function handleWorkerFetch(request,env,url,reqId){
     const limit=url.searchParams.get('limit')==null?12:integer(url.searchParams.get('limit'),1,30,'limit');
     return json(mealComponentAlternatives(s,mealId,componentKey,limit),200,{},reqId);
    }
-   if(url.pathname==='/v1/exercise-alternatives')return json({items:exerciseAlternatives(s,url.searchParams.get('dayIndex'),url.searchParams.get('exerciseId')).map(enrichExercise)},200,{},reqId);
+   if(url.pathname==='/v1/exercise-alternatives'){
+    const rawExcludeRegions=url.searchParams.get('excludeJointStressRegions');
+    const excludeJointStressRegions=rawExcludeRegions?rawExcludeRegions.split(',').map(r=>r.trim()).filter(Boolean):[];
+    return json({items:exerciseAlternatives(s,url.searchParams.get('dayIndex'),url.searchParams.get('exerciseId'),{excludeJointStressRegions,noJumpMode:Boolean(s.workoutEquipmentPrefs?.noJumpMode)}).map(enrichExercise)},200,{},reqId);
+   }
    if(url.pathname==='/v1/plans')return json({items:s.planRefs||[]},200,{},reqId);
    if(url.pathname.startsWith('/v1/plans/')){
     const rest=url.pathname.slice(10);
@@ -1541,6 +1559,7 @@ async function handleWorkerFetch(request,env,url,reqId){
    const seenInBatch=new Map();
    const batchEntries=[];
    const pendingQuotas=[];
+   const batchPendingPushes=[];
    const results=[];
    const batchCalibrationEvents=[];
    let lastBatchPropagationSummary=null;
@@ -1579,7 +1598,10 @@ async function handleWorkerFetch(request,env,url,reqId){
      const entityIdStr=primaryEntityId!=null?String(primaryEntityId):null;
      batchEntries.push({key:item.key,digest:item.intentDigest,action:item.action,payload:item.payload,revision:nextState.revision,at:itemAt,deltas:itemDeltas});
      seenInBatch.set(item.key,{digest:item.intentDigest,revision:nextState.revision,entityId:entityIdStr,affected:itemDeltas});
-     results.push({index:item.index,idempotencyKey:item.key,action:item.action,status:'applied',revision:nextState.revision,...(entityIdStr!=null?{entityId:entityIdStr}:{}),...(nextState._lastPainResponse?{painResponse:nextState._lastPainResponse}:{}),affected:itemDeltas});
+     if(nextState._pendingPushSchedule){
+      batchPendingPushes.push({...nextState._pendingPushSchedule,locale:nextState.profile?.locale||'en',userName:nextState.profile?.name||''});
+     }
+     results.push({index:item.index,idempotencyKey:item.key,action:item.action,status:'applied',revision:nextState.revision,...(entityIdStr!=null?{entityId:entityIdStr}:{}),...(nextState._lastPainResponse?{painResponse:nextState._lastPainResponse}:{}),...(nextState._lastPainTriage?{painTriage:nextState._lastPainTriage}:{}),...(nextState._lastWorkoutAutoReg?{workoutAutoReg:nextState._lastWorkoutAutoReg}:{}),...(nextState._lastClinicalGate?{clinicalGate:nextState._lastClinicalGate}:{}),...(nextState._lastComebackProtocol?{comebackProtocol:nextState._lastComebackProtocol}:{}),affected:itemDeltas});
      if(Array.isArray(nextState._lastCalibrationEvents)&&nextState._lastCalibrationEvents.length){
       batchCalibrationEvents.push(...nextState._lastCalibrationEvents);
      }else if(item.action==='profile_clinical_update'&&Array.isArray(nextState.lastCalibrationEvents)&&nextState.lastCalibrationEvents.length){
@@ -1638,6 +1660,18 @@ async function handleWorkerFetch(request,env,url,reqId){
      await env.DB.prepare('UPDATE coaching_push_tokens SET timezone=?, locale=COALESCE(?,locale), updated_at=? WHERE user_id=?').bind(workingState.profile.timezone,workingState.profile.locale||null,isoNow(),user).run().catch(()=>{});
     }
     for(const q of pendingQuotas)await incrementQuotaUsage(env.DB,user,q.quotaKey,q.windowKey).catch(()=>{});
+    for(const sched of batchPendingPushes){
+     await enqueuePushNotification(env,{
+      userId:user,
+      trigger:sched.trigger,
+      logicalDate:sched.logicalDate,
+      locale:sched.locale,
+      userName:sched.userName,
+      nextAttemptAt:sched.nextAttemptAt,
+      coalescePayload:sched.coalescePayload===true,
+      extraParams:sched.extraParams||{}
+     },clockNow()).catch(err=>logEvent('warn','push_schedule_failed',{details:{trigger:sched.trigger,error:String(err?.message||err)}}));
+    }
     badgeEval=await syncAndEvaluateBadges(env.DB,workingState,user,clockNow()).catch(()=>({newlyUnlockedBadges:[]}));
    }
 
@@ -1717,6 +1751,19 @@ async function handleWorkerFetch(request,env,url,reqId){
   if(['timezone','generate','profile_update','profile_clinical_update'].includes(body.action)&&next.profile?.timezone){
    await env.DB.prepare('UPDATE coaching_push_tokens SET timezone=?, locale=COALESCE(?,locale), updated_at=? WHERE user_id=?').bind(next.profile.timezone,next.profile.locale||null,isoNow(),user).run().catch(()=>{});
   }
+  if(next._pendingPushSchedule){
+   const sched=next._pendingPushSchedule;
+   await enqueuePushNotification(env,{
+    userId:user,
+    trigger:sched.trigger,
+    logicalDate:sched.logicalDate,
+    locale:next.profile?.locale||'en',
+    userName:next.profile?.name||'',
+    nextAttemptAt:sched.nextAttemptAt,
+    coalescePayload:sched.coalescePayload===true,
+    extraParams:sched.extraParams||{}
+   },clockNow()).catch(err=>logEvent('warn','push_schedule_failed',{details:{trigger:sched.trigger,error:String(err?.message||err)}}));
+  }
   const badgeEval=await syncAndEvaluateBadges(env.DB,next,user,clockNow()).catch(()=>({newlyUnlockedBadges:[]}));
 
   const nextDate=localDate(clockNow(),next.profile?.timezone||tz);
@@ -1725,7 +1772,7 @@ async function handleWorkerFetch(request,env,url,reqId){
    return json(presentReceipt(next,body.action,body.payload,false,{newlyUnlockedBadges:badgeEval.newlyUnlockedBadges}),200,{ETag:nextEtag},reqId);
   }
   const nextEnt=await resolveEntitlements(env.DB,next,user,nextDate,env);
-  return json({...present({...next,plans:next.plans.filter(p=>p.id===next.active_plan_id)},{entitlements:nextEnt}),...(next._lastPainResponse?{painResponse:next._lastPainResponse}:{}),newlyUnlockedBadges:badgeEval.newlyUnlockedBadges},200,{ETag:nextEtag},reqId);
+  return json({...present({...next,plans:next.plans.filter(p=>p.id===next.active_plan_id)},{entitlements:nextEnt}),...(next._lastPainResponse?{painResponse:next._lastPainResponse}:{}),...(next._lastPainTriage?{painTriage:next._lastPainTriage}:{}),...(next._lastWorkoutAutoReg?{workoutAutoReg:next._lastWorkoutAutoReg}:{}),...(next._lastClinicalGate?{clinicalGate:next._lastClinicalGate}:{}),...(next._lastComebackProtocol?{comebackProtocol:next._lastComebackProtocol}:{}),newlyUnlockedBadges:badgeEval.newlyUnlockedBadges},200,{ETag:nextEtag},reqId);
  }catch(error){
   if(!error.status&&(error instanceof TypeError||error instanceof ReferenceError)){
    logEvent('error','unhandled_runtime_error',{requestId:reqId,path:url.pathname,method:request.method,status:500,details:{errorType:error.name}});

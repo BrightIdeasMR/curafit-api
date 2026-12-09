@@ -15,9 +15,10 @@ import { apiError } from '../coaching-error.mjs';
 import {
   catalog,
   INJURY_POLICY_VERSION,
-  regionForMuscle,
   primaryRegions,
   muscleRegions,
+  classifyExerciseRegionCredits,
+  resolveCompoundingClinicalConstraints,
   exerciseSafetyConflictDetails,
   isFriendlyForInjuries,
   equipmentAllowed,
@@ -39,7 +40,7 @@ const MEV_MAV_BY_LEVEL = Object.freeze({
   advanced: { mev: 12, mav: 18 }
 });
 
-function pickSafeAlternatives(sourceEx, injuries, profile, prefs, location, excludedIds, limit = 3) {
+function pickSafeAlternatives(sourceEx, injuries, profile, prefs, location, excludedIds, limit = 3, safetyOpts = {}) {
   const targetRegions = new Set(primaryRegions(sourceEx));
   const level = prefs?.fitnessLevel || 'beginner';
   const candidates = catalog.exercises
@@ -50,7 +51,7 @@ function pickSafeAlternatives(sourceEx, injuries, profile, prefs, location, excl
       ['weight_reps', 'bodyweight_reps'].includes(cand.tracking) &&
       (level === 'advanced' || cand.difficulty !== 'advanced') &&
       (level !== 'beginner' || cand.difficulty === 'beginner') &&
-      isFriendlyForInjuries(cand, injuries, profile) &&
+      isFriendlyForInjuries(cand, injuries, profile, safetyOpts) &&
       equipmentAllowed(cand, prefs, location) &&
       primaryRegions(cand).some(r => targetRegions.has(r))
     )
@@ -165,6 +166,9 @@ export function validateCustomWorkoutPlan(s, body = {}, now = clockNow()) {
   const profile = s?.profile ? effectiveProfileWithLiveAge(s.profile, localDate(now, tz)) : {};
   const level = prefs.fitnessLevel || 'beginner';
   const band = MEV_MAV_BY_LEVEL[level] || MEV_MAV_BY_LEVEL.beginner;
+  const safetyOpts = { noJumpMode: Boolean(s?.workoutEquipmentPrefs?.noJumpMode) };
+  const constraints = resolveCompoundingClinicalConstraints(profile, prefs, safetyOpts);
+  const effectiveMav = Math.max(4, Math.round(band.mav * constraints.mrvMultiplier * 10) / 10);
 
   const conflicts = [];
   const setsByRegion = Object.fromEntries(Object.keys(MUSCLE_REGIONS).map(r => [r, 0]));
@@ -181,7 +185,7 @@ export function validateCustomWorkoutPlan(s, body = {}, now = clockNow()) {
     });
     for (const ex of day.exercises) {
       totalWeeklySets += ex.sets;
-      const safety = exerciseSafetyConflictDetails(ex, injuries, profile);
+      const safety = exerciseSafetyConflictDetails(ex, injuries, profile, safetyOpts);
       if (!safety.safe) {
         const en = enrichExercise(ex);
         conflicts.push({
@@ -195,21 +199,16 @@ export function validateCustomWorkoutPlan(s, body = {}, now = clockNow()) {
           message: safety.blocked
             ? `${ex.name} is contraindicated during pregnancy and must be replaced with a maternal-safe exercise.`
             : `${ex.name} conflicts with your declared safety profile (${safety.reasons.join(', ')}); swap with a safer alternative or acknowledge explicitly to keep it.`,
-          safeAlternatives: pickSafeAlternatives(ex, injuries, profile, prefs, day.location, dayExIds, 3)
+          safeAlternatives: pickSafeAlternatives(ex, injuries, profile, prefs, day.location, dayExIds, 3, safetyOpts)
         });
       }
 
-      const primarySet = new Set();
-      const secondarySet = new Set();
-      for (const m of ex.muscles || []) {
-        const reg = regionForMuscle(m.muscle_id);
-        if (!Object.hasOwn(MUSCLE_REGIONS, reg)) continue;
-        if (m.role === 'primary') primarySet.add(reg);
-        else secondarySet.add(reg);
+      const { primary, synergist } = classifyExerciseRegionCredits(ex);
+      for (const r of primary) {
+        if (Object.hasOwn(setsByRegion, r)) setsByRegion[r] += ex.sets;
       }
-      for (const r of primarySet) setsByRegion[r] += ex.sets;
-      for (const r of secondarySet) {
-        if (!primarySet.has(r)) setsByRegion[r] += ex.sets * 0.5;
+      for (const r of synergist) {
+        if (Object.hasOwn(setsByRegion, r)) setsByRegion[r] += ex.sets * 0.5;
       }
     }
   }
@@ -217,9 +216,9 @@ export function validateCustomWorkoutPlan(s, body = {}, now = clockNow()) {
   const weeklyMuscleVolume = Object.keys(MUSCLE_REGIONS).map(region => {
     const plannedSets = Math.round((setsByRegion[region] || 0) * 10) / 10;
     let status = 'optimal';
-    if (plannedSets > band.mav) status = 'over_mav';
+    if (plannedSets > effectiveMav) status = 'over_mav';
     else if (plannedSets < band.mev) status = 'under_mev';
-    return { region, plannedSets, mev: band.mev, mav: band.mav, status };
+    return { region, plannedSets, mev: band.mev, mav: effectiveMav, status };
   });
 
   const imbalanceWarnings = [];

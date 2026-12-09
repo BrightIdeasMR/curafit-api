@@ -43,9 +43,15 @@ export function sessionCompletion(s,session){
  const override=session.date&&s?.todayWorkoutOverrides?.[session.date];
  const expected=session.expectedExercises||(override?.exercises?.length?override.exercises.map(e=>({exerciseId:e.id,sets:e.sets,progressionKey:e.progressionKey||`ovr:${override.id}:${e.id}`,requiresBothSides:eachSide(e),overrideId:override.id})):(session.planId===plan?.id?plan.days.find(d=>d.dayIndex===session.dayIndex)?.exercises.map(e=>({exerciseId:e.id,sets:e.sets,progressionKey:e.progressionKey,requiresBothSides:eachSide(e)})):null));
  if(!expected?.length)return {completionRatio:0,expectedSets:0,actualSets:0,completedSets:0,unilateralIncompleteExerciseIds:[]};
+ const painStopped=new Set(Array.isArray(s?.painStoppedExercises?.[session.date])?s.painStoppedExercises[session.date]:[]);
+ const painExemptedExerciseIds=[];
  let actualSets=0,completedSets=0,total=0;
  const unilateralIncompleteExerciseIds=[];
  for(const e of expected){
+  if(painStopped.has(e.exerciseId)){
+   painExemptedExerciseIds.push(e.exerciseId);
+   continue;
+  }
   total+=e.sets;
   // Match exact planId, overrideId, OR shared progressionKey on same date/dayIndex so mid-session replace_exercise & travel overrides stay linked (X-21)
   const log=(s.workoutLogs||[]).filter(l=>!l.adHoc&&l.date===session.date&&l.dayIndex===session.dayIndex&&l.exerciseId===e.exerciseId&&(l.planId===session.planId||(e.overrideId&&l.overrideId===e.overrideId)||(e.progressionKey&&l.progressionKey===e.progressionKey))).sort((a,b)=>Date.parse(a.at)-Date.parse(b.at)).at(-1);
@@ -53,7 +59,7 @@ export function sessionCompletion(s,session){
   if(!e.requiresBothSides||log?.bothSides===true){completedSets+=performed;}
   else if(performed>0){unilateralIncompleteExerciseIds.push(e.exerciseId);}
  }
- return {completionRatio:total?completedSets/total:0,expectedSets:total,actualSets,completedSets,unilateralIncompleteExerciseIds};
+ return {completionRatio:total?completedSets/total:(painExemptedExerciseIds.length?1:0),expectedSets:total,actualSets,completedSets,unilateralIncompleteExerciseIds,...(painExemptedExerciseIds.length?{painExemptedExerciseIds}:{})};
 }
 export function reconcileSessions(s){
  for(const session of s.sessions||[]){

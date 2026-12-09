@@ -375,3 +375,8 @@ Generated automatically from [`contracts/error-codes.json`](../contracts/error-c
 | `KETO_VEGAN_INFEASIBLE` | `400` | No | — | Ketogenic nutrition requires non-nut protein pillars; add eggs, dairy, fish, or poultry, or choose a balanced or plant-forward diet. |
 | `REFERENCE_UNIT_ONLY` | `400` | No | `foodId` | This catalog item only supports reference portion units and cannot be switched to gram weight. |
 | `DUPLICATE_DAY_SESSION` | `409` | No | `date`, `dayIndex` | Another distinct workout day session is already logged on this date. |
+| `FAILURE_SET_CLINICALLY_BLOCKED` | `422` | No | — | Training to muscular failure is disabled for your clinical safety profile; keep 2 to 3 reps in reserve. |
+| `INVALID_PAIN_TRIAGE` | `400` | No | — | Pain triage requires a valid painLevel (0..10), painQuality, region, or follow-up outcome. |
+| `PAIN_FOLLOWUP_NOT_FOUND` | `404` | No | — | No pending 24-hour pain follow-up entry was found. |
+| `INVALID_EQUIPMENT_PREFS` | `400` | No | — | Workout equipment preferences must include valid minStepKg, homeMaxDumbbellKg, noJumpMode, or progressionMode values. |
+| `INVALID_CLINICAL_GATE` | `400` | No | — | Pre-session clinical safety readings must use valid numeric glucose, blood pressure, or clinical screening flags. |

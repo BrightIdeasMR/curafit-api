@@ -2,7 +2,7 @@ import {clockNow,isoNow,clockDate,clockTimeZone} from './clock.mjs';
 import {dateOffset,localDate,needsHealthConfirmation,needsScheduleConfirmation,isPregnantStatus,effectiveProfileWithLiveAge} from '../coaching-shared.mjs';
 import {sessionCompletion,workingSetsOf} from './training-state.mjs';
 import {chronologicalExposures} from './recovery.mjs';
-import {regionForMuscle,muscleRegions,eachSide,repetitionSeconds,computeWeeklyVolumeBreakdown} from './workouts.mjs';
+import {regionForMuscle,muscleRegions,eachSide,repetitionSeconds,computeWeeklyVolumeBreakdown,resolveCompoundingClinicalConstraints} from './workouts.mjs';
 import {usesKg} from '../exercise-load.mjs';
 export function volumeReview(s,readiness,now=clockNow()){
  const tz=s?.profile?.timezone||clockTimeZone();
@@ -24,10 +24,12 @@ export function volumeReview(s,readiness,now=clockNow()){
  const completed=new Set(sessions.map(x=>x.date));
  if(completed.size<Math.ceil(plan.days.length*2*.8))return hold('Complete at least 80% of scheduled sessions over the past 2 weeks before adding weekly volume.','INSUFFICIENT_SESSION_ADHERENCE');
  const fitnessLevel=s.onboarding?.workoutPrefs?.fitnessLevel||'intermediate';
- const mavCap=({beginner:10,intermediate:14,advanced:18})[fitnessLevel]||14;
+ const baseMavCap=({beginner:10,intermediate:14,advanced:18})[fitnessLevel]||14;
  const liveProfile=s.profile?effectiveProfileWithLiveAge(s.profile,today):{};
+ const clinicalConstraints=resolveCompoundingClinicalConstraints(liveProfile,s.onboarding?.workoutPrefs||{},{noJumpMode:Boolean(s?.workoutEquipmentPrefs?.noJumpMode)});
+ const mavCap=Math.max(4,Math.round(baseMavCap*clinicalConstraints.mrvMultiplier*10)/10);
  const diseases=Array.isArray(liveProfile.diseases)?liveProfile.diseases:[];
- const hasClinicalSetCap=Boolean(liveProfile.seniorMode||Number(liveProfile.age)>=70||isPregnantStatus(liveProfile.maternalStatus)||liveProfile.maternalStatus==='postpartum_rebuilding'||diseases.includes('hypertension')||diseases.includes('kidney')||diseases.includes('gout'));
+ const hasClinicalSetCap=Boolean(liveProfile.seniorMode||Number(liveProfile.age)>=70||isPregnantStatus(liveProfile.maternalStatus)||liveProfile.maternalStatus==='postpartum_rebuilding'||diseases.includes('hypertension')||diseases.includes('kidney')||diseases.includes('gout')||clinicalConstraints.hasGlp1);
  const maxExerciseSets=hasClinicalSetCap?3:(fitnessLevel==='advanced'?5:4);
  const minRegionSets=plan.days.length<=2?3:5;
  const volumeBreakdown=plan.weeklyVolumeBreakdown||computeWeeklyVolumeBreakdown(plan.days);

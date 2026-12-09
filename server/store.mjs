@@ -303,7 +303,7 @@ export function deriveSyncDeltas(state,action,payload={},nowIso=isoNow(),previou
   for(const [id,item]of after)if(canonicalJson(before.get(id))!==canonicalJson(item))deltas.push({entityType:type,entityId:id,op:'upsert',payload:item});
   for(const [id]of before)if(!after.has(id))deltas.push({entityType:type,entityId:id,op:'delete',payload:{id,deletedAt:nowIso}});
  }
- const roots=[['profile',{profile:state.profile,preferences:state.preferences,onboarding:state.onboarding},{profile:previousState.profile,preferences:previousState.preferences,onboarding:previousState.onboarding}],['coaching_review',{lastReview:state.lastReview,adaptations:state.adaptations},{lastReview:previousState.lastReview,adaptations:previousState.adaptations}],['settings',{notificationPreferences:state.notificationPreferences,voiceCoachingPreferences:state.voiceCoachingPreferences,entitlements:state.entitlements,fastingState:state.fastingState,ramadanMode:state.ramadanMode,voluntaryFastMode:state.voluntaryFastMode||null,seasonalFlex:state.seasonalFlex,routineMealProfile:state.routineMealProfile||null,groceryChecks:state.groceryChecks,streakFreezes:state.streakFreezes,cycleSettings:state.cycleSettings,coachingPause:state.coachingPause||null,todayWorkoutOverrides:state.todayWorkoutOverrides||{},flexDates:state.flexDates||[],sessionAdjustment:state.sessionAdjustment||null,scheduleOverrides:state.scheduleOverrides||[]},{notificationPreferences:previousState.notificationPreferences,voiceCoachingPreferences:previousState.voiceCoachingPreferences,entitlements:previousState.entitlements,fastingState:previousState.fastingState,ramadanMode:previousState.ramadanMode,voluntaryFastMode:previousState.voluntaryFastMode||null,seasonalFlex:previousState.seasonalFlex,routineMealProfile:previousState.routineMealProfile||null,groceryChecks:previousState.groceryChecks,streakFreezes:previousState.streakFreezes,cycleSettings:previousState.cycleSettings,coachingPause:previousState.coachingPause||null,todayWorkoutOverrides:previousState.todayWorkoutOverrides||{},flexDates:previousState.flexDates||[],sessionAdjustment:previousState.sessionAdjustment||null,scheduleOverrides:previousState.scheduleOverrides||[]}]];
+ const roots=[['profile',{profile:state.profile,preferences:state.preferences,onboarding:state.onboarding},{profile:previousState.profile,preferences:previousState.preferences,onboarding:previousState.onboarding}],['coaching_review',{lastReview:state.lastReview,adaptations:state.adaptations},{lastReview:previousState.lastReview,adaptations:previousState.adaptations}],['settings',{notificationPreferences:state.notificationPreferences,voiceCoachingPreferences:state.voiceCoachingPreferences,entitlements:state.entitlements,fastingState:state.fastingState,ramadanMode:state.ramadanMode,voluntaryFastMode:state.voluntaryFastMode||null,seasonalFlex:state.seasonalFlex,routineMealProfile:state.routineMealProfile||null,groceryChecks:state.groceryChecks,streakFreezes:state.streakFreezes,cycleSettings:state.cycleSettings,coachingPause:state.coachingPause||null,todayWorkoutOverrides:state.todayWorkoutOverrides||{},flexDates:state.flexDates||[],sessionAdjustment:state.sessionAdjustment||null,scheduleOverrides:state.scheduleOverrides||[],workoutEquipmentPrefs:state.workoutEquipmentPrefs||null,exerciseEquipmentPrefs:state.exerciseEquipmentPrefs||null,jointShields:state.jointShields||null,pendingPainFollowups:state.pendingPainFollowups||null,muscleRecoveryCalibrations:state.muscleRecoveryCalibrations||null,todaySessionReorders:state.todaySessionReorders||null,painStoppedExercises:state.painStoppedExercises||null},{notificationPreferences:previousState.notificationPreferences,voiceCoachingPreferences:previousState.voiceCoachingPreferences,entitlements:previousState.entitlements,fastingState:previousState.fastingState,ramadanMode:previousState.ramadanMode,voluntaryFastMode:previousState.voluntaryFastMode||null,seasonalFlex:previousState.seasonalFlex,routineMealProfile:previousState.routineMealProfile||null,groceryChecks:previousState.groceryChecks,streakFreezes:previousState.streakFreezes,cycleSettings:previousState.cycleSettings,coachingPause:previousState.coachingPause||null,todayWorkoutOverrides:previousState.todayWorkoutOverrides||{},flexDates:previousState.flexDates||[],sessionAdjustment:previousState.sessionAdjustment||null,scheduleOverrides:previousState.scheduleOverrides||[],workoutEquipmentPrefs:previousState.workoutEquipmentPrefs||null,exerciseEquipmentPrefs:previousState.exerciseEquipmentPrefs||null,jointShields:previousState.jointShields||null,pendingPainFollowups:previousState.pendingPainFollowups||null,muscleRecoveryCalibrations:previousState.muscleRecoveryCalibrations||null,todaySessionReorders:previousState.todaySessionReorders||null,painStoppedExercises:previousState.painStoppedExercises||null}]];
  for(const [type,value,before]of roots)if(canonicalJson(value)!==canonicalJson(before))deltas.push({entityType:type,entityId:type,op:'upsert',payload:value});
  const oldNutrition=previousState.plans?.find(p=>p.id===previousState.active_plan_id),nutrition=state.plans?.find(p=>p.id===state.active_plan_id);
  if(canonicalJson(nutrition)!==canonicalJson(oldNutrition))deltas.push({entityType:'nutrition_plan',entityId:nutrition?.id||'active',op:nutrition?'upsert':'delete',payload:nutrition?{planId:nutrition.id,requiresFetch:true}:null});
@@ -347,6 +347,17 @@ export async function saveAccount(db,user,state,previousRevision,{key,digest,act
  for(const [k,v] of Object.entries(state.todayWorkoutOverrides||{})){
   if(k>=overrideCutoff)boundedTodayOverrides[k]=v;
  }
+ const boundDateMap=src=>{
+  if(!src||typeof src!=='object')return src;
+  const out={};
+  for(const [k,v] of Object.entries(src)){
+   if(k>=overrideCutoff)out[k]=v;
+  }
+  return out;
+ };
+ const boundedReorders=boundDateMap(state.todaySessionReorders);
+ const boundedPainStopped=boundDateMap(state.painStoppedExercises);
+ const boundedGateLogs=Array.isArray(state.preSessionGateLogs)?state.preSessionGateLogs.slice(-20):undefined;
  const schedCutoff=dateOffset(todayStr,-60);
  const activeWpId=state.workoutPlan?.id||null;
  const boundedScheduleOverrides=(state.scheduleOverrides||[]).filter(o=>(activeWpId&&o.planId===activeWpId)||(o.toDate&&o.toDate>=schedCutoff)||(o.fromDate&&o.fromDate>=schedCutoff)).slice(-60);
@@ -357,6 +368,9 @@ export async function saveAccount(db,user,state,previousRevision,{key,digest,act
   history:boundedHistory,
   adaptations:boundedAdaptations,
   todayWorkoutOverrides:boundedTodayOverrides,
+  ...(boundedReorders?{todaySessionReorders:boundedReorders}:{}),
+  ...(boundedPainStopped?{painStoppedExercises:boundedPainStopped}:{}),
+  ...(boundedGateLogs?{preSessionGateLogs:boundedGateLogs}:{}),
   scheduleOverrides:boundedScheduleOverrides,
   flexDates:boundedFlexDates,
   _commitToken:commitToken,

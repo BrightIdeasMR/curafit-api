@@ -258,6 +258,16 @@ export const presentBootstrap=(s,extras={})=>{
   cycleState,
   ...(s.coachingPause?{coachingPause:s.coachingPause}:{}),
   ...(s.todayWorkoutOverrides?.[currDate]?{todayWorkoutOverride:s.todayWorkoutOverrides[currDate]}:{}),
+  ...(s.workoutEquipmentPrefs?{workoutEquipmentPrefs:s.workoutEquipmentPrefs}:{}),
+  ...(()=>{
+   const nowMs=clockNow();
+   const activeShields=Object.fromEntries(Object.entries(s.jointShields||{}).filter(([,v])=>v?.expiresAt&&Date.parse(v.expiresAt)>nowMs));
+   return Object.keys(activeShields).length?{jointShields:activeShields}:{};
+  })(),
+  ...(()=>{
+   const pendingFups=Object.fromEntries(Object.entries(s.pendingPainFollowups||{}).filter(([,v])=>v?.status==='pending'));
+   return Object.keys(pendingFups).length?{pendingPainFollowups:pendingFups}:{};
+  })(),
   newlyUnlockedBadges:extras.newlyUnlockedBadges||[],
   eligibility:buildEligibilityStatusBlock(needsHealth,parqBlocked,needsSchedule),
   ...(calibrationMetadata?{calibrationMetadata}:{}),
@@ -368,6 +378,10 @@ export const presentReceipt=(s,action,payload={},replayed=false,extras={})=>{
   ...(Array.isArray(s._lastCalibrationEvents)&&s._lastCalibrationEvents.length?{calibrationEvents:s._lastCalibrationEvents}:(action==='profile_clinical_update'&&Array.isArray(s.lastCalibrationEvents)?{calibrationEvents:s.lastCalibrationEvents}:{})),
   ...(s._lastPropagationSummary?{propagationSummary:s._lastPropagationSummary}:(action==='profile_clinical_update'&&s.lastPropagationSummary?{propagationSummary:s.lastPropagationSummary}:{})),
   ...(s._lastPainResponse?{painResponse:s._lastPainResponse}:{}),
+  ...(s._lastPainTriage?{painTriage:s._lastPainTriage}:{}),
+  ...(s._lastWorkoutAutoReg?{workoutAutoReg:s._lastWorkoutAutoReg}:{}),
+  ...(s._lastClinicalGate?{clinicalGate:s._lastClinicalGate}:{}),
+  ...(s._lastComebackProtocol?{comebackProtocol:s._lastComebackProtocol}:{}),
   ...(specialistHighlights?{specialistHighlights}:{}),
   newlyUnlockedBadges:extras.newlyUnlockedBadges||[],
   affected:deltas

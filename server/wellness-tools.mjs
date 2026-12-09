@@ -454,6 +454,10 @@ export function logCardioSession(s, p = {}) {
   const estimatedKcal = caloriesKcal != null
     ? caloriesKcal
     : estimateCardioKcal(modality, intensity, durNum, resolveEffectiveWeightKg(s));
+  const watchCaloriesEatBackBlocked = !(intensity === 'vigorous' && durNum > 75);
+  const eatBackGuidanceCode = watchCaloriesEatBackBlocked
+    ? 'CARDIO_EAT_BACK_BLOCKED_DEFAULT'
+    : 'CARDIO_ENDURANCE_FUEL_OPTIONAL';
   const safetyCaution = evaluateCardioSafetyCaution(s, modality);
   const interferenceNote = evaluateCardioInterference(s, date, intensity, modality, durNum);
   const now = isoNow();
@@ -466,6 +470,8 @@ export function logCardioSession(s, p = {}) {
     distanceKm,
     estimatedKcal,
     caloriesSource: caloriesKcal != null ? 'user_or_wearable' : 'met_estimate',
+    watchCaloriesEatBackBlocked,
+    eatBackGuidanceCode,
     source,
     externalRecordId,
     notes,

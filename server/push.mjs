@@ -281,6 +281,26 @@ export function formatPushNotification(trigger, { locale = 'en', userName = '', 
           ? `${arGreeting}فريق مختصي CuraFit جهّز لك ملاحظة يومية هادئة لتوازن يومك داخل التطبيق.`
           : `${arGreeting}فريق مختصي CuraFit جهّز لك ملاحظة يومية هادئة للتوازن والترطيب داخل التطبيق.`
       }
+    },
+    pain_t24h_followup: {
+      en: {
+        title: '24-Hour Joint Check-In',
+        body: `${enGreeting}how is your joint feeling today after yesterday's adjustment? Tap to check in with the CuraFit Specialist Team.`
+      },
+      ar: {
+        title: 'متابعة أمان المفصل بعد 24 ساعة',
+        body: `${arGreeting}كيف تشعر بمفصلك اليوم بعد مرور 24 ساعة؟ افتح التطبيق لتأكيد حالتك مع فريق مختصي CuraFit.`
+      }
+    },
+    diabetes_48h_inactivity: {
+      en: {
+        title: 'Gentle Movement Check-In',
+        body: `${enGreeting}a calm 10-minute walk today helps support steady energy and recovery. Open your plan when ready.`
+      },
+      ar: {
+        title: 'متابعة نشاط هادئة',
+        body: `${arGreeting}مشي هادئ لمدة 10 دقائق اليوم يدعم توازن طاقتك وتعافيك. افتح خطتك وقتما يناسبك.`
+      }
     }
   };
   const entry = messages[trigger] || messages.daily_checkin_reminder;
@@ -495,6 +515,7 @@ export async function enqueuePushNotification(env, job, nowMs = Date.now()) {
   const outboxId = generateOutboxId();
   const nowIso = new Date(nowMs).toISOString();
   const maxAttempts = Number(job.maxAttempts || PUSH_OUTBOX_MAX_ATTEMPTS);
+  const nextAttemptAt = Number.isFinite(Number(job.nextAttemptAt)) ? Number(job.nextAttemptAt) : nowMs;
 
   try {
     const res = await env.DB.prepare(
@@ -510,12 +531,23 @@ export async function enqueuePushNotification(env, job, nowMs = Date.now()) {
       copy.locale,
       JSON.stringify(payload),
       maxAttempts,
-      nowMs,
+      nextAttemptAt,
       nowIso,
       nowIso
     ).run();
     const inserted = Number(res?.meta?.changes ?? res?.changes ?? 0) > 0;
     if (!inserted) {
+      if (job.coalescePayload === true) {
+        await env.DB.prepare(
+          `UPDATE push_dispatch_outbox
+           SET payload_json = ?, locale = ?, next_attempt_at = ?, updated_at = ?
+           WHERE dedupe_key = ? AND status = 'queued'`
+        ).bind(JSON.stringify(payload), copy.locale, nextAttemptAt, nowIso, dedupeKey).run().catch(() => {});
+        logEvent('info', 'push_outbox_coalesced', {
+          details: { trigger: job.trigger, dedupeKey, nextAttemptAt }
+        });
+        return { enqueued: false, duplicate: false, coalesced: true, outboxId: null, dedupeKey };
+      }
       logEvent('info', 'push_outbox_duplicate_skipped', {
         details: { trigger: job.trigger, dedupeKey }
       });
@@ -528,7 +560,7 @@ export async function enqueuePushNotification(env, job, nowMs = Date.now()) {
     throw err;
   }
 
-  if (env?.PUSH_QUEUE && typeof env.PUSH_QUEUE.send === 'function') {
+  if (nextAttemptAt <= nowMs && env?.PUSH_QUEUE && typeof env.PUSH_QUEUE.send === 'function') {
     await env.PUSH_QUEUE.send({
       outboxId,
       dedupeKey,
@@ -541,6 +573,7 @@ export async function enqueuePushNotification(env, job, nowMs = Date.now()) {
     details: {
       trigger: job.trigger,
       locale: copy.locale,
+      deferred: nextAttemptAt > nowMs,
       mode: env?.PUSH_QUEUE?.send ? 'cloudflare_queue' : 'd1_outbox'
     }
   });
@@ -869,8 +902,9 @@ export async function runScheduledNotifications(env, nowMs = Date.now()) {
       const targetSaverMinsPre = quietStartMinsPre >= 18 * 60 ? Math.min(defaultSaverMinsPre, quietStartMinsPre - 60) : defaultSaverMinsPre;
       const saverHourPre = Math.floor(targetSaverMinsPre / 60);
       const needsWorkoutCheck = !quiet && track !== 'nutrition_only' && prefs.workoutReminder !== false && hasWorkoutScheduledToday(account, today);
+      const hasDiabetesUser = Array.isArray(account?.profile?.diseases) && account.profile.diseases.some(d => ['diabetes', 'diabetes_t1', 'diabetes_t2'].includes(d));
       const needsFullHistory = hour === 14 || hour === saverHourPre || hour === 10;
-      const needsTodayLogs = hour === 9 || hour === 13 || hour === 15 || hour === 19 || needsWorkoutCheck;
+      const needsTodayLogs = hour === 9 || hour === 13 || hour === 15 || (hour === 16 && hasDiabetesUser) || hour === 19 || needsWorkoutCheck;
 
       if (account && account._normalizedStorageVersion >= 2 && (needsFullHistory || needsTodayLogs)) {
         try {
@@ -1046,6 +1080,20 @@ export async function runScheduledNotifications(env, nowMs = Date.now()) {
                 });
               }
             }
+          }
+        }
+        // 10. Diabetic 48h inactivity gentle movement check at 16:00 local (strictly zero disease disclosure on lock screen)
+        if (!coachingPaused && hasDiabetesUser && hour === 16 && account?.profile) {
+          const cutoff48Date = dateOffset(today, -1);
+          const hadWorkout = (account.workoutLogs || []).some(l => l.date >= cutoff48Date) || (account.sessions || []).some(x => x.date >= cutoff48Date && x.status !== 'missed');
+          const hadCardio = (account.cardioLogs || []).some(c => c.date >= cutoff48Date);
+          const hadSteps = (account.activityLogs || []).some(a => a.date >= cutoff48Date && Number(a.steps || 0) >= 1500);
+          if (!hadWorkout && !hadCardio && !hadSteps && !(await alreadyNoticed(env.DB, userId, 'push_notice_diabetes_movement', today))) {
+            triggers.push({
+              trigger: 'diabetes_48h_inactivity',
+              extraParams: { deepLink: 'curafit://today' },
+              dedupe: ['push_notice_diabetes_movement', today]
+            });
           }
         }
       }

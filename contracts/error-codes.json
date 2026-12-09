@@ -2273,6 +2273,36 @@
         "dayIndex"
       ],
       "retryable": false
+    },
+    "FAILURE_SET_CLINICALLY_BLOCKED": {
+      "httpStatus": 422,
+      "message": "Training to muscular failure is disabled for your clinical safety profile; keep 2 to 3 reps in reserve.",
+      "params": [],
+      "retryable": false
+    },
+    "INVALID_PAIN_TRIAGE": {
+      "httpStatus": 400,
+      "message": "Pain triage requires a valid painLevel (0..10), painQuality, region, or follow-up outcome.",
+      "params": [],
+      "retryable": false
+    },
+    "PAIN_FOLLOWUP_NOT_FOUND": {
+      "httpStatus": 404,
+      "message": "No pending 24-hour pain follow-up entry was found.",
+      "params": [],
+      "retryable": false
+    },
+    "INVALID_EQUIPMENT_PREFS": {
+      "httpStatus": 400,
+      "message": "Workout equipment preferences must include valid minStepKg, homeMaxDumbbellKg, noJumpMode, or progressionMode values.",
+      "params": [],
+      "retryable": false
+    },
+    "INVALID_CLINICAL_GATE": {
+      "httpStatus": 400,
+      "message": "Pre-session clinical safety readings must use valid numeric glucose, blood pressure, or clinical screening flags.",
+      "params": [],
+      "retryable": false
     }
   }
 }

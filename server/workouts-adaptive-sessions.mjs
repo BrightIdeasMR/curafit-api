@@ -25,13 +25,15 @@ import {
   isFriendlyForInjuries,
   regionForMuscle,
   muscleRegions,
+  primaryRegions,
+  classifyExerciseRegionCredits,
   scheduledSessions
 } from './workouts.mjs';
 import { enrichExercise } from './workouts-insights.mjs';
 import { workingSetsOf } from './training-state.mjs';
 import { accountRecovery } from './recovery.mjs';
 
-const VALID_OVERRIDE_MODES = new Set(['bodyweight_hotel', 'dumbbell_only']);
+const VALID_OVERRIDE_MODES = new Set(['bodyweight_hotel', 'dumbbell_only', 'express_gym', 'express_home', 'pre_iftar', 'no_jump_home']);
 const VALID_OVERRIDE_DURATIONS = new Set([20, 30, 45, 60]);
 const SET_TYPES = new Set(['normal', 'warmup', 'dropset', 'failure']);
 const EXERCISE_BY_ID = new Map(catalog.exercises.map(e => [e.id, e]));
@@ -40,6 +42,23 @@ const MEV_MAV_BY_LEVEL = Object.freeze({
   beginner: { mev: 6, mav: 10 },
   intermediate: { mev: 10, mav: 14 },
   advanced: { mev: 12, mav: 18 }
+});
+
+const TAU_BASE_HOURS = Object.freeze({
+  quadriceps: 56,
+  hamstrings: 58,
+  glutes: 52,
+  back: 48,
+  lower_back: 54,
+  chest: 46,
+  shoulders: 38,
+  neck: 34,
+  hips: 40,
+  biceps: 30,
+  triceps: 32,
+  forearms: 26,
+  calves: 28,
+  abs: 28
 });
 
 // ---------------------------------------------------------------------------
@@ -59,10 +78,10 @@ export function createTodaySessionOverride(s, body = {}, now = clockNow()) {
 
   const mode = String(body?.mode || 'bodyweight_hotel').trim();
   if (!VALID_OVERRIDE_MODES.has(mode)) {
-    throw apiError('VALIDATION_ERROR', 'mode must be bodyweight_hotel or dumbbell_only.', { status: 400 });
+    throw apiError('VALIDATION_ERROR', 'mode must be bodyweight_hotel, dumbbell_only, express_gym, express_home, pre_iftar, or no_jump_home.', { status: 400 });
   }
-  const durationMin = Number(body?.durationMin ?? 30);
-  if (!VALID_OVERRIDE_DURATIONS.has(durationMin)) {
+  const rawDurationMin = Number(body?.durationMin ?? 30);
+  if (!VALID_OVERRIDE_DURATIONS.has(rawDurationMin)) {
     throw apiError('VALIDATION_ERROR', 'durationMin must be 20, 30, 45, or 60.', { status: 400 });
   }
 
@@ -100,7 +119,15 @@ export function createTodaySessionOverride(s, body = {}, now = clockNow()) {
 
   const weekday = new Date(`${date}T12:00:00Z`).getUTCDay();
   const todaySched = scheduledSessions(s, date, 1).find(x => x.date === date) || null;
-  const homeEquipment = mode === 'dumbbell_only' ? ['dumbbells'] : ['none'];
+  const durationMin = mode === 'pre_iftar' ? Math.min(rawDurationMin, 45) : rawDurationMin;
+  const isGymMode = mode === 'express_gym' || (mode === 'pre_iftar' && prefs.workoutLocation === 'gym_only');
+  const workoutLocation = isGymMode ? 'gym_only' : 'home_only';
+  const homeEquipment = mode === 'dumbbell_only'
+    ? ['dumbbells']
+    : mode === 'bodyweight_hotel'
+      ? ['none']
+      : (Array.isArray(prefs.homeEquipment) && prefs.homeEquipment.length ? prefs.homeEquipment : ['none']);
+  const noJumpMode = mode === 'no_jump_home' || Boolean(s?.workoutEquipmentPrefs?.noJumpMode);
 
   // Build ephemeral 1-day safe replacement without mutating permanent s.workoutPlan!
   const tempPlan = workoutPlan({
@@ -108,17 +135,22 @@ export function createTodaySessionOverride(s, body = {}, now = clockNow()) {
     selectedWorkoutDays: [weekday],
     fitnessLevel: prefs.fitnessLevel || 'beginner',
     sessionDuration: durationMin,
-    workoutLocation: 'home_only',
+    workoutLocation,
     homeEquipment,
     workoutSplitPreference: 'full_body',
     injuries,
     diseases: liveProfile.diseases || [],
     age: liveProfile.age,
+    weight: liveProfile.weight,
+    height: liveProfile.height,
+    glp1Medication: Boolean(liveProfile.glp1Medication),
     seniorMode: Boolean(liveProfile.seniorMode),
     maternalStatus: liveProfile.maternalStatus || 'none',
     goal: liveProfile.goal || 'maintain',
     goalPace: liveProfile.goalPace || 'moderate',
-    recomposition: Boolean(liveProfile.recomposition)
+    recomposition: Boolean(liveProfile.recomposition),
+    noJumpMode,
+    overrideMode: mode
   });
 
   const day = tempPlan.days[0];
@@ -135,7 +167,7 @@ export function createTodaySessionOverride(s, body = {}, now = clockNow()) {
     mode,
     durationMin,
     focus: todaySched?.focus || day.focus || 'full_body',
-    location: 'home',
+    location: isGymMode ? 'gym' : 'home',
     isTemporaryOverride: true,
     permanentSplitPreserved: true,
     estimatedMinutes: day.estimatedMinutes || durationMin,
@@ -322,8 +354,30 @@ export function computeMuscleRecoveryHeatmap(s, dateParam = null, now = clockNow
   const todayStr = localDate(now, tz);
   const refMs = targetDate === todayStr ? now : Date.parse(`${targetDate}T23:59:59Z`);
 
+  const liveProfile = s?.profile ? effectiveProfileWithLiveAge(s.profile, targetDate) : {};
+  const recentCheckin = (s.checkins || [])
+    .filter(c => validDate(c.date) && c.date >= dateOffset(targetDate, -2) && c.date <= targetDate)
+    .sort((a, b) => a.date.localeCompare(b.date) || (Date.parse(a.at || '') || 0) - (Date.parse(b.at || '') || 0))
+    .at(-1) || null;
+  const checkinPainRegions = new Set(recentCheckin?.painRegions || []);
+
+  const sleepHours = recentCheckin?.sleepHours;
+  const sleepQuality = recentCheckin?.sleepQuality;
+  const mSleep = (Number.isFinite(sleepHours) && sleepHours < 6) || (Number.isFinite(sleepQuality) && sleepQuality <= 2)
+    ? 1.22
+    : (Number.isFinite(sleepHours) && sleepHours >= 7.5 && (!Number.isFinite(sleepQuality) || sleepQuality >= 4))
+      ? 0.90
+      : 1.0;
+  const mNutr = liveProfile.goal === 'lose' ? 1.12 : ['gain', 'muscle_gain'].includes(liveProfile.goal) ? 0.92 : 1.0;
+  const ageNum = Number(liveProfile.age);
+  const mAge = (ageNum >= 70 || liveProfile.seniorMode) ? 1.25 : ageNum >= 50 ? 1.12 : 1.0;
+  const mExp = experienceLevel === 'beginner' ? 1.15 : experienceLevel === 'advanced' ? 0.92 : 1.0;
+
+  const tauForRegion = region => (TAU_BASE_HOURS[region] || 40) * mSleep * mNutr * mAge * mExp;
+
   const weeklySetsByRegion = Object.fromEntries(Object.keys(MUSCLE_REGIONS).map(r => [r, 0]));
   const lastTrainedMsByRegion = Object.fromEntries(Object.keys(MUSCLE_REGIONS).map(r => [r, null]));
+  const decayedFatigueByRegion = Object.fromEntries(Object.keys(MUSCLE_REGIONS).map(r => [r, 0]));
   const recentPainSetByRegion = new Set();
 
   for (const l of s.workoutLogs || []) {
@@ -331,88 +385,203 @@ export function computeMuscleRecoveryHeatmap(s, dateParam = null, now = clockNow
     const ex = EXERCISE_BY_ID.get(l.exerciseId);
     if (!ex) continue;
     const logMs = Number.isFinite(Date.parse(l.at || '')) ? Date.parse(l.at) : Date.parse(`${l.date}T12:00:00Z`);
-    const within48h = (refMs - logMs) >= 0 && (refMs - logMs) <= 48 * 3600000;
+    const dtHours = Math.max(0, (refMs - logMs) / 3600000);
+    const within48h = (refMs - logMs) >= 0 && dtHours <= 48;
+    const within7d = (refMs - logMs) >= 0 && dtHours <= 168;
     const hasPainSet = Array.isArray(l.sets) && l.sets.some(set => set.pain === true) && within48h;
     const ws = workingSetsOf(l.sets);
     if (!ws.length && !hasPainSet) continue;
 
     const inWeek = l.date >= weekStart && l.date <= targetDate;
+    const { primary, synergist, stabilizer } = classifyExerciseRegionCredits(ex);
 
-    const primarySet = new Set();
-    const secondarySet = new Set();
-    for (const m of ex.muscles || []) {
-      const reg = regionForMuscle(m.muscle_id);
-      if (!Object.hasOwn(MUSCLE_REGIONS, reg)) continue;
-      if (m.role === 'primary') primarySet.add(reg);
-      else secondarySet.add(reg);
+    let baseSetDose = 0;
+    if (within7d && ws.length) {
+      const mLen = ex.lengthBias === 'lengthened' ? 1.15 : ex.lengthBias === 'shortened' ? 0.90 : 1.0;
+      for (const set of ws) {
+        const rir = set.rir == null ? null : Number(set.rir);
+        const reps = Number(set.reps || 0);
+        let mRir = 0.85;
+        if (set.setType === 'failure' || (rir != null && rir <= 0)) mRir = 1.35;
+        else if (rir != null && rir <= 1) mRir = 1.15;
+        else if (rir != null && rir <= 2) mRir = 1.0;
+        else if (rir != null && rir <= 3) mRir = 0.80;
+        else if (rir != null && rir <= 4) mRir = 0.45;
+        else if (rir != null && rir >= 5) mRir = 0.08;
+        const mRep = (reps <= 2 && rir != null && rir >= 4) ? 0.35 : (reps <= 3 && rir != null && rir >= 3) ? 0.65 : 1.0;
+        baseSetDose += mRir * mRep * mLen;
+      }
     }
 
-    for (const reg of primarySet) {
+    const applyDose = (reg, weight) => {
+      if (!within7d || baseSetDose <= 0) return;
+      const effDose = baseSetDose * weight;
+      const f0 = Math.min(95, 100 * (1 - Math.exp(-0.23 * effDose)));
+      const tau = tauForRegion(reg);
+      decayedFatigueByRegion[reg] += f0 * Math.exp(-dtHours / tau);
+    };
+
+    for (const reg of primary) {
+      if (!Object.hasOwn(MUSCLE_REGIONS, reg)) continue;
       if (inWeek && ws.length) weeklySetsByRegion[reg] += ws.length;
       if (ws.length && (lastTrainedMsByRegion[reg] == null || logMs > lastTrainedMsByRegion[reg])) {
         lastTrainedMsByRegion[reg] = logMs;
       }
       if (hasPainSet) recentPainSetByRegion.add(reg);
+      applyDose(reg, 1.0);
     }
-    for (const reg of secondarySet) {
-      if (primarySet.has(reg)) continue;
+    for (const reg of synergist) {
+      if (!Object.hasOwn(MUSCLE_REGIONS, reg)) continue;
       if (inWeek && ws.length) weeklySetsByRegion[reg] += ws.length * 0.5;
       if (hasPainSet) recentPainSetByRegion.add(reg);
+      applyDose(reg, 0.5);
+    }
+    for (const reg of stabilizer) {
+      if (!Object.hasOwn(MUSCLE_REGIONS, reg)) continue;
+      if (hasPainSet) recentPainSetByRegion.add(reg);
+      applyDose(reg, 0.33);
     }
   }
 
-  // Propagate recent 48h heavy/vigorous lower-body cardio fatigue into heatmap (BE-P1-28)
+  // Propagate recent 48h heavy/vigorous lower-body cardio & MENA court sports fatigue into heatmap (BE-P1-28, EC-08)
   const lowerCardioMods = new Set(['running', 'hiit', 'jump_rope', 'cycling', 'stair_climber', 'football', 'basketball', 'padel']);
+  const upperSportMods = new Set(['padel', 'basketball', 'rowing', 'swimming']);
   for (const c of s.cardioLogs || []) {
     if (!validDate(c.date) || c.date < dateOffset(targetDate, -2) || c.date > targetDate) continue;
-    const isHeavy = c.intensity === 'vigorous' || (c.intensity === 'moderate' && Number(c.durationMinutes || 0) >= 45);
-    if (!isHeavy || !lowerCardioMods.has(String(c.modality || '').toLowerCase())) continue;
+    const mod = String(c.modality || '').toLowerCase();
+    const durMin = Number(c.durationMinutes || 0);
+    const isHeavy = c.intensity === 'vigorous' || (c.intensity === 'moderate' && durMin >= 45);
+    if (!isHeavy || (!lowerCardioMods.has(mod) && !upperSportMods.has(mod))) continue;
     const cMs = Number.isFinite(Date.parse(c.at || '')) ? Date.parse(c.at) : Date.parse(`${c.date}T12:00:00Z`);
-    if ((refMs - cMs) < 0 || (refMs - cMs) > 48 * 3600000) continue;
-    for (const reg of ['quadriceps', 'hamstrings', 'glutes', 'calves']) {
-      if (lastTrainedMsByRegion[reg] == null || cMs > lastTrainedMsByRegion[reg]) {
-        lastTrainedMsByRegion[reg] = cMs;
+    const dtHours = (refMs - cMs) / 3600000;
+    if (dtHours < 0 || dtHours > 48) continue;
+
+    if (lowerCardioMods.has(mod)) {
+      const cardioDose = (c.intensity === 'vigorous' ? 3.5 : 2.2) * Math.min(1.8, Math.max(0.5, durMin / 45));
+      const f0 = Math.min(95, 100 * (1 - Math.exp(-0.23 * cardioDose)));
+      for (const reg of ['quadriceps', 'hamstrings', 'glutes', 'calves']) {
+        if (lastTrainedMsByRegion[reg] == null || cMs > lastTrainedMsByRegion[reg]) {
+          lastTrainedMsByRegion[reg] = cMs;
+        }
+        decayedFatigueByRegion[reg] += f0 * Math.exp(-dtHours / tauForRegion(reg));
+      }
+    }
+    if (upperSportMods.has(mod)) {
+      const upperDose = (mod === 'swimming' || mod === 'rowing') ? 2.5 : 1.2;
+      const f0Upper = Math.min(95, 100 * (1 - Math.exp(-0.23 * upperDose)));
+      for (const reg of ['shoulders', 'forearms']) {
+        decayedFatigueByRegion[reg] += f0Upper * Math.exp(-dtHours / tauForRegion(reg));
       }
     }
   }
 
-  // Most recent recovery check-in within 48 hours of targetDate
-  const recentCheckin = (s.checkins || [])
-    .filter(c => validDate(c.date) && c.date >= dateOffset(targetDate, -2) && c.date <= targetDate)
-    .sort((a, b) => a.date.localeCompare(b.date) || (Date.parse(a.at || '') || 0) - (Date.parse(b.at || '') || 0))
-    .at(-1) || null;
-  const checkinPainRegions = new Set(recentCheckin?.painRegions || []);
+  const jointShields = s?.jointShields || {};
+  const calibrations = s?.muscleRecoveryCalibrations || {};
+  const activeJointShields = [];
 
   const muscles = Object.keys(MUSCLE_REGIONS).map(region => {
     const lastMs = lastTrainedMsByRegion[region];
     const hoursSinceTrained = lastMs != null ? Math.max(0, Math.round(((refMs - lastMs) / 3600000) * 10) / 10) : null;
     const sorenessRaw = recentCheckin?.sorenessByRegion?.[region];
     const sorenessScore = sorenessRaw != null && Number.isFinite(Number(sorenessRaw)) ? Number(sorenessRaw) : null;
-    const painFlag = checkinPainRegions.has(region) || recentPainSetByRegion.has(region);
+    const shield = jointShields[region];
+    const shieldExpiresMs = shield?.expiresAt ? Date.parse(shield.expiresAt) : NaN;
+    const jointShieldActive = Boolean(shield && Number.isFinite(shieldExpiresMs) && shieldExpiresMs > refMs);
+    if (jointShieldActive) {
+      activeJointShields.push({
+        region,
+        severity: shield.severity || 'red',
+        expiresAt: shield.expiresAt
+      });
+    }
+
+    const cal = calibrations[region];
+    const calExpiresMs = cal?.expiresAt ? Date.parse(cal.expiresAt) : NaN;
+    const hasFreshCal = Boolean(cal && Number.isFinite(calExpiresMs) && calExpiresMs > refMs);
+
+    let painFlag = checkinPainRegions.has(region) || recentPainSetByRegion.has(region) || (jointShieldActive && shield.severity === 'red') || (hasFreshCal && cal.status === 'painful');
+
     const weeklyWorkingSets = Math.round((weeklySetsByRegion[region] || 0) * 10) / 10;
+    const rawFatigue = Math.min(98, decayedFatigueByRegion[region] || 0);
+    let readinessPct = Math.max(0, Math.min(100, Math.round(100 - rawFatigue)));
+
+    if (sorenessScore != null) {
+      if (sorenessScore >= 6) readinessPct = Math.min(readinessPct, 45);
+      else if (sorenessScore >= 4) readinessPct = Math.min(readinessPct, 72);
+    }
+    if (painFlag) readinessPct = Math.min(readinessPct, 25);
+    else if (jointShieldActive && shield.severity === 'amber') readinessPct = Math.min(readinessPct, 60);
+
+    if (hasFreshCal) {
+      if (cal.status === 'fresh' && !painFlag) readinessPct = Math.max(readinessPct, 85);
+      else if (cal.status === 'still_sore') readinessPct = Math.min(readinessPct, 50);
+      else if (cal.status === 'painful') {
+        painFlag = true;
+        readinessPct = Math.min(readinessPct, 25);
+      }
+    }
 
     let recoveryState = 'fresh';
-    if (painFlag || (sorenessScore != null && sorenessScore >= 6) || (hoursSinceTrained != null && hoursSinceTrained < 24)) {
+    if (painFlag || readinessPct < 55) {
       recoveryState = 'fatigued';
-    } else if ((sorenessScore != null && sorenessScore >= 4) || (hoursSinceTrained != null && hoursSinceTrained < 48)) {
+    } else if (readinessPct < 80) {
       recoveryState = 'recovering';
     }
+
+    const effectiveFatigue = 100 - readinessPct;
+    const tau = tauForRegion(region);
+    const estimatedFullRecoveryHours = effectiveFatigue <= 20
+      ? 0
+      : Math.ceil(tau * Math.log(effectiveFatigue / 20));
 
     return {
       region,
       recoveryState,
+      readinessPct,
+      estimatedFullRecoveryHours,
       hoursSinceTrained,
       sorenessScore,
       painFlag,
+      jointShieldActive,
+      ...(jointShieldActive ? { jointShieldSeverity: shield.severity || 'red' } : {}),
       weeklyWorkingSets,
       targetMev: band.mev,
       targetMav: band.mav
     };
   });
 
+  // Additive smart swap hint when scheduled lower-body session overlaps heavily fatigued lower regions
+  let recommendedSessionSwap = null;
+  const muscleByRegion = new Map(muscles.map(m => [m.region, m]));
+  const todaySched = s?.workoutPlan ? scheduledSessions(s, targetDate, 1).find(x => x.date === targetDate) : null;
+  if (todaySched && ['lower', 'legs'].includes(todaySched.focus)) {
+    const fatiguedLowerCount = ['quadriceps', 'hamstrings', 'glutes']
+      .filter(r => muscleByRegion.get(r)?.recoveryState === 'fatigued')
+      .length;
+    if (fatiguedLowerCount >= 2) {
+      const altDay = (s.workoutPlan.days || []).find(d => {
+        if (!['upper', 'push', 'pull', 'chest', 'back', 'shoulders', 'arms'].includes(d.focus)) return false;
+        const regs = [...new Set((d.exercises || []).flatMap(e => primaryRegions(e)))];
+        if (!regs.length) return false;
+        const freshCount = regs.filter(r => muscleByRegion.get(r)?.recoveryState === 'fresh').length;
+        return freshCount >= Math.ceil(regs.length / 2);
+      });
+      if (altDay) {
+        recommendedSessionSwap = {
+          reasonCode: 'LOWER_BODY_FATIGUE_UPPER_SWAP_SUGGESTED',
+          currentFocus: todaySched.focus,
+          suggestedDayIndex: altDay.dayIndex,
+          suggestedFocus: altDay.focus
+        };
+      }
+    }
+  }
+
   return {
     date: targetDate,
     experienceLevel,
-    muscles
+    muscles,
+    activeJointShields,
+    recommendedSessionSwap
   };
 }

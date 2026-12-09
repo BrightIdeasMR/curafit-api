@@ -70,7 +70,7 @@ export function accountRecovery(s,now=clockNow(),tz=s.profile?.timezone||clockTi
 export function hasPerformanceDrop(logs,now=clockNow(),tz=clockTimeZone()){
  const grouped=new Map();
  for(const l of logs){
-  if(l.adHoc||(l.entryMode==='simple'&&l.loadMode!=='bodyweight'))continue;
+  if(l.adHoc||l.reorderedAfterFatigue===true||(l.entryMode==='simple'&&l.loadMode!=='bodyweight'))continue;
   const ws=workingSetsOf(l.sets);
   if(!ws.length||ws.some(s=>s.pain)||(eachSide(l)&&l.bothSides!==true))continue;
   if(l.loadMode!=='bodyweight'&&ws.every(s=>Number(s.kg||0)===0))continue;
@@ -88,6 +88,29 @@ export function hasPerformanceDrop(logs,now=clockNow(),tz=clockTimeZone()){
   }else if(avgKg(a)>0&&avgKg(b)<avgKg(a)*.9&&b.sets.every(s=>s.rir!=null&&s.rir<=1))return true;
  }
  return false;
+}
+export function computeIntraSessionAutoReg(exercise,sets=[]){
+ if(!exercise||exercise.loadMode==='assisted')return null;
+ const ws=workingSetsOf(sets);
+ if(!ws.length)return null;
+ const repMin=Number(exercise.repMin??8);
+ const set=ws.at(-1);
+ const kg=Number(set?.kg||0);
+ const reps=Number(set?.reps||0);
+ const rir=set?.rir==null?null:Number(set.rir);
+ if(kg<=0||rir==null||rir>0||reps>repMin-2)return null;
+ const repsShortfall=Math.max(2,repMin-reps);
+ const dropPct=Math.min(20,4*repsShortfall);
+ const suggestedNextSetKg=Math.max(0,Math.round((kg*(1-dropPct/100))*2)/2);
+ return {
+  triggered:true,
+  reasonCode:'INTRA_SESSION_LOAD_TRIM',
+  dropPct,
+  repsShortfall,
+  currentKg:kg,
+  suggestedNextSetKg,
+  message:`Set reached 0 RIR ${repsShortfall} reps below target range; trim next set load by ${dropPct}% to ${suggestedNextSetKg} kg to protect technique and training stimulus.`
+ };
 }
 export function workoutProgressionSummary(workoutPlan,logs=[],now=clockNow(),tz=clockTimeZone()){
  const loadIncreases=[],loadDecreases=[],repIncreases=[],readyForNextLoad=[];
@@ -150,7 +173,7 @@ function computeEwmaSeries(sortedWeights,alpha=0.25){
  }
  return byDate;
 }
-export function calorieReview(weights,foodDays,goal,energy,now=clockNow(),lastChange=0,tz=clockTimeZone(),cycleState=null){
+export function calorieReview(weights,foodDays,goal,energy,now=clockNow(),lastChange=0,tz=clockTimeZone(),cycleState=null,trainingContext=null){
  const end=localDate(now,tz),start=dateOffset(end,-13),middle=dateOffset(end,-6);
  if(lastChange&&now-lastChange<14*DAY)return {action:'hold',reasonCode:'COOLDOWN_14D',reviewScope:'system_generated_guidance',reason:'Monitoring your response to the last adjustment; at least 14 days are required before proposing another calorie change.'};
  const recent=[...new Map(weights.filter(x=>x.date>=start&&x.date<=end&&Number.isFinite(x.kg)).map(x=>[x.date,x])).values()].sort((x,y)=>x.date.localeCompare(y.date));
@@ -191,13 +214,16 @@ export function calorieReview(weights,foodDays,goal,energy,now=clockNow(),lastCh
  if(step<0&&cycleState?.enabled&&cycleState?.waterRetentionLikely===true){
   return {action:'hold',reasonCode:'CYCLE_RETENTION_HOLD',reviewScope:'system_generated_guidance',rate,ewmaRate,trendMethod:'ewma_winsorized',coverage,cyclePhase:cycleState.phase||null,reason:'Late-luteal or menstrual cycle phase with likely temporary water retention detected; calorie reductions are held steady until fluid balance normalizes.'};
  }
+ if(step<0&&rate<=1.2&&trainingContext&&((trainingContext.daysSinceRtStart!=null&&trainingContext.daysSinceRtStart<=28&&Number(trainingContext.curr7Sets??6)>=6)||(Number(trainingContext.weeklyVolumeDeltaPct||0)>=30&&Number(trainingContext.prev7Sets??4)>=4))&&Number(trainingContext.adherenceAvg||0)>=80&&Number(trainingContext.e1RmDeltaPct??-1)>=0){
+  return {action:'hold',reasonCode:'GLYCOGEN_SCALE_GHOST_SHIELD',reviewScope:'system_generated_guidance',rate,ewmaRate,trendMethod:'ewma_winsorized',coverage,trainingContext,reason:'New or ramped-up resistance training temporarily raises muscle glycogen and fluid retention while strength holds steady; daily calories are protected from premature cuts.'};
+ }
  return {action:'propose',reasonCode:step<0?'CALORIE_DEFICIT_STEP':'CALORIE_SURPLUS_STEP',reviewScope:'system_generated_guidance',delta:step,rate,ewmaRate,trendMethod:'ewma_winsorized',coverage,previous7dAvgKg:prev7AvgKg,current7dAvgKg:curr7AvgKg,reason:step<0?`Based on adherent food logs and a ${rate.toFixed(2)}%/week weight trend, we propose a modest ${Math.abs(step)} kcal daily reduction.`:`Based on adherent food logs and a ${rate.toFixed(2)}%/week weight trend, we propose a modest +${step} kcal daily increase.`};
 }
 export function progression(exercise,logs,readiness,opts={}){
  const now=opts?.now??clockNow();
  const tz=opts?.tz||clockTimeZone();
  const unitSystem=opts?.unitSystem==='imperial'?'imperial':'metric';
- const compatible=logs.filter(l=>!l.adHoc&&!(l.entryMode==='simple'&&usesKg(exercise))&&l.exerciseId===exercise.id&&l.loadMode===exercise.loadMode&&(exercise.progressionKey?l.progressionKey===exercise.progressionKey:!exercise.planId||l.planId===exercise.planId));
+ const compatible=logs.filter(l=>!l.adHoc&&l.reorderedAfterFatigue!==true&&!(l.entryMode==='simple'&&usesKg(exercise))&&l.exerciseId===exercise.id&&l.loadMode===exercise.loadMode&&(exercise.progressionKey?l.progressionKey===exercise.progressionKey:!exercise.planId||l.planId===exercise.planId));
  const last=chronologicalExposures(compatible,now,28,tz).slice(-2);
  if(!readiness.progressionAllowed||last.length<2)return {action:'hold',reasonCode:'INSUFFICIENT_EXPOSURES_OR_RECOVERY',reason:'Log at least two comparable sessions with ready recovery before load increases are suggested.'};
  // Detraining layoff guard: require exposure gap <= 14 days (BE-P1-36)
@@ -213,6 +239,8 @@ export function progression(exercise,logs,readiness,opts={}){
  if(!allowsLoad)return {action:'hold',reasonCode:'BODYWEIGHT_PROGRESSION_REPS_ONLY',reason:'Progress bodyweight movements through additional reps and tempo control.'};
  const isDumbbell=(exercise.equipment||[]).some(q=>q.equipment_id==='dumbbell'||q.equipment_id==='kettlebell');
  const lbPerKg=2.20462262;
+ const eqPrefs=opts?.equipmentPrefs||{};
+ const progressionMode=['classic_dp','rir_dynamic_dp','rep_bracket_home'].includes(eqPrefs.progressionMode)?eqPrefs.progressionMode:'classic_dp';
  let defaultStep;
  if(unitSystem==='imperial'){
   const currLb=kg*lbPerKg;
@@ -222,10 +250,43 @@ export function progression(exercise,logs,readiness,opts={}){
   defaultStep=kg<=10?1:kg<=15?2:kg<=50?2.5:Math.max(2.5,Math.round((kg*0.025)/2.5)*2.5);
  }
  const maxStep=kg<=15?2:kg<=50?2.5:Math.max(2.5,Math.round((kg*0.05)/0.5)*0.5);
- const increment=last[1].increment??defaultStep;
- if(!increment||!kg||increment<=0||increment>maxStep)return {action:'hold',reasonCode:'VALID_INCREMENT_REQUIRED',reason:'Current weight increment exceeds conservative progression bounds for this load tier; build reps and control first.'};
+ const effectiveIncrement=last[1].increment??(eqPrefs.minStepKg!=null?Number(eqPrefs.minStepKg):defaultStep);
+ if(exercise.loadMode!=='assisted'&&kg>0){
+  const homeMaxDb=eqPrefs.homeMaxDumbbellKg!=null?Number(eqPrefs.homeMaxDumbbellKg):null;
+  if(isDumbbell&&homeMaxDb>0&&kg+effectiveIncrement>homeMaxDb){
+   return {
+    action:'extend_reps',
+    reasonCode:'HOME_DUMBBELL_MAX_REP_EXTENSION',
+    kg,
+    nextRepMax:Math.min(30,(exercise.repMax??12)+2),
+    progressionLadderStep:'increase_reps_or_tempo',
+    reason:'You reached your saved home dumbbell ceiling; extend reps and slow the eccentric phase before adding load.'
+   };
+  }
+  const jumpRatio=effectiveIncrement/kg;
+  const extendedRepCeiling=Math.min(25,(exercise.repMax??12)+2);
+  const needsMicroPlateBridge=jumpRatio>0.10&&(exercise.repMax??12)<20&&(eqPrefs.minStepKg!=null||progressionMode==='rep_bracket_home');
+  if(needsMicroPlateBridge){
+   const alreadyExtended=last.every(l=>workingSetsOf(l.sets).every(s=>s.reps>=extendedRepCeiling));
+   if(!alreadyExtended){
+    return {
+     action:'extend_reps',
+     reasonCode:'MICRO_PLATE_REP_EXTENSION',
+     kg,
+     nextKgIfReady:Math.round((kg+effectiveIncrement)*100)/100,
+     nextRepMax:extendedRepCeiling,
+     progressionLadderStep:'extend_rep_ceiling',
+     jumpPct:Math.round(jumpRatio*100),
+     reason:'Next available weight step exceeds 10%; build 2 extra reps per set first before jumping to the next weight.'
+    };
+   }
+  }
+ }
+ const increment=effectiveIncrement;
+ const microBridgeApproved=exercise.loadMode!=='assisted'&&kg>0&&(effectiveIncrement/kg)>0.10&&(eqPrefs.minStepKg!=null||progressionMode==='rep_bracket_home');
+ if(!increment||!kg||increment<=0||(!microBridgeApproved&&increment>maxStep))return {action:'hold',reasonCode:'VALID_INCREMENT_REQUIRED',reason:'Current weight increment exceeds conservative progression bounds for this load tier; build reps and control first.'};
  const nextKg=Math.max(0,Math.round((kg+(exercise.loadMode==='assisted'?-increment:increment))*100)/100);
- const nextTargetReps=exercise.repMin??8;
+ const nextTargetReps=microBridgeApproved?Math.max(6,(exercise.repMin??8)-2):(exercise.repMin??8);
  const suggestedDisplayLoad=unitSystem==='imperial'?Math.round(nextKg*lbPerKg*2)/2:nextKg;
  const suggestedUnit=unitSystem==='imperial'?'lb':'kg';
  return {action:'increase',reasonCode:'DOUBLE_PROGRESSION_READY',kg:nextKg,suggestedDisplayLoad,suggestedUnit,nextTargetReps,reason:`Target reps achieved cleanly across two consecutive sessions; consider progressing to ${nextKg} kg starting at ${nextTargetReps} reps if technique and recovery feel solid.`};
