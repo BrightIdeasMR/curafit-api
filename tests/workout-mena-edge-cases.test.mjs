@@ -1,11 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import zlib from 'node:zlib';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { Miniflare } from 'miniflare';
+
+const execFileAsync = promisify(execFile);
 
 import { migrateLocal } from '../scripts/local-migrations.mjs';
 import cloudflareEntry from '../server/cloudflare-entry.mjs';
@@ -368,21 +372,28 @@ test('Group 13: Pan-Arab & Maghreb Francophone search in runtime AND catalog-v6.
     assert.ok(hits.length > 0, `Runtime matchesExerciseQuery must match "${q}"`);
   }
 
-  const bundlePath = path.resolve(process.cwd(), 'build-artifacts/bundles/catalog-v6.sqlite.gz');
-  const gzBytes = await fs.readFile(bundlePath);
-  const rawSql = zlib.gunzipSync(gzBytes);
-  const tmpFile = path.join(os.tmpdir(), `curafit-v6-test-${process.pid}.sqlite`);
-  await fs.writeFile(tmpFile, rawSql);
-  const sqlite = new DatabaseSync(tmpFile, { readOnly: true });
+  const tmpBundleDir = await fs.mkdtemp(path.join(os.tmpdir(), 'curafit-v6-bundle-'));
+  let sqlite = null;
   try {
+    await execFileAsync(
+      process.execPath,
+      [path.resolve(process.cwd(), 'scripts/build-catalog-sqlite.mjs')],
+      { cwd: process.cwd(), env: { ...process.env, CATALOG_BUNDLE_OUT_DIR: tmpBundleDir } }
+    );
+    const bundlePath = path.join(tmpBundleDir, 'catalog-v6.sqlite.gz');
+    const gzBytes = await fs.readFile(bundlePath);
+    const rawSql = zlib.gunzipSync(gzBytes);
+    const verifyDbPath = path.join(tmpBundleDir, `verify-${process.pid}.sqlite`);
+    await fs.writeFile(verifyDbPath, rawSql);
+    sqlite = new DatabaseSync(verifyDbPath, { readOnly: true });
     const ftsQueries = ['ترابيس', 'سمانه', 'بطات', 'بنش', '"developpe couche"', 'tractions'];
     for (const q of ftsQueries) {
       const row = sqlite.prepare('SELECT count(*) AS c FROM exercises_fts WHERE exercises_fts MATCH ?').get(q);
       assert.ok(row.c > 0, `catalog-v6.sqlite.gz exercises_fts must match ${q}`);
     }
   } finally {
-    sqlite.close();
-    await fs.unlink(tmpFile).catch(() => {});
+    sqlite?.close();
+    await fs.rm(tmpBundleDir, { recursive: true, force: true }).catch(() => {});
   }
 });
 
