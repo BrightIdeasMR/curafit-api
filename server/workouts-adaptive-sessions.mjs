@@ -129,6 +129,14 @@ export function createTodaySessionOverride(s, body = {}, now = clockNow()) {
       : (Array.isArray(prefs.homeEquipment) && prefs.homeEquipment.length ? prefs.homeEquipment : ['none']);
   const noJumpMode = mode === 'no_jump_home' || Boolean(s?.workoutEquipmentPrefs?.noJumpMode);
 
+  const activeShieldRegions = Object.entries(s.jointShields || {})
+    .filter(([, sh]) => sh && sh.expiresAt && Date.parse(sh.expiresAt) > now)
+    .map(([r]) => r);
+  const painStoppedSet = new Set(Array.isArray(s.painStoppedExercises?.[date]) ? s.painStoppedExercises[date] : []);
+  const scheduledDay = todaySched && s.workoutPlan?.days ? s.workoutPlan.days.find(d => d.dayIndex === todaySched.dayIndex) : null;
+  const isExpressMode = mode === 'express_gym' || mode === 'express_home';
+  const focusUpperLowerCheck = todaySched?.focus && ['upper', 'lower', 'push', 'pull', 'legs', 'chest', 'back', 'shoulders', 'arms'].includes(todaySched.focus);
+
   // Build ephemeral 1-day safe replacement without mutating permanent s.workoutPlan!
   const tempPlan = workoutPlan({
     workoutDaysCount: 1,
@@ -137,7 +145,10 @@ export function createTodaySessionOverride(s, body = {}, now = clockNow()) {
     sessionDuration: durationMin,
     workoutLocation,
     homeEquipment,
-    workoutSplitPreference: 'full_body',
+    workoutSplitPreference: isExpressMode && focusUpperLowerCheck ? (['upper', 'push', 'pull', 'chest', 'back', 'shoulders', 'arms'].includes(todaySched.focus) ? 'upper_lower' : 'upper_lower') : 'full_body',
+    preferredFocusOverride: isExpressMode ? (todaySched?.focus || null) : null,
+    excludeJointStressRegions: activeShieldRegions,
+    excludeExerciseIds: [...painStoppedSet],
     injuries,
     diseases: liveProfile.diseases || [],
     age: liveProfile.age,
@@ -154,11 +165,29 @@ export function createTodaySessionOverride(s, body = {}, now = clockNow()) {
   });
 
   const day = tempPlan.days[0];
-  const enrichedExercises = (day.exercises || []).map(e => ({
-    ...enrichExercise(e),
-    targetRepsRange: `${e.repMin}-${e.repMax}`,
-    targetRir: e.rir
-  }));
+  let sourceExercises = (day.exercises || []);
+  // Express 20/30-min compression: prefer scheduled day compounds matching focus & pair opposing pushes/pulls as supersets
+  if (isExpressMode && scheduledDay?.exercises?.length) {
+    const targetMax = durationMin <= 20 ? 4 : 5;
+    const safeScheduled = scheduledDay.exercises.filter(ex =>
+      !painStoppedSet.has(ex.id) &&
+      !muscleRegions(ex).some(r => activeShieldRegions.includes(r)) &&
+      isFriendlyForInjuries(ex, injuries, liveProfile, { noJumpMode, excludeJointStressRegions: activeShieldRegions }) &&
+      (isGymMode || ex.loadMode === 'bodyweight' || (ex.equipment || []).some(q => homeEquipment.includes(q.equipment_id) || q.equipment_id === 'bodyweight'))
+    );
+    if (safeScheduled.length >= 2) {
+      sourceExercises = safeScheduled.slice(0, targetMax).map(e => ({ ...e, restSeconds: Math.min(Number(e.restSeconds || 60), durationMin <= 20 ? 55 : 60) }));
+    }
+  }
+  const enrichedExercises = sourceExercises.map((e, idx, arr) => {
+    const supersetGroupId = isExpressMode && arr.length >= 2 ? `SS${Math.floor(idx / 2) + 1}` : null;
+    return {
+      ...enrichExercise(e),
+      targetRepsRange: `${e.repMin}-${e.repMax}`,
+      targetRir: e.rir,
+      ...(supersetGroupId ? { supersetGroupId } : {})
+    };
+  });
 
   const override = {
     id: `ovr_${crypto.randomUUID()}`,

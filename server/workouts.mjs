@@ -373,7 +373,10 @@ export function workoutPlan(draft){
   ...(draft.height!=null?{height:draft.height}:{}),
   ...(draft.glp1Medication===true?{glp1Medication:true}:{})
  };
- const safetyOpts={noJumpMode:Boolean(draft.noJumpMode)};
+ const safetyOpts={
+  noJumpMode:Boolean(draft.noJumpMode),
+  ...(Array.isArray(draft.excludeJointStressRegions)&&draft.excludeJointStressRegions.length?{excludeJointStressRegions:draft.excludeJointStressRegions}:{})
+ };
  const constraints=resolveCompoundingClinicalConstraints(safetyProfile,draft,{noJumpMode:safetyOpts.noJumpMode,mode:draft.overrideMode});
  const hasHypertension=diseases.includes('hypertension');
  const hasDiabetes=diseases.includes('diabetes')||diseases.includes('diabetes_t1')||diseases.includes('diabetes_t2');
@@ -420,7 +423,8 @@ export function workoutPlan(draft){
   const focus=split==='upper_lower'?(i%2?'lower':'upper'):split==='ppl'?(days.length===4?['push','pull','legs','full_body'][i]:days.length===5?['push','pull','legs','upper','lower'][i]:['push','pull','legs'][i%3]):split==='bro_split'?(days.length===4?['chest_tri','back_bi','shoulders_core','legs'][i]:['chest','back','legs','shoulders','arms','core'][i%6]):'full_body';
   const focusOccurrence=focusOccurrenceCount.get(focus)||0;
   focusOccurrenceCount.set(focus,focusOccurrence+1);
-  const used=[],missing=[];let seconds=300;
+  const excludedByOverride=new Set(Array.isArray(draft.excludeExerciseIds)?draft.excludeExerciseIds:[]);
+  const used=[...excludedByOverride],missing=[];let seconds=300;
   // Reserve 2 min for compound warmup sets on >= 30 min sessions so enriched totalEstimatedMinutes <= duration (BE-P1-35)
   const budgetSeconds=duration*60-(duration>=30?120:0);
   const exercises=[];
@@ -429,9 +433,10 @@ export function workoutPlan(draft){
    ['hinge','vertical_pull','horizontal_pull','horizontal_push','squat','shoulder_abduction','elbow_extension','hip_extension'],
    ['squat','horizontal_pull','vertical_push','hip_extension','horizontal_push','plantar_flexion','anti_extension','shoulder_abduction']
   ];
-  const fullPatternList=focus==='full_body'
+  const resolvedFocus=draft.preferredFocusOverride&&Object.hasOwn(schemes,draft.preferredFocusOverride)?draft.preferredFocusOverride:focus;
+  const fullPatternList=resolvedFocus==='full_body'
    ?fullBodyOrders[focusOccurrence%fullBodyOrders.length]
-   :schemes[focus];
+   :schemes[resolvedFocus];
   const targetCount=DURATION_TARGET_COUNTS[duration]||6;
   const allowRepeatPattern=split==='bro_split'||split==='ppl';
   const tryAddPattern=(pattern,recordMissing)=>{
@@ -499,7 +504,12 @@ export function workoutPlan(draft){
     tryAddPattern(fallbackPattern,false);
    }
   }
-  return {dayIndex,location,focus,goalNote,exercises,missing,duration,estimatedMinutes:Math.ceil(seconds/60),isTrainingDay:true};
+  if(constraints.resistanceBeforeCardio&&exercises.some(x=>x.pattern==='gait'||x.modality==='cardio')){
+   const resEx=exercises.filter(x=>x.pattern!=='gait'&&x.modality!=='cardio');
+   const carEx=exercises.filter(x=>x.pattern==='gait'||x.modality==='cardio');
+   exercises.splice(0,exercises.length,...resEx,...carEx);
+  }
+  return {dayIndex,location,focus:resolvedFocus,goalNote,exercises,missing,duration,estimatedMinutes:Math.ceil(seconds/60),mandatoryCooldownMin:constraints.mandatoryCooldownMin,resistanceBeforeCardio:constraints.resistanceBeforeCardio,isTrainingDay:true};
  });
  if(sessions.some(s=>s.exercises.length<2)){
   if(split!=='full_body'){
@@ -571,13 +581,37 @@ function scoreAlternativeBiomechanics(source,cand,isSafetySwap){
 }
 export function exerciseAlternatives(s,dayIndex,exerciseId,opts={}){
  const index=integer(dayIndex,0,6,'dayIndex');
- const day=s.workoutPlan?.days.find(d=>d.dayIndex===index),exercise=day?.exercises.find(e=>e.id===exerciseId);
- if(!exercise)throw apiError('EXERCISE_NOT_IN_DAY','Exercise is not scheduled in the specified workout day.',{status:400});
- const primary=primaryRegions(exercise);
- const prefs=s.onboarding?.workoutPrefs||{};
- const injuries=prefs.injuries||[];
+ const plannedDay=s.workoutPlan?.days.find(d=>d.dayIndex===index)||null;
  const tz=s.profile?.timezone||'Africa/Cairo';
- const liveProfile=s.profile?effectiveProfileWithLiveAge(s.profile,localDate(clockNow(),tz)):{};
+ const todayIso=localDate(clockNow(),tz);
+ const overrides=s.todayWorkoutOverrides||{};
+ const allowCatalogFallback=Boolean(opts?.allowCatalogFallback);
+ const overrideDay=allowCatalogFallback
+  ?(overrides[todayIso]?.exercises?.some(e=>e.id===exerciseId)
+   ?overrides[todayIso]
+   :Object.values(overrides).find(ov=>Array.isArray(ov?.exercises)&&ov.exercises.some(e=>e.id===exerciseId))||null)
+  :null;
+ const prefs=s.onboarding?.workoutPrefs||{};
+ const plannedExercise=plannedDay?.exercises.find(e=>e.id===exerciseId)||null;
+ const overrideExercise=allowCatalogFallback?(overrideDay?.exercises?.find(e=>e.id===exerciseId)||null):null;
+ const catalogExercise=allowCatalogFallback?(byCatalogExerciseId.get(exerciseId)||null):null;
+ const rawExercise=plannedExercise||overrideExercise||catalogExercise;
+ if(!rawExercise)throw apiError('EXERCISE_NOT_IN_DAY','Exercise is not scheduled in the specified workout day.',{status:400});
+ const baseSets=Number(rawExercise.sets)||3;
+ const baseRepMax=Number(rawExercise.repMax)||12;
+ const baseRest=Number(rawExercise.restSeconds)||90;
+ const exercise=rawExercise===catalogExercise?{...rawExercise,sets:baseSets,repMax:baseRepMax,restSeconds:baseRest}:rawExercise;
+ const day=plannedExercise&&plannedDay
+  ?plannedDay
+  :{
+   dayIndex:index,
+   location:overrideDay?.location||plannedDay?.location||prefs.location||'gym',
+   duration:overrideDay?.durationMin||plannedDay?.duration||prefs.sessionDuration||45,
+   exercises:overrideDay?.exercises?.length?overrideDay.exercises:[exercise]
+  };
+ const primary=primaryRegions(exercise);
+ const injuries=prefs.injuries||[];
+ const liveProfile=s.profile?effectiveProfileWithLiveAge(s.profile,todayIso):{};
  const safetyOpts={
   noJumpMode:Boolean(opts?.noJumpMode??s?.workoutEquipmentPrefs?.noJumpMode),
   ...(Array.isArray(opts?.excludeJointStressRegions)&&opts.excludeJointStressRegions.length?{excludeJointStressRegions:opts.excludeJointStressRegions}:{})
@@ -587,7 +621,7 @@ export function exerciseAlternatives(s,dayIndex,exerciseId,opts={}){
  const excluded=new Set(usedIds);
  const maxMin=day.duration??prefs.sessionDuration??45;
  const fitsTime=(e,allowUnilateralTol=false)=>{
-  const next={...day,exercises:day.exercises.map(x=>x===exercise?{...e,sets:exercise.sets,repMax:exercise.repMax,restSeconds:exercise.restSeconds}:x)};
+  const next={...day,exercises:day.exercises.map(x=>x===exercise||x.id===exercise.id?{...e,sets:baseSets,repMax:baseRepMax,restSeconds:baseRest}:x)};
   const tolerance=allowUnilateralTol&&eachSide(e)&&!eachSide(exercise)?2:0;
   return estimatedSessionMinutes(next)<=maxMin+tolerance;
  };

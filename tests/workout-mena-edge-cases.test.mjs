@@ -676,3 +676,64 @@ test('Groups 4, 6, 7, 11, 14: End-to-End Miniflare Worker verification (EC-01, E
     await mf.dispose();
   }
 });
+
+test('Group 15: Wave-1 clinical precedence, wire receipts, impactTier/DB basis fixes, Express supersets & RIR-DDP', () => {
+  // 1) impactTier must not mis-tag bird-dog, cable chops, box squats, or step-ups as high_impact
+  const byId = new Map(catalog.exercises.map(e => [e.id, e]));
+  for (const safeId of ['bird-dog', 'cable-chop', 'cable-wood-chopper', 'barbell-box-squats', 'seated-chin-tuck-neck-retraction']) {
+    const ex = byId.get(safeId);
+    if (ex) assert.notEqual(ex.impactTier, 'high_impact', `${safeId} must not be high_impact`);
+  }
+  const hipSw = byId.get('90-90-hip-switches');
+  if (hipSw) {
+    assert.ok(!(hipSw.panArabSynonyms || []).includes('hip thrust'), 'Mobility drill must not include hip thrust synonym');
+  }
+
+  // 2) Single-implement DB (implementsNeeded=1) must resolve total_load and not double volume
+  const dbSumo = byId.get('dumbbell-sumo-squat');
+  if (dbSumo) {
+    assert.equal(resolveLoadInputBasis(dbSumo), 'total_load');
+    assert.equal(computeSetVolumeKg(dbSumo, {}, { kg: 20, reps: 10 }), 200);
+  }
+
+  // 3) W1 Intra-session AutoReg emits wire-aligned actionCode, trimPct, repShortfall
+  const autoReg = computeIntraSessionAutoReg({ id: 'bench', loadMode: 'external', repMin: 8 }, [{ kg: 60, reps: 5, rir: 0 }]);
+  assert.equal(autoReg.actionCode, 'INTRA_SESSION_LOAD_TRIM');
+  assert.equal(autoReg.trimPct, 12);
+  assert.equal(autoReg.repShortfall, 3);
+
+  // 4) RIR-gated Dynamic Double Progression (top working set hits cap at target RIR across 2 exposures)
+  const benchEx = { id: 'ex_bench', loadMode: 'external', sets: 3, repMin: 8, repMax: 10, rir: 2, equipment: [{ equipment_id: 'barbell' }] };
+  const progLogs = [
+    { date: dateOffset(today(), -5), exerciseId: 'ex_bench', loadMode: 'external', sets: [{ kg: 60, reps: 10, rir: 2 }, { kg: 60, reps: 9, rir: 1 }, { kg: 55, reps: 8, rir: 1 }] },
+    { date: dateOffset(today(), -2), exerciseId: 'ex_bench', loadMode: 'external', sets: [{ kg: 60, reps: 10, rir: 2 }, { kg: 60, reps: 9, rir: 2 }, { kg: 55, reps: 9, rir: 1 }] }
+  ];
+  const rirProg = progression(benchEx, progLogs, { progressionAllowed: true }, { equipmentPrefs: { progressionMode: 'rir_dynamic_dp' } });
+  assert.equal(rirProg.action, 'increase');
+  assert.ok(rirProg.kg > 60);
+
+  // 5) W2 Comeback fever receipt + 28d detraining tier + B9/B10/B11/B13
+  let s = generate(empty(), BASE_USER, 'wave1-gate-test');
+  s = command(s, 'comeback_restart', { feverFree48h: false });
+  assert.equal(s._lastComebackProtocol.actionCode, 'COMEBACK_FEVER_REST_REQUIRED');
+  assert.equal(s._lastComebackProtocol.feverRestRequired, true);
+
+  s = generate(empty(), BASE_USER, 'wave1-triage-test');
+  const firstEx = s.workoutPlan.days[0].exercises[0];
+  assert.throws(() => command(s, 'pain_triage', { painQuality: 'dull_ache', region: 'knee' }), /painLevel/);
+  s = command(s, 'pain_triage', { date: today(), dayIndex: s.workoutPlan.days[0].dayIndex, exerciseId: firstEx.id, painLevel: 7, painQuality: 'sharp_stabbing', region: 'knee' });
+  assert.ok(Date.parse(s.jointShields.quadriceps.expiresAt) > Date.now() + 6 * 86400000);
+  s = command(s, 'pain_t24h_followup', { date: today(), outcome: 'mild_stiffness' });
+  assert.equal(s.jointShields.quadriceps.severity, 'red', 'Follow-up must never downgrade red shield to amber');
+  s = command(s, 'pain_t24h_followup', { date: today(), outcome: 'still_painful' });
+  assert.equal(s.jointShields.quadriceps.loadCapPct, 80);
+
+  // BP crisis + mild low BG keeps STOP precedence; BG 260 no ketones = caution
+  s = command(s, 'pre_session_clinical_gate', { systolicBp: 185, diastolicBp: 110, bloodGlucoseMgDl: 85 });
+  assert.equal(s._lastClinicalGate.code, 'PRE_SESSION_BP_CRISIS_STOP');
+  assert.equal(s._lastClinicalGate.canStartWorkout, false);
+  s = command(s, 'pre_session_clinical_gate', { bloodGlucoseMgDl: 260, ketonesPresent: false });
+  assert.equal(s._lastClinicalGate.status, 'caution');
+  assert.equal(s._lastClinicalGate.canStartWorkout, true);
+});
+

@@ -18,7 +18,7 @@ export function resolveLoadInputBasis(exercise) {
   const text = `${exercise.name || ''} ${exercise.slug || ''} ${(exercise.aliases || []).join(' ')}`.toLowerCase();
   if (eqIds.has('dumbbell') || eqIds.has('kettlebell')) {
     if (!isUnilateral && Number(exercise.implementsNeeded) === 2) return 'per_hand_dual';
-    return isUnilateral ? 'unilateral_single' : 'per_hand_dual';
+    return isUnilateral ? 'unilateral_single' : 'total_load';
   }
   if (eqIds.has('cable')) return 'cable_pulley';
   if (eqIds.has('smith_machine') || ((eqIds.has('machine') || eqIds.has('sled')) && /plate.?loaded|hammer strength|lever|leg press|hack squat|belt squat|t-bar|t bar|sled|pendulum|smith/.test(text))) {
@@ -75,9 +75,10 @@ export function computeSetVolumeKg(exercise, log, set, opts = {}) {
   const laterality = log?.laterality || exercise?.laterality;
   const isEachSide = ['unilateral', 'alternating'].includes(laterality);
   const eqIds = new Set((exercise?.equipment || []).map(e => e.equipment_id));
-  const isDualDumbbell = !isEachSide && (
-    basis === 'per_hand_dual' ||
-    (Number(exercise?.implementsNeeded) === 2 && (eqIds.has('dumbbell') || eqIds.has('kettlebell')))
+  const implementsNeeded = exercise?.implementsNeeded == null ? null : Number(exercise.implementsNeeded);
+  const isDualDumbbell = !isEachSide && implementsNeeded !== 1 && (
+    (basis === 'per_hand_dual' && implementsNeeded === 2) ||
+    (implementsNeeded === 2 && (eqIds.has('dumbbell') || eqIds.has('kettlebell')))
   );
   const sideMultiplier = isDualDumbbell ? 2 : (isEachSide && log?.bothSides === true ? 2 : 1);
   return Math.round(effectiveKg * reps * sideMultiplier * 10) / 10;

@@ -60,7 +60,7 @@ export function applyPainTriage(s, p = {}, now = clockNow()) {
   const tz = s?.profile?.timezone || clockTimeZone() || 'Africa/Cairo';
   const currDate = localDate(now, tz);
   const date = validateLogDate(p?.date || currDate, now, tz);
-  const painLevel = Number(p?.painLevel);
+  const painLevel = (p?.painLevel == null || p?.painLevel === '') ? NaN : Number(p.painLevel);
   const painQuality = typeof p?.painQuality === 'string' ? p.painQuality.trim().toLowerCase() : '';
   const region = resolveCanonicalRegion(p?.region);
 
@@ -120,7 +120,7 @@ export function applyPainTriage(s, p = {}, now = clockNow()) {
     return s._lastPainTriage;
   }
 
-  const shieldHours = isRed ? 72 : 24;
+  const shieldHours = isRed ? 168 : 24;
   const shieldExpiresAt = new Date(now + shieldHours * 3600000).toISOString();
   s.jointShields ||= {};
   const existingShield = s.jointShields[region];
@@ -205,12 +205,16 @@ export function applyPainTriage(s, p = {}, now = clockNow()) {
   s._lastPainTriage = {
     severity,
     actionCode: isRed ? 'PAIN_TRIAGE_STOP_AND_SHIELD' : 'PAIN_TRIAGE_MODIFY_LOAD',
-    ...(isAmber ? { suggestedLoadReductionPct: 15 } : {}),
+    ...(isAmber ? {
+      suggestedLoadReductionPct: painLevel >= 4 ? null : 15,
+      stopCurrentExercise: painLevel >= 4,
+      requiresSwap: painLevel >= 4
+    } : {}),
     painLevel,
     painQuality,
     region,
     ...(exerciseId ? { exerciseId } : {}),
-    exerciseExemptedFromPenalty: Boolean(isRed && exerciseId),
+    exerciseExemptedFromPenalty: Boolean((isRed || painLevel >= 4) && exerciseId),
     shieldExpiresAt: mergedExpiresAt,
     safeAlternatives,
     followupDueAt
@@ -262,12 +266,15 @@ export function applyPainT24hFollowup(s, p = {}, now = clockNow()) {
     actionCode = 'PAIN_T24H_MILD_STIFFNESS_WARMUP';
     const extIso = new Date(now + 24 * 3600000).toISOString();
     for (const r of regions) {
+      const existing = s.jointShields[r];
+      const keptSeverity = existing?.severity === 'red' ? 'red' : 'amber';
+      const keptExpiresAt = existing?.expiresAt && existing.expiresAt > extIso ? existing.expiresAt : extIso;
       s.jointShields[r] = {
-        ...(s.jointShields[r] || {}),
+        ...(existing || {}),
         region: r,
-        severity: 'amber',
+        severity: keptSeverity,
         shieldedAt: nowIso,
-        expiresAt: extIso
+        expiresAt: keptExpiresAt
       };
     }
     if (entry) {
@@ -277,14 +284,20 @@ export function applyPainT24hFollowup(s, p = {}, now = clockNow()) {
     }
   } else if (outcome === 'still_painful') {
     actionCode = 'PAIN_T24H_EXTEND_SHIELD';
-    const extIso = new Date(now + 72 * 3600000).toISOString();
+    const extIso = new Date(now + 7 * 86400000).toISOString();
+    const loadCapExpiresAt = new Date(now + 14 * 86400000).toISOString();
     for (const r of regions) {
+      const existing = s.jointShields[r];
+      const keptSeverity = existing?.severity === 'red' ? 'red' : 'amber';
+      const keptExpiresAt = existing?.expiresAt && existing.expiresAt > extIso ? existing.expiresAt : extIso;
       s.jointShields[r] = {
-        ...(s.jointShields[r] || {}),
+        ...(existing || {}),
         region: r,
-        severity: 'amber',
+        severity: keptSeverity,
         shieldedAt: nowIso,
-        expiresAt: extIso
+        expiresAt: keptExpiresAt,
+        loadCapPct: 80,
+        loadCapExpiresAt
       };
     }
     if (entry) {
@@ -295,13 +308,18 @@ export function applyPainT24hFollowup(s, p = {}, now = clockNow()) {
   } else {
     actionCode = 'PAIN_T24H_CLINICAL_REFERRAL_RECOMMENDED';
     const extIso = new Date(now + 7 * 86400000).toISOString();
+    const loadCapExpiresAt = new Date(now + 14 * 86400000).toISOString();
     for (const r of regions) {
+      const existing = s.jointShields[r];
+      const keptExpiresAt = existing?.expiresAt && existing.expiresAt > extIso ? existing.expiresAt : extIso;
       s.jointShields[r] = {
-        ...(s.jointShields[r] || {}),
+        ...(existing || {}),
         region: r,
         severity: 'red',
         shieldedAt: nowIso,
-        expiresAt: extIso
+        expiresAt: keptExpiresAt,
+        loadCapPct: 80,
+        loadCapExpiresAt
       };
     }
     if (entry) {
@@ -390,19 +408,33 @@ export function applyTodayOnlySwap(s, p = {}, now = clockNow()) {
     throw apiError('EXERCISE_NOT_IN_DAY', 'Exercise is not scheduled in the specified workout day.', { status: 400 });
   }
 
+  const oldEx = baseExercises[oldIdx];
+  const activeShieldRegions = Object.entries(s.jointShields || {})
+    .filter(([, sh]) => sh && sh.expiresAt && Date.parse(sh.expiresAt) > now)
+    .map(([r]) => r);
   const alternatives = exerciseAlternatives(s, dayIndex, exerciseId, {
-    noJumpMode: Boolean(s?.workoutEquipmentPrefs?.noJumpMode)
+    noJumpMode: Boolean(s?.workoutEquipmentPrefs?.noJumpMode),
+    excludeJointStressRegions: activeShieldRegions,
+    allowCatalogFallback: true
   });
   let replacement = alternatives.find(a => a.id === alternativeId) || null;
   if (!replacement) {
     const catAlt = EXERCISE_BY_ID.get(alternativeId);
     const prefs = s.onboarding?.workoutPrefs || {};
     const injuries = prefs.injuries || [];
+    const oldRegions = new Set(muscleRegions(oldEx));
+    const sharesPatternOrRegion = Boolean(catAlt && (catAlt.pattern === oldEx.pattern || muscleRegions(catAlt).some(r => oldRegions.has(r))));
+    const hitsShield = Boolean(catAlt && activeShieldRegions.length && muscleRegions(catAlt).some(r => activeShieldRegions.includes(r)));
     if (
       catAlt &&
       catAlt.id !== exerciseId &&
       catAlt.modality === 'strength' &&
-      isFriendlyForInjuries(catAlt, injuries, s.profile, { noJumpMode: Boolean(s?.workoutEquipmentPrefs?.noJumpMode) }) &&
+      sharesPatternOrRegion &&
+      !hitsShield &&
+      isFriendlyForInjuries(catAlt, injuries, s.profile, {
+        noJumpMode: Boolean(s?.workoutEquipmentPrefs?.noJumpMode),
+        excludeJointStressRegions: activeShieldRegions
+      }) &&
       equipmentAllowed(catAlt, prefs, plannedDay.location)
     ) {
       replacement = catAlt;
@@ -416,16 +448,16 @@ export function applyTodayOnlySwap(s, p = {}, now = clockNow()) {
     );
   }
 
-  const oldEx = baseExercises[oldIdx];
+  const oldExAfterSwapCheck = oldEx;
   const nextExercises = baseExercises.map((ex, i) => i === oldIdx
     ? {
         ...compactWorkoutExercise(replacement),
         regions: muscleRegions(replacement),
-        sets: oldEx.sets,
-        repMin: oldEx.repMin,
-        repMax: oldEx.repMax,
-        rir: oldEx.rir,
-        restSeconds: oldEx.restSeconds,
+        sets: oldExAfterSwapCheck.sets,
+        repMin: oldExAfterSwapCheck.repMin,
+        repMax: oldExAfterSwapCheck.repMax,
+        rir: oldExAfterSwapCheck.rir,
+        restSeconds: oldExAfterSwapCheck.restSeconds,
         swappedFromExerciseId: exerciseId
       }
     : ex
@@ -551,35 +583,27 @@ export function applyPreSessionClinicalGate(s, p = {}) {
     );
   }
 
+  const triggeredCodes = [];
+  const reasons = [];
   let status = 'clear';
   let code = 'PRE_SESSION_CLEAR';
-  const reasons = [];
-
-  if (hasFeverFlag && p.feverFree48h === false) {
-    status = 'stop';
-    code = 'PRE_SESSION_FEVER_REST_REQUIRED';
-    reasons.push('Wait at least 48 fever-free hours before starting resistance training.');
-  }
-
-  if (warnings.length > 0) {
-    status = 'stop';
-    code = 'PRE_SESSION_MATERNAL_RED_FLAG_STOP';
-    reasons.push('Declared maternal or systemic warning symptoms require rest and physician evaluation before exercise.');
-  }
+  const severityRank = v => (v === 'stop' ? 2 : v === 'caution' ? 1 : 0);
+  const recordGateRule = (ruleStatus, ruleCode, msg) => {
+    triggeredCodes.push(ruleCode);
+    reasons.push(msg);
+    if (severityRank(ruleStatus) > severityRank(status)) {
+      status = ruleStatus;
+      code = ruleCode;
+    }
+  };
 
   if (hasBp) {
     const sys = number(p.systolicBp ?? 120, 60, 260, 'systolicBp');
     const dia = number(p.diastolicBp ?? 80, 30, 160, 'diastolicBp');
     if (sys >= 180 || dia >= 110) {
-      status = 'stop';
-      code = 'PRE_SESSION_BP_CRISIS_STOP';
-      reasons.push(`Resting blood pressure (${sys}/${dia} mmHg) exceeds safe training threshold; pause exercise and seek medical evaluation.`);
+      recordGateRule('stop', 'PRE_SESSION_BP_CRISIS_STOP', `Resting blood pressure (${sys}/${dia} mmHg) exceeds safe training threshold; pause exercise and seek medical evaluation.`);
     } else if (sys >= 160 || dia >= 100) {
-      if (status !== 'stop') {
-        status = 'caution';
-        code = 'PRE_SESSION_BP_MODERATE_CAUTION';
-      }
-      reasons.push(`Elevated blood pressure (${sys}/${dia} mmHg) detected; keep effort light (RIR >= 4), extend rest intervals, and avoid straining.`);
+      recordGateRule('caution', 'PRE_SESSION_BP_MODERATE_CAUTION', `Elevated blood pressure (${sys}/${dia} mmHg) detected; keep effort light (RIR >= 4), extend rest intervals, and avoid straining.`);
     }
   }
 
@@ -587,31 +611,30 @@ export function applyPreSessionClinicalGate(s, p = {}) {
     const bg = number(p.bloodGlucoseMgDl, 20, 600, 'bloodGlucoseMgDl');
     const ketones = p?.ketonesPresent === true;
     if (bg < 70) {
-      status = 'stop';
-      code = 'PRE_SESSION_HYPOGLYCEMIA_STOP';
-      reasons.push(`Blood glucose (${bg} mg/dL) is below 70 mg/dL; take 15g fast-acting carbs and retest in 15 minutes before exercising.`);
-    } else if ((bg > 250 && ketones) || bg >= 300) {
-      status = 'stop';
-      code = 'PRE_SESSION_HYPERGLYCEMIA_STOP';
-      reasons.push(`Blood glucose (${bg} mg/dL) with high hyperglycemia or ketones requires delaying strenuous training and following clinical care guidance.`);
+      recordGateRule('stop', 'PRE_SESSION_HYPOGLYCEMIA_STOP', `Blood glucose (${bg} mg/dL) is below 70 mg/dL; take 15g fast-acting carbs and retest in 15 minutes before exercising.`);
+    } else if ((bg >= 250 && ketones) || bg >= 300) {
+      recordGateRule('stop', 'PRE_SESSION_HYPERGLYCEMIA_STOP', `Blood glucose (${bg} mg/dL) with high hyperglycemia or ketones requires delaying strenuous training and following clinical care guidance.`);
+    } else if (bg >= 250) {
+      recordGateRule('caution', 'PRE_SESSION_HYPERGLYCEMIA_CAUTION', `Elevated pre-workout blood glucose (${bg} mg/dL without ketones); hydrate well, keep intensity light, and stop if symptoms arise.`);
     } else if (bg < 100) {
-      if (status !== 'stop') {
-        status = 'caution';
-        code = 'PRE_SESSION_PRE_CARB_SNACK';
-      }
-      reasons.push(`Pre-workout blood glucose (${bg} mg/dL) is between 70 and 99 mg/dL; have a light 15g carbohydrate snack before starting.`);
+      recordGateRule('caution', 'PRE_SESSION_PRE_CARB_SNACK', `Pre-workout blood glucose (${bg} mg/dL) is between 70 and 99 mg/dL; have a light 15g carbohydrate snack before starting.`);
     }
   } else if (glucoseSkipped) {
-    if (status !== 'stop') {
-      status = 'caution';
-      code = 'PRE_SESSION_UNMEASURED_GLUCOSE_CAUTION';
-    }
-    reasons.push('Blood glucose was not measured before training; keep fast-acting carbs nearby, start with light intensity, and stop immediately if dizzy or shaky.');
+    recordGateRule('caution', 'PRE_SESSION_UNMEASURED_GLUCOSE_CAUTION', 'Blood glucose was not measured before training; keep fast-acting carbs nearby, start with light intensity, and stop immediately if dizzy or shaky.');
+  }
+
+  if (hasFeverFlag && p.feverFree48h === false) {
+    recordGateRule('stop', 'PRE_SESSION_FEVER_REST_REQUIRED', 'Wait at least 48 fever-free hours before starting resistance training.');
+  }
+
+  if (warnings.length > 0) {
+    recordGateRule('stop', 'PRE_SESSION_MATERNAL_RED_FLAG_STOP', 'Declared maternal or systemic warning symptoms require rest and physician evaluation before exercise.');
   }
 
   const entry = {
     status,
     code,
+    triggeredCodes: [...new Set(triggeredCodes)],
     reasons,
     canStartWorkout: status !== 'stop',
     loggedAt: isoNow()

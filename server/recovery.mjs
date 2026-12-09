@@ -89,7 +89,7 @@ export function hasPerformanceDrop(logs,now=clockNow(),tz=clockTimeZone()){
  }
  return false;
 }
-export function computeIntraSessionAutoReg(exercise,sets=[]){
+export function computeIntraSessionAutoReg(exercise,sets=[],opts={}){
  if(!exercise||exercise.loadMode==='assisted')return null;
  const ws=workingSetsOf(sets);
  if(!ws.length)return null;
@@ -101,12 +101,19 @@ export function computeIntraSessionAutoReg(exercise,sets=[]){
  if(kg<=0||rir==null||rir>0||reps>repMin-2)return null;
  const repsShortfall=Math.max(2,repMin-reps);
  const dropPct=Math.min(20,4*repsShortfall);
- const suggestedNextSetKg=Math.max(0,Math.round((kg*(1-dropPct/100))*2)/2);
+ const unitSystem=opts?.unitSystem==='imperial'?'imperial':'metric';
+ const lbPerKg=2.20462262;
+ const suggestedNextSetKg=unitSystem==='imperial'
+  ?Math.max(0,Math.round(((Math.round((kg*(1-dropPct/100)*lbPerKg)*2)/2)/lbPerKg)*100)/100)
+  :Math.max(0,Math.round((kg*(1-dropPct/100))*2)/2);
  return {
   triggered:true,
   reasonCode:'INTRA_SESSION_LOAD_TRIM',
+  actionCode:'INTRA_SESSION_LOAD_TRIM',
   dropPct,
+  trimPct:dropPct,
   repsShortfall,
+  repShortfall:repsShortfall,
   currentKg:kg,
   suggestedNextSetKg,
   message:`Set reached 0 RIR ${repsShortfall} reps below target range; trim next set load by ${dropPct}% to ${suggestedNextSetKg} kg to protect technique and training stimulus.`
@@ -231,16 +238,24 @@ export function progression(exercise,logs,readiness,opts={}){
  if(Number.isFinite(gapDays)&&gapDays>14){
   return {action:'hold',reasonCode:'DETRAINING_REBUILD_BASELINE',params:{gapDays},reason:`Returning after ${gapDays} days away: rebuild two clean baseline sessions within 14 days before increasing load.`};
  }
+ const eqPrefs=opts?.equipmentPrefs||{};
+ const progressionMode=['classic_dp','rir_dynamic_dp','rep_bracket_home'].includes(eqPrefs.progressionMode)?eqPrefs.progressionMode:'classic_dp';
  if(eachSide(exercise)&&!last.every(l=>l.bothSides===true))return {action:'hold',reasonCode:'UNILATERAL_BOTH_SIDES_REQUIRED',reason:'Confirm both left and right sides are completed equally before increasing load on unilateral exercises.'};
- if(!last.every(l=>{const ws=workingSetsOf(l.sets);return ws.length>=exercise.sets&&ws.every(s=>!s.pain&&s.reps>=exercise.repMax&&s.rir!=null&&s.rir>=exercise.rir);}))return {action:'hold',reasonCode:'REP_OR_RIR_THRESHOLD_NOT_MET',reason:'Reach the top of the prescribed rep range at or above target RIR across two sessions before increasing weight.'};
+ const isDynamicDdp=progressionMode==='rir_dynamic_dp';
+ const setMeetsRepAndRir=s=>!s.pain&&s.reps>=exercise.repMax&&s.rir!=null&&s.rir>=exercise.rir;
+ const meetsTarget=last.every(l=>{
+  const ws=workingSetsOf(l.sets);
+  if(ws.length<exercise.sets)return false;
+  return isDynamicDdp?setMeetsRepAndRir(ws[0])&&ws.every(s=>!s.pain&&s.rir!=null&&s.rir>=Math.max(0,exercise.rir-1)&&s.reps>=Math.max(1,(exercise.repMin??exercise.repMax)-2)):ws.every(setMeetsRepAndRir);
+ });
+ if(!meetsTarget)return {action:'hold',reasonCode:'REP_OR_RIR_THRESHOLD_NOT_MET',reason:'Reach the top of the prescribed rep range at or above target RIR across two sessions before increasing weight.'};
  const kg=workingSetsOf(last[1].sets)[0].kg;
- if(!last.every(l=>workingSetsOf(l.sets).every(s=>s.kg===kg)))return {action:'hold',reasonCode:'UNIFORM_LOAD_REQUIRED',reason:'Complete all working sets at the same load across two sessions before increasing weight.'};
+ if(!isDynamicDdp&&!last.every(l=>workingSetsOf(l.sets).every(s=>s.kg===kg)))return {action:'hold',reasonCode:'UNIFORM_LOAD_REQUIRED',reason:'Complete all working sets at the same load across two sessions before increasing weight.'};
+ if(isDynamicDdp&&Math.abs(workingSetsOf(last[0].sets)[0].kg-kg)>0.01)return {action:'hold',reasonCode:'UNIFORM_LOAD_REQUIRED',reason:'Keep your top working load steady across two comparable sessions before stepping up.'};
  const allowsLoad=usesKg(exercise)||(exercise.supportsAddedWeight&&kg>0);
  if(!allowsLoad)return {action:'hold',reasonCode:'BODYWEIGHT_PROGRESSION_REPS_ONLY',reason:'Progress bodyweight movements through additional reps and tempo control.'};
  const isDumbbell=(exercise.equipment||[]).some(q=>q.equipment_id==='dumbbell'||q.equipment_id==='kettlebell');
  const lbPerKg=2.20462262;
- const eqPrefs=opts?.equipmentPrefs||{};
- const progressionMode=['classic_dp','rir_dynamic_dp','rep_bracket_home'].includes(eqPrefs.progressionMode)?eqPrefs.progressionMode:'classic_dp';
  let defaultStep;
  if(unitSystem==='imperial'){
   const currLb=kg*lbPerKg;

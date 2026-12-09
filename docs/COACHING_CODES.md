@@ -285,6 +285,7 @@ Generated automatically from [`contracts/coaching-codes.json`](../contracts/coac
 | `PRE_SESSION_HYPOGLYCEMIA_STOP` | `clinical` | `urgent` | `glucoseMgDl` | Blood glucose below 70 mg/dL: stop exercise, take 15g fast-acting carbohydrate, and re-test before resuming. |
 | `PRE_SESSION_PRE_CARB_SNACK` | `clinical` | `attention` | `glucoseMgDl` | Pre-workout glucose is 70 to 99 mg/dL: have a 15g carbohydrate snack before starting your session. |
 | `PRE_SESSION_HYPERGLYCEMIA_STOP` | `clinical` | `urgent` | `glucoseMgDl` | Blood glucose at or above 250 mg/dL: pause vigorous resistance exercise and check ketones or hydrate first. |
+| `PRE_SESSION_HYPERGLYCEMIA_CAUTION` | `clinical` | `attention` | `glucoseMgDl` | Elevated blood glucose (250 to 299 mg/dL without ketones): hydrate well, keep intensity submaximal, and stop if symptoms arise. |
 | `PRE_SESSION_BP_CRISIS_STOP` | `clinical` | `urgent` | `systolicMmHg`, `diastolicMmHg` | Blood pressure reading exceeds 180/120 mmHg: postpone exercise and seek prompt medical evaluation. |
 | `PRE_SESSION_BP_MODERATE_CAUTION` | `clinical` | `attention` | `systolicMmHg`, `diastolicMmHg` | Moderately elevated blood pressure logged; keep RIR conservative and avoid breath-holding or heavy isometric holds. |
 | `PRE_SESSION_MATERNAL_RED_FLAG_STOP` | `clinical` | `urgent` | — | Maternal warning symptoms reported: pause exercise immediately and contact your obstetric clinician. |

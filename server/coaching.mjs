@@ -1592,7 +1592,7 @@ export function command(input,action,p){
   const entry={id:existing?.id||requestedId||crypto.randomUUID(),at:isoNow(),date,exerciseId:exercise.id,dayIndex:day?.dayIndex??null,planId:logPlanId,...(isOverrideLog?{overrideId:override.id}:{}),loadMode:exercise.loadMode,progressionKey:logProgKey,laterality:exercise.laterality,bothSides:boolean(p.bothSides,'bothSides',false),entryMode,...(reorderedAfterFatigue?{reorderedAfterFatigue:true}:{}),...(supersetGroupId?{supersetGroupId}:{}),...(wNotes?{notes:wNotes}:{}),sets,increment:!acceptsKg||p.increment==null||p.increment===''?null:number(p.increment,.1,20,'increment')};
   if(existing)s.workoutLogs=s.workoutLogs.filter(l=>l.id!==existing.id);s.workoutLogs.push(entry);
   if(!sets.some(set=>set.pain===true)){
-   const autoReg=computeIntraSessionAutoReg(exercise,sets);
+   const autoReg=computeIntraSessionAutoReg(exercise,sets,{unitSystem:s.profile?.unitSystem||'metric'});
    if(autoReg)s._lastWorkoutAutoReg=autoReg;
   }
   if(p.autoSession===true){
@@ -2103,13 +2103,26 @@ export function command(input,action,p){
    if(!s.streakFreezes.some(x=>(typeof x==='string'?x:x?.date)===currDate)){
     s.streakFreezes.push(currDate);
    }
-   s._lastComebackProtocol={status:'rest_required',reasonCode:'COMEBACK_FEVER_REST_REQUIRED',setFactor:0,streakProtected:true,resumeAfterHours:48};
+   s._lastComebackProtocol={
+    status:'rest_required',
+    reasonCode:'COMEBACK_FEVER_REST_REQUIRED',
+    actionCode:'COMEBACK_FEVER_REST_REQUIRED',
+    tier:'illness_fever_hold',
+    mode:'fever_hold',
+    applyDeload:false,
+    deloadDurationDays:2,
+    feverRestRequired:true,
+    setFactor:0,
+    loadFactor:0,
+    streakProtected:true,
+    resumeAfterHours:48
+   };
    s.history.push({kind:'comeback_restart',at:isoNow(),tier:'illness_fever_hold',feverFree48h:false,...(p.reason!=null?{reason:String(p.reason).trim().slice(0,200)}:{})});
    return s;
   }
   const modeToTier=p.mode==='7d_ramp'?'detrained_14d_plus':p.mode==='24h_deload'?'medium_7_13d':null;
   const tier=p.tier||modeToTier||'medium_7_13d';
-  if(!['short_3_6d','medium_7_13d','detrained_14d_plus'].includes(tier))throw apiError('INVALID_COMEBACK_REQUEST','tier must be short_3_6d, medium_7_13d, or detrained_14d_plus.',{status:400});
+  if(!['short_3_6d','medium_7_13d','detrained_14d_plus','detrained_28d_plus'].includes(tier))throw apiError('INVALID_COMEBACK_REQUEST','tier must be short_3_6d, medium_7_13d, detrained_14d_plus, or detrained_28d_plus.',{status:400});
   const weightInput=p.updatedWeightKg??p.weightKg??p.currentWeightKg;
   if(weightInput!=null){
    const kg=number(weightInput,35,250,'weightKg');
@@ -2122,19 +2135,33 @@ export function command(input,action,p){
   }
   const activeDeload=p.activeDeload===true;
   const shouldDeload=activeDeload||(p.applyDeload!==undefined?p.applyDeload!==false:p.acceptDeload!==false);
-  const setFactor=activeDeload?0.6:tier==='short_3_6d'?0.9:tier==='detrained_14d_plus'?0.65:0.8;
-  const defaultDays=activeDeload?7:tier==='short_3_6d'?3:tier==='detrained_14d_plus'?7:(p.mode==='24h_deload'?1:5);
+  const setFactor=activeDeload?0.6:tier==='short_3_6d'?0.9:tier==='detrained_28d_plus'?0.5:tier==='detrained_14d_plus'?0.65:0.8;
+  const loadFactor=tier==='detrained_28d_plus'?0.75:tier==='detrained_14d_plus'?0.85:tier==='medium_7_13d'?0.95:1.0;
+  const defaultDays=activeDeload?7:tier==='short_3_6d'?3:tier==='detrained_28d_plus'?14:tier==='detrained_14d_plus'?7:(p.mode==='24h_deload'?1:5);
   const daysWindow=p.deloadDurationDays!=null?integer(p.deloadDurationDays,1,14,'deloadDurationDays'):defaultDays;
   const rampApplied=Boolean(shouldDeload&&s.workoutPlan);
   if(rampApplied){
    s.sessionAdjustment={
-    planId:s.workoutPlan.id,source:'comeback',tier,setFactor,
+    planId:s.workoutPlan.id,source:'comeback',tier,setFactor,loadFactor,
     multiDay:daysWindow>1,startsOn:currDate,
     expiresAt:new Date(clockNow()+daysWindow*86400000).toISOString(),
-    reason:`Gentle comeback ramp-in is active (${setFactor}x working sets) to rebuild momentum safely.`
+    reason:`Gentle comeback ramp-in is active (${setFactor}x working sets${loadFactor<1?`, ${Math.round(loadFactor*100)}% load`:''}) to rebuild momentum safely.`
    };
   }
-  s._lastComebackProtocol={status:rampApplied?'ramp_active':'resumed',tier,activeDeload,setFactor:rampApplied?setFactor:1,daysWindow:rampApplied?daysWindow:0,multiDay:rampApplied&&daysWindow>1};
+  s._lastComebackProtocol={
+   status:rampApplied?'ramp_active':'resumed',
+   actionCode:rampApplied?'COMEBACK_RAMP_IN':'PRE_SESSION_CLEAR',
+   tier,
+   mode:p.mode||(daysWindow>=14?'14d_ramp':daysWindow>=7?'7d_ramp':'24h_deload'),
+   applyDeload:rampApplied,
+   deloadDurationDays:rampApplied?daysWindow:0,
+   feverRestRequired:false,
+   activeDeload,
+   setFactor:rampApplied?setFactor:1,
+   loadFactor:rampApplied?loadFactor:1,
+   daysWindow:rampApplied?daysWindow:0,
+   multiDay:rampApplied&&daysWindow>1
+  };
    s.history.push({kind:'comeback_restart',at:isoNow(),tier,...(p.reason!=null?{reason:String(p.reason).trim().slice(0,200)}:{})});
   const shouldRenew=p.renewMealPlan===true||p.renewPlan===true;
   if(shouldRenew&&activePlan(s)){
@@ -2555,7 +2582,9 @@ export function command(input,action,p){
   if(hasActiveParqRedFlag(s))throw apiError('PARQ_CLEARANCE_REQUIRED','Physician clearance is required before workout modifications after a positive PAR-Q screening response.',{status:422});
   const alternatives=exerciseAlternatives(s,p.dayIndex,p.exerciseId),choice=alternatives.find(e=>e.id===p.alternativeId);if(!choice)throw apiError('EXERCISE_ALTERNATIVE_INVALID','Alternative exercise is incompatible with movement pattern, injuries, or equipment.',{status:400});
   const previous=s.workoutPlan,next=structuredClone(previous);next.id=crypto.randomUUID();next.parent_id=previous.id;next.version++;
-  const day=next.days.find(d=>d.dayIndex===Number(p.dayIndex));const i=day.exercises.findIndex(e=>e.id===p.exerciseId),old=day.exercises[i];
+  const day=next.days.find(d=>d.dayIndex===Number(p.dayIndex));if(!day)throw apiError('WORKOUT_DAY_NOT_IN_PLAN','Requested dayIndex is not present in your active workout plan.',{status:400});
+  const i=day.exercises.findIndex(e=>e.id===p.exerciseId);if(i<0)throw apiError('EXERCISE_NOT_IN_DAY','Exercise is not scheduled in the specified workout day.',{status:400});
+  const old=day.exercises[i];
   day.exercises[i]={...compactWorkoutExercise(choice),regions:muscleRegions(choice),sets:old.sets,repMin:old.repMin,repMax:old.repMax,rir:old.rir,restSeconds:old.restSeconds};
   day.estimatedMinutes=estimatedSessionMinutes(day);
   s.history.push({at:isoNow(),kind:'workout_replacement',previousId:previous.id,nextId:next.id,exerciseId:old.id,alternativeId:choice.id});next.weeklySets=weeklySetTotals(next.days);next.weeklyVolumeBreakdown=computeWeeklyVolumeBreakdown(next.days);forkWorkout(s,next);discardPending(s);

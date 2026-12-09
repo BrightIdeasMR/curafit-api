@@ -258,7 +258,9 @@ export const presentBootstrap=(s,extras={})=>{
   cycleState,
   ...(s.coachingPause?{coachingPause:s.coachingPause}:{}),
   ...(s.todayWorkoutOverrides?.[currDate]?{todayWorkoutOverride:s.todayWorkoutOverrides[currDate]}:{}),
+  ...(s.todaySessionReorders?.[currDate]?{todaySessionReorder:s.todaySessionReorders[currDate]}:{}),
   ...(s.workoutEquipmentPrefs?{workoutEquipmentPrefs:s.workoutEquipmentPrefs}:{}),
+  ...(s.exerciseEquipmentPrefs&&Object.keys(s.exerciseEquipmentPrefs).length?{exerciseEquipmentPrefs:s.exerciseEquipmentPrefs}:{}),
   ...(()=>{
    const nowMs=clockNow();
    const activeShields=Object.fromEntries(Object.entries(s.jointShields||{}).filter(([,v])=>v?.expiresAt&&Date.parse(v.expiresAt)>nowMs));

@@ -1926,6 +1926,14 @@
       ],
       "message": "Blood glucose at or above 250 mg/dL: pause vigorous resistance exercise and check ketones or hydrate first."
     },
+    "PRE_SESSION_HYPERGLYCEMIA_CAUTION": {
+      "domain": "clinical",
+      "severity": "attention",
+      "params": [
+        "glucoseMgDl"
+      ],
+      "message": "Elevated blood glucose (250 to 299 mg/dL without ketones): hydrate well, keep intensity submaximal, and stop if symptoms arise."
+    },
     "PRE_SESSION_BP_CRISIS_STOP": {
       "domain": "clinical",
       "severity": "urgent",

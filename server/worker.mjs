@@ -1131,11 +1131,11 @@ async function handleWorkerFetch(request,env,url,reqId){
    const headerOKey=request.headers.get('Idempotency-Key');
    const oReplay=await checkEndpointIdempotency(env.DB,user,headerOKey,oDigest,reqId,200);
    if(oReplay)return oReplay;
+   const next=structuredClone(s);
+   const override=createTodaySessionOverride(next,body,clockNow());
    if(env?.ENFORCE_PRO_ENTITLEMENTS==='true'){
     await requireProOrConsumeQuota(env.DB,s,user,{feature:'travel_session_override'},env);
    }
-   const next=structuredClone(s);
-   const override=createTodaySessionOverride(next,body,clockNow());
    for(const a of next.adaptations||[])if(a.status==='pending'&&a.baseRevision===s.revision)a.baseRevision=s.revision+1;
    next.revision=s.revision+1;
    const oKey=(headerOKey&&headerOKey.trim())||`override-${override.id}`;
@@ -1176,11 +1176,13 @@ async function handleWorkerFetch(request,env,url,reqId){
   }
   if(request.method==='GET'&&url.pathname==='/v1/workouts/muscle-status'){
    if(await isHealthConsentWithdrawn(env.DB,user))return errorJson('Active health_data_processing consent is required for personalized muscle recovery status.',403,reqId,{code:'HEALTH_CONSENT_REQUIRED'});
+   const msDateParam=url.searchParams.get('date')||null;
+   const msDate=msDateParam||currDate;
+   const heatmapResult=computeMuscleRecoveryHeatmap(s,msDateParam,clockNow());
    if(env?.ENFORCE_PRO_ENTITLEMENTS==='true'){
     await requireProOrConsumeQuota(env.DB,s,user,{feature:'muscle_heatmap'},env);
    }
-   const msDate=url.searchParams.get('date')||currDate;
-   return json(computeMuscleRecoveryHeatmap(s,url.searchParams.get('date')||null,clockNow()),200,{ETag:`W/"rev-${s.revision}-${msDate}"`},reqId);
+   return json(heatmapResult,200,{ETag:`W/"rev-${s.revision}-${msDate}"`},reqId);
   }
   if(request.method==='GET'&&url.pathname==='/v1/workouts/active-recovery'){
    if(await isHealthConsentWithdrawn(env.DB,user))return errorJson('Active health_data_processing consent is required for personalized active recovery sessions.',403,reqId,{code:'HEALTH_CONSENT_REQUIRED'});
@@ -1232,7 +1234,8 @@ async function handleWorkerFetch(request,env,url,reqId){
      bootPayload.newlyUnlockedBadges?.length||0,
      bootPayload.voiceCoaching?.enabled,
      bootPayload.voiceCoaching?.resolvedDialect||'',
-     s.coachingPause?.pauseUntil||''
+     s.coachingPause?.pauseUntil||'',
+     Object.keys(bootPayload.jointShields||{}).sort().map(k=>`${k}:${bootPayload.jointShields[k].severity}:${bootPayload.jointShields[k].expiresAt}`)
     ]));
     const bootEtag=`W/"boot-${s.revision}-${currDate}-${fp.slice(0,12)}"`;
     if(request.headers.get('If-None-Match')===bootEtag)return new Response(null,{status:304,headers:{...SECURITY_HEADERS,ETag:bootEtag,'X-Request-Id':reqId}});
@@ -1343,7 +1346,7 @@ async function handleWorkerFetch(request,env,url,reqId){
    if(url.pathname==='/v1/exercise-alternatives'){
     const rawExcludeRegions=url.searchParams.get('excludeJointStressRegions');
     const excludeJointStressRegions=rawExcludeRegions?rawExcludeRegions.split(',').map(r=>r.trim()).filter(Boolean):[];
-    return json({items:exerciseAlternatives(s,url.searchParams.get('dayIndex'),url.searchParams.get('exerciseId'),{excludeJointStressRegions,noJumpMode:Boolean(s.workoutEquipmentPrefs?.noJumpMode)}).map(enrichExercise)},200,{},reqId);
+    return json({items:exerciseAlternatives(s,url.searchParams.get('dayIndex'),url.searchParams.get('exerciseId'),{excludeJointStressRegions,noJumpMode:Boolean(s.workoutEquipmentPrefs?.noJumpMode),allowCatalogFallback:true}).map(enrichExercise)},200,{},reqId);
    }
    if(url.pathname==='/v1/plans')return json({items:s.planRefs||[]},200,{},reqId);
    if(url.pathname.startsWith('/v1/plans/')){

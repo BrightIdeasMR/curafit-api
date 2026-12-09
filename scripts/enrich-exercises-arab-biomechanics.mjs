@@ -122,14 +122,16 @@ function resolveStabilityTier(e) {
 
 function resolveImpactTier(e) {
   const eq = new Set((e.equipment || []).map(q => q.equipment_id));
-  const text = `${e.name || ''} ${(e.aliases || []).join(' ')} ${(e.tags || []).join(' ')}`.toLowerCase();
-  if (e.modality === 'plyometric' || eq.has('plyo_box') || /jump|hop|plyo|burpee|sprint|bound|skater|tuck|skipping|double under|box/i.test(text)) {
+  const text = `${e.name || ''} ${e.slug || ''} ${(e.aliases || []).join(' ')} ${(e.tags || []).join(' ')}`.toLowerCase();
+  const hasPlyoWord = /\b(jump|jumping|jumps|hop|hopping|hops|plyo|plyometric|plyometrics|burpee|burpees|sprint|sprinting|sprints|bound|bounding|skater|skaters|tuck[\s_-]+jump|box[\s_-]+jump|jump[\s_-]+rope|skipping|double[\s_-]+under|star[\s_-]+jump)\b/i.test(text);
+  const plyoBoxImpact = eq.has('plyo_box') && !/\b(box[\s_-]+squats?|step[\s_-]+ups?|deficit|elevated[\s_-]+push[\s_-]+ups?|dip)\b/i.test(text);
+  if (e.modality === 'plyometric' || hasPlyoWord || plyoBoxImpact) {
     return 'high_impact';
   }
-  if (e.modality === 'cardio' && !/walk|elliptical|cycle|cycling|bike|arc|row|swim/i.test(text)) {
-    return 'moderate';
+  if (e.modality === 'cardio' && !/\b(walk|walking|elliptical|cycle|cycling|bike|biking|arc|row|rowing|swim|swimming)\b/i.test(text)) {
+    return /\b(run|running|intervals|hiit|treadmill[\s_-]+run)\b/i.test(text) ? 'high_impact' : 'moderate';
   }
-  if (/swing|snatch|clean|thruster|fast|high knee|mountain climber/i.test(text)) {
+  if (/\b(swing|snatch|clean|thruster|battle[\s_-]+ropes?|mountain[\s_-]+climbers?|high[\s_-]+knees?)\b/i.test(text)) {
     return 'moderate';
   }
   return 'low';
@@ -137,13 +139,19 @@ function resolveImpactTier(e) {
 
 function resolvePanArabSynonyms(e) {
   const out = new Set();
-  for (const term of PATTERN_LEXICON[e.pattern] || PATTERN_LEXICON.other) out.add(term);
+  const isWarmupOrStretch = e.modality === 'mobility' || e.modality === 'stretch';
+  const patternTerms = isWarmupOrStretch
+    ? PATTERN_LEXICON.other
+    : (PATTERN_LEXICON[e.pattern] || PATTERN_LEXICON.other);
+  for (const term of patternTerms) out.add(term);
   for (const q of e.equipment || []) {
     for (const term of EQUIPMENT_LEXICON[q.equipment_id] || []) out.add(term);
   }
-  const text = `${e.name || ''} ${(e.aliases || []).join(' ')}`;
-  for (const [re, terms] of NAME_RULES) {
-    if (re.test(text)) for (const t of terms) out.add(t);
+  if (!isWarmupOrStretch) {
+    const text = `${e.name || ''} ${(e.aliases || []).join(' ')}`;
+    for (const [re, terms] of NAME_RULES) {
+      if (re.test(text)) for (const t of terms) out.add(t);
+    }
   }
   if (e.modality === 'mobility') {
     out.add('إحماء');
