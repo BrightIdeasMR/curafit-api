@@ -327,7 +327,7 @@ async function hasTrialTombstone(db, userId) {
 export async function recordTrialTombstones(db, userId) {
   try {
     const subRows = await db.prepare('SELECT provider, external_tx_id, trial_used FROM coaching_subscriptions WHERE user_id=?').bind(userId).all();
-    const list = subRows?.results || [];
+    const list = (subRows?.results || []).filter(r => r.provider !== 'promo');
     if (!list.length) return 0;
     const now = isoNow();
     const stmts = [];
@@ -436,8 +436,9 @@ export async function resolveEntitlements(db, s, userId, todayDate = null, env =
     const nowIsoCheck = isoNow();
     const activeSubs = subRows.filter(r => ACTIVE_SUB_STATUSES.has(r.status) && r.expires_at > nowIsoCheck);
     const subPriority = r => {
-      if (r.provider !== 'referral' && r.status !== 'trialing') return 3;
-      if (r.provider !== 'referral' && r.status === 'trialing') return 2;
+      if (r.provider !== 'referral' && r.provider !== 'promo' && r.status !== 'trialing') return 4;
+      if (r.provider !== 'referral' && r.provider !== 'promo' && r.status === 'trialing') return 3;
+      if (r.provider === 'promo') return 2;
       return 1;
     };
     activeSubs.sort((a, b) => subPriority(b) - subPriority(a) || String(b.expires_at || '').localeCompare(String(a.expires_at || '')));
@@ -864,11 +865,11 @@ export async function verifyStoreSubscription(db, env, s, userId, body = {}) {
   let trialUsed = 0;
   let autoRenew = 1;
 
-  // Cross-store double-billing guard: prevent subscribing on a second store while Pro is already active on the first (referral bonus passes excluded)
+  // Cross-store double-billing guard: prevent subscribing on a second store while Pro is already active on the first (referral and promo passes excluded)
   const nowIso = isoNow();
   try {
     const otherActive = await db.prepare(
-      "SELECT provider, status, expires_at FROM coaching_subscriptions WHERE user_id=? AND provider!=? AND provider!='referral' ORDER BY expires_at DESC LIMIT 1"
+      "SELECT provider, status, expires_at FROM coaching_subscriptions WHERE user_id=? AND provider!=? AND provider NOT IN ('referral','promo') ORDER BY expires_at DESC LIMIT 1"
     ).bind(userId, provider).first();
     if (otherActive && ACTIVE_SUB_STATUSES.has(otherActive.status) && otherActive.expires_at > nowIso) {
       throw createApiError(

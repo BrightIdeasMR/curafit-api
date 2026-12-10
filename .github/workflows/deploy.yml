@@ -51,6 +51,36 @@ jobs:
           npm ci
           npm run build
 
+      - name: Build & Sync Catalog Bundle (R2 curafit-catalog-public)
+        id: catalog_bundle
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          PUBLIC_CDN_BASE_URL=https://cdn.curafit.app CATALOG_BUNDLE_BUILT_AT=2026-12-10T20:00:00.000Z node scripts/build-catalog-sqlite.mjs
+          BUNDLE_PATH="build-artifacts/bundles/catalog-v6.sqlite.gz"
+          LOCAL_SHA=$(sha256sum "$BUNDLE_PATH" | awk '{print $1}')
+          LOCAL_SIZE=$(wc -c < "$BUNDLE_PATH" | tr -d '[:space:]')
+          LOCAL_MD5=$(md5sum "$BUNDLE_PATH" | awk '{print $1}')
+          REMOTE_ETAG=$(curl -fsSI https://cdn.curafit.app/v1/bundles/catalog-v6.sqlite.gz | awk -F': ' 'tolower($1)=="etag"{gsub(/["\r\n]/,"",$2); print $2}' | head -n 1 || true)
+          echo "Local bundle: sha256=$LOCAL_SHA size=$LOCAL_SIZE md5=$LOCAL_MD5 | Remote ETag=$REMOTE_ETAG"
+          SYNCED="false"
+          if [ -n "$REMOTE_ETAG" ] && [ "$REMOTE_ETAG" = "$LOCAL_MD5" ]; then
+            echo "Remote catalog-v6.sqlite.gz already matches local bundle."
+            SYNCED="true"
+          else
+            if npx wrangler r2 object put curafit-catalog-public/v1/bundles/catalog-v6.sqlite.gz --file "$BUNDLE_PATH" --content-type application/gzip --cache-control "public, max-age=3600" --remote; then
+              echo "SYNCED_CATALOG_SHA256=$LOCAL_SHA"
+              echo "SYNCED_CATALOG_SIZE_BYTES=$LOCAL_SIZE"
+              SYNCED="true"
+            else
+              echo "::warning::Could not upload catalog-v6.sqlite.gz to R2 (token may lack R2 write scope); keeping existing wrangler.jsonc bundle vars so SHA256 parity remains intact."
+            fi
+          fi
+          echo "synced=$SYNCED" >> "$GITHUB_OUTPUT"
+          echo "sha256=$LOCAL_SHA" >> "$GITHUB_OUTPUT"
+          echo "size_bytes=$LOCAL_SIZE" >> "$GITHUB_OUTPUT"
+
       - name: Deploy Cloud Dev (dev branch)
         if: github.ref_name == 'dev'
         env:
@@ -58,7 +88,13 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           npx wrangler d1 migrations apply curafit-db-dev --remote --config wrangler.jsonc --env dev
-          npx wrangler deploy --config wrangler.jsonc --env dev
+          if [ "${{ steps.catalog_bundle.outputs.synced }}" = "true" ]; then
+            npx wrangler deploy --config wrangler.jsonc --env dev \
+              --var "CATALOG_SQLITE_BUNDLE_SHA256:${{ steps.catalog_bundle.outputs.sha256 }}" \
+              --var "CATALOG_SQLITE_BUNDLE_SIZE_BYTES:${{ steps.catalog_bundle.outputs.size_bytes }}"
+          else
+            npx wrangler deploy --config wrangler.jsonc --env dev
+          fi
 
       - name: Post-deploy Cloud Dev smoke probe
         if: github.ref_name == 'dev'
@@ -91,7 +127,13 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           npx wrangler d1 migrations apply curafit-db-prod --remote --config wrangler.jsonc
-          npx wrangler deploy --config wrangler.jsonc
+          if [ "${{ steps.catalog_bundle.outputs.synced }}" = "true" ]; then
+            npx wrangler deploy --config wrangler.jsonc \
+              --var "CATALOG_SQLITE_BUNDLE_SHA256:${{ steps.catalog_bundle.outputs.sha256 }}" \
+              --var "CATALOG_SQLITE_BUNDLE_SIZE_BYTES:${{ steps.catalog_bundle.outputs.size_bytes }}"
+          else
+            npx wrangler deploy --config wrangler.jsonc
+          fi
 
       - name: Post-deploy Production smoke probe
         if: github.ref_name == 'main'

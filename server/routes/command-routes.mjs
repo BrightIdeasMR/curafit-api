@@ -37,7 +37,7 @@ export async function handleCommandRoutes(ctx){
   if(oReplay)return oReplay;
   const s=await ctx.getAccount();
   const next=structuredClone(s);
-  const override=createTodaySessionOverride(next,body,clockNow());
+  const override=createTodaySessionOverride(next,body,clockNow(),env);
   if(env?.ENFORCE_PRO_ENTITLEMENTS==='true'){
    await requireProOrConsumeQuota(env.DB,s,user,{feature:'travel_session_override'},env);
   }

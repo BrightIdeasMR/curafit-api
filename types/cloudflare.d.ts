@@ -53,6 +53,7 @@ interface D1PreparedStatement {
     GOOGLE_PUBSUB_SERVICE_ACCOUNT_EMAIL?: string;
     STRICT_STORE_VERIFICATION?: string;
     ENFORCE_PRO_ENTITLEMENTS?: string;
+    AUTO_PRO_NEW_ACCOUNTS?: string;
     ALLOW_DEV_ENTITLEMENT_SANDBOX?: string;
     ENABLE_ISOLATE_CACHE?: string;
     [key: string]: unknown;

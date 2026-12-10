@@ -65,7 +65,7 @@ const TAU_BASE_HOURS = Object.freeze({
 // 1. 1-Tap Travel / Hotel / Gym-Closed Ephemeral Session Override
 // ---------------------------------------------------------------------------
 
-export function createTodaySessionOverride(s, body = {}, now = clockNow()) {
+export function createTodaySessionOverride(s, body = {}, now = clockNow(), env = null) {
   if (!s?.profile) {
     throw apiError('PROFILE_REQUIRED', 'Complete onboarding profile generation before creating a travel session override.', { status: 400 });
   }
@@ -182,7 +182,7 @@ export function createTodaySessionOverride(s, body = {}, now = clockNow()) {
   const enrichedExercises = sourceExercises.map((e, idx, arr) => {
     const supersetGroupId = isExpressMode && arr.length >= 2 ? `SS${Math.floor(idx / 2) + 1}` : null;
     return {
-      ...enrichExercise(e),
+      ...enrichExercise(e, env),
       targetRepsRange: `${e.repMin}-${e.repMax}`,
       targetRir: e.rir,
       ...(supersetGroupId ? { supersetGroupId } : {})

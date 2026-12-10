@@ -103,6 +103,7 @@ Set the following secrets separately for **Cloud Dev** (`--env dev`) and **Produ
 | `CATALOG_SQLITE_BUNDLE_URL` / `CATALOG_SQLITE_BUNDLE_SHA256` / `CATALOG_SQLITE_BUNDLE_SIZE_BYTES` | R2 `curafit-catalog-public` bundle metadata (`catalog-v6.sqlite.gz`) | Configured identically in `wrangler.jsonc` for Cloud Dev & Production |
 | `STRICT_STORE_VERIFICATION` | Environment flag | Set `"true"` in Production to require live Apple App Store Server API & Google Play `subscriptionsv2.get` verification (dev/test fallback allowed when unset) |
 | `ENFORCE_PRO_ENTITLEMENTS` | Environment flag | Set `"true"` in Production (and Cloud Dev when testing paywall gating) to enforce `402 PRO_ENTITLEMENT_REQUIRED` on Pro features & free quotas |
+| `AUTO_PRO_NEW_ACCOUNTS` | Environment flag (`"true"` during tester distribution, `"false"` / unset at public launch) | When `"true"`, newly created OAuth accounts automatically receive an active `promo` Pro subscription (`curafit_pro.annual`) and `pro` user entitlement |
 
 ### 2.5 Optional Feature & Operations Flags
 | Var Name | Default | Purpose |

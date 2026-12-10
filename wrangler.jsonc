@@ -25,6 +25,7 @@
   },
   "vars": {
     "ENFORCE_PRO_ENTITLEMENTS": "true",
+    "AUTO_PRO_NEW_ACCOUNTS": "true",
     "ENABLE_OPENFOODFACTS": "true",
     "STRICT_STORE_VERIFICATION": "true",
     "GOOGLE_PLAY_PACKAGE_NAME": "com.brightideas.curafit",
@@ -89,6 +90,7 @@
       },
       "vars": {
         "ENFORCE_PRO_ENTITLEMENTS": "true",
+        "AUTO_PRO_NEW_ACCOUNTS": "true",
         "ALLOW_DEV_ENTITLEMENT_SANDBOX": "true",
         "ENABLE_OPENFOODFACTS": "true",
         "STRICT_STORE_VERIFICATION": "false",

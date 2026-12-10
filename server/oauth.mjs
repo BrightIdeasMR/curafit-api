@@ -245,7 +245,9 @@ export async function authenticateSocialOAuth(db, env, provider, body, request) 
     ? body.fullName.trim()
     : (typeof body?.name === 'string' && body.name.trim() ? body.name.trim() : null);
   const fullName = bodyName ? bodyName.slice(0, 100) : claims.name;
-  const nowIso = new Date().toISOString();
+  const nowMs = Date.now();
+  const nowIso = new Date(nowMs).toISOString();
+  const autoProNewAccount = env?.AUTO_PRO_NEW_ACCOUNTS === 'true';
 
   // 1. Lookup existing OAuth identity
   const existingLink = await db.prepare(
@@ -302,19 +304,39 @@ export async function authenticateSocialOAuth(db, env, provider, body, request) 
     isNewUser = true;
     const userId = `user:${crypto.randomUUID()}`;
     const syntheticEmail = verifiedEmail || `${provider}_${claims.subject.slice(0, 32).replace(/[^a-zA-Z0-9_-]/g, '')}@privaterelay.curafit.invalid`;
+    const initialEntitlement = autoProNewAccount ? 'pro' : 'free';
     userRow = {
       user_id: userId,
       email: syntheticEmail,
       display_name: fullName || null,
       avatar_url: claims.picture || null,
-      entitlement: 'free',
+      entitlement: initialEntitlement,
       created_at: nowIso
     };
     stmts.push(
       db.prepare(
         'INSERT INTO coaching_users(user_id,email,password_hash,display_name,avatar_url,entitlement,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)'
-      ).bind(userId, syntheticEmail, 'oauth_only', userRow.display_name, userRow.avatar_url, 'free', nowIso, nowIso)
+      ).bind(userId, syntheticEmail, 'oauth_only', userRow.display_name, userRow.avatar_url, initialEntitlement, nowIso, nowIso)
     );
+    if (autoProNewAccount) {
+      const promoExpiresAt = new Date(nowMs + 365 * 86400000).toISOString();
+      stmts.push(
+        db.prepare(
+          'INSERT OR REPLACE INTO coaching_subscriptions(user_id,provider,external_tx_id,product_id,status,trial_used,auto_renew_enabled,expires_at,raw_state_json,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)'
+        ).bind(
+          userId,
+          'promo',
+          `auto-pro-${userId}`,
+          'curafit_pro.annual',
+          'active',
+          0,
+          0,
+          promoExpiresAt,
+          JSON.stringify({ autoProNewAccount: true, grantedAt: nowIso }),
+          nowIso
+        )
+      );
+    }
   } else {
     const nextName = fullName && !userRow.display_name ? fullName : null;
     const nextAvatar = claims.picture && !userRow.avatar_url ? claims.picture : null;

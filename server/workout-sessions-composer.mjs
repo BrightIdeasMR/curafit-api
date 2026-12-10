@@ -134,7 +134,7 @@ function selectDiverseItems(scoredPool, limit) {
  * Composes 2-3 MoveKit mobility exercises tailored to the day's trained regions,
  * strictly honoring user injuries, senior/pregnancy safety, and location equipment.
  */
-export function composeWarmupExercises(day, prefs = {}, profile = {}) {
+export function composeWarmupExercises(day, prefs = {}, profile = {}, env = null) {
   const injuries = canonicalInjuries(prefs?.injuries || []);
   const location = day?.location === 'gym' ? 'gym' : 'home';
   const { prim, all } = dayTargetRegions(day);
@@ -151,7 +151,7 @@ export function composeWarmupExercises(day, prefs = {}, profile = {}) {
     .sort((a, b) => b.score - a.score || a.exercise.id.localeCompare(b.exercise.id));
 
   return selectDiverseItems(eligible, count).map(e => ({
-    ...enrichExercise(e),
+    ...enrichExercise(e, env),
     section: 'warmup',
     recommendedDurationSeconds: 45,
     recommendedReps: e.tracking === 'time' ? null : 10,
@@ -163,7 +163,7 @@ export function composeWarmupExercises(day, prefs = {}, profile = {}) {
  * Composes 2 MoveKit stretch exercises tailored to the day's trained regions
  * with 30-second gentle holds, strictly honoring injuries and clinical safety.
  */
-export function composeCooldownExercises(day, prefs = {}, profile = {}) {
+export function composeCooldownExercises(day, prefs = {}, profile = {}, env = null) {
   const injuries = canonicalInjuries(prefs?.injuries || []);
   const location = day?.location === 'gym' ? 'gym' : 'home';
   const { prim, all } = dayTargetRegions(day);
@@ -177,7 +177,7 @@ export function composeCooldownExercises(day, prefs = {}, profile = {}) {
     .sort((a, b) => b.score - a.score || a.exercise.id.localeCompare(b.exercise.id));
 
   return selectDiverseItems(eligible, 2).map(e => ({
-    ...enrichExercise(e),
+    ...enrichExercise(e, env),
     section: 'cooldown',
     holdSeconds: 30,
     countsTowardVolume: false
@@ -188,7 +188,7 @@ export function composeCooldownExercises(day, prefs = {}, profile = {}) {
  * Composes an opt-in 5-minute MoveKit conditioning finisher for fat-loss sessions >= 45 min
  * when the user has zero contraindicated clinical/joint flags. Returns null when unsafe or not applicable.
  */
-export function composeConditioningFinisher(day, prefs = {}, profile = {}, goal = 'maintain', ramadanMode = null) {
+export function composeConditioningFinisher(day, prefs = {}, profile = {}, goal = 'maintain', ramadanMode = null, env = null) {
   const duration = day?.duration ?? prefs?.sessionDuration ?? 45;
   if (goal !== 'lose' || duration < 45) return null;
 
@@ -238,7 +238,7 @@ export function composeConditioningFinisher(day, prefs = {}, profile = {}, goal 
     durationMinutes: 5,
     protocol: level === 'beginner' ? '30s steady effort / 30s rest x 5 rounds' : '40s brisk effort / 20s rest x 5 rounds',
     exercises: [{
-      ...enrichExercise(chosen),
+      ...enrichExercise(chosen, env),
       section: 'conditioning_finisher',
       workSeconds: level === 'beginner' ? 30 : 40,
       restSeconds: level === 'beginner' ? 30 : 20,
@@ -252,7 +252,7 @@ export function composeConditioningFinisher(day, prefs = {}, profile = {}, goal 
  * Enriches a workout plan with MoveKit metadata, coachingCues, direct/indirect volume breakdown,
  * warm-up mobility, cooldown stretches, and opt-in conditioning finishers.
  */
-export function enrichWorkoutPlan(wp, { prefs = {}, profile = {}, goal = 'maintain', ramadanMode = null, now = clockNow() } = {}) {
+export function enrichWorkoutPlan(wp, { prefs = {}, profile = {}, goal = 'maintain', ramadanMode = null, now = clockNow(), env = null } = {}) {
   if (!wp) return wp;
   const tz = profile?.timezone || clockTimeZone() || 'Africa/Cairo';
   const today = localDate(now, tz);
@@ -287,7 +287,7 @@ export function enrichWorkoutPlan(wp, { prefs = {}, profile = {}, goal = 'mainta
           delete cleaned.progressionReason;
           delete cleaned.suggestionAt;
         }
-        const en = enrichExercise(cleaned);
+        const en = enrichExercise(cleaned, env);
         const attachWarmup = !warmupAttached && WORKOUT_COMPOUND_PATTERNS.has(cleaned.pattern);
         if (attachWarmup) warmupAttached = true;
         // Omit inverted/meaningless loadPct on bodyweight, variable, and assisted exercises (BE-P1-17)
@@ -305,9 +305,9 @@ export function enrichWorkoutPlan(wp, { prefs = {}, profile = {}, goal = 'mainta
           ...(warmupSets ? { warmupSets } : {})
         };
       });
-      const warmupExercises = composeWarmupExercises(d, prefs, liveProfile);
-      const cooldownExercises = composeCooldownExercises(d, prefs, liveProfile);
-      const conditioningFinisher = composeConditioningFinisher(d, prefs, liveProfile, goal, ramadanActive ? ramadanMode : null);
+      const warmupExercises = composeWarmupExercises(d, prefs, liveProfile, env);
+      const cooldownExercises = composeCooldownExercises(d, prefs, liveProfile, env);
+      const conditioningFinisher = composeConditioningFinisher(d, prefs, liveProfile, goal, ramadanActive ? ramadanMode : null, env);
       const durationBudget = d.duration ?? prefs?.sessionDuration ?? 45;
       const mainEstimatedMinutes = Number(d.estimatedMinutes || durationBudget);
       const totalEstimatedMinutes = Math.min(durationBudget, Math.max(mainEstimatedMinutes, Math.ceil(mainEstimatedMinutes)));
@@ -330,7 +330,7 @@ export function enrichWorkoutPlan(wp, { prefs = {}, profile = {}, goal = 'mainta
  * targeting muscles trained within the last 48h or showing elevated soreness (>= 5),
  * while strictly respecting pain exclusions, clinical red flags, and home accessibility.
  */
-export function composeActiveRecoverySession(s, now = clockNow()) {
+export function composeActiveRecoverySession(s, now = clockNow(), env = null) {
   const tz = s?.profile?.timezone || clockTimeZone() || 'Africa/Cairo';
   const today = localDate(now, tz);
   const ready = accountRecovery(s || {}, now, tz);
@@ -435,14 +435,14 @@ export function composeActiveRecoverySession(s, now = clockNow()) {
     .sort((a, b) => b.score - a.score || a.exercise.id.localeCompare(b.exercise.id));
 
   const pickedMobility = selectDiverseItems(mobilityScored, 2).map(e => ({
-    ...enrichExercise(e),
+    ...enrichExercise(e, env),
     section: 'active_recovery_mobility',
     recommendedDurationSeconds: 60,
     recommendedReps: e.tracking === 'time' ? null : 10,
     countsTowardVolume: false
   }));
   const pickedStretches = selectDiverseItems(stretchScored, 3).map(e => ({
-    ...enrichExercise(e),
+    ...enrichExercise(e, env),
     section: 'active_recovery_stretch',
     holdSeconds: 40,
     countsTowardVolume: false

@@ -210,7 +210,7 @@ export async function handleSyncAndReadRoutes(ctx){
   ]);
   const rawAvatar=userRow?.avatar_url??s.profile?.avatarUrl??null;
   const signedAvatarUrl=await signAvatarUrlIfNeeded(url.origin,rawAvatar,user,env);
-  const bootPayload=presentBootstrap(s,{consents,entitlements,signedAvatarUrl,pushConfigured:hasPushConfigured(env),newlyUnlockedBadges:badgeEval.newlyUnlockedBadges,globalRamadanSeason});
+  const bootPayload=presentBootstrap(s,{consents,entitlements,signedAvatarUrl,pushConfigured:hasPushConfigured(env),newlyUnlockedBadges:badgeEval.newlyUnlockedBadges,globalRamadanSeason,env});
   const fp=await sha256Hex(JSON.stringify([
    s.revision,currDate,entitlements.tier,entitlements.status,entitlements.updatedAt,
    entitlements.quotas||null,
@@ -242,7 +242,7 @@ export async function handleSyncAndReadRoutes(ctx){
   rememberDashEtag(`${user}:${s.revision}:${currDate}:${entitlements.tier}:${entitlements.updatedAt||''}`,dashEtag);
   if(ifNoneMatch===dashEtag)return new Response(null,{status:304,headers:{...SECURITY_HEADERS,ETag:dashEtag,'X-Request-Id':reqId}});
 
-  const snapshot=present(s,{entitlements});
+  const snapshot=present(s,{entitlements,env});
   const briefNotesRaw=s.profile?personalBrief(snapshot,currDate):[];
   const recentPrs=s.profile&&s.onboarding?.serviceTrack!=='nutrition_only'?computeWorkoutPrs(s,{since:dateOffset(currDate,-1)}).items:[];
   const proactiveRaw=s.profile?evaluateProactiveSpecialistNote(snapshot,currDate,clockNow(),{recentPrs}):null;
@@ -278,7 +278,7 @@ export async function handleSyncAndReadRoutes(ctx){
 
  if(url.pathname==='/v1/state'){
   const ent=await resolveEntitlements(env.DB,s,user,currDate,env);
-  const statePayload=present(s,{entitlements:ent});
+  const statePayload=present(s,{entitlements:ent,env});
   const stateEtag=`W/"rev-${s.revision}-${ent.tier}-${ent.updatedAt||''}"`;
   if(ifNoneMatch===stateEtag||ifNoneMatch===etag)return new Response(null,{status:304,headers:{...SECURITY_HEADERS,ETag:stateEtag,'X-Request-Id':reqId}});
   return ctx.json(statePayload,200,{ETag:stateEtag});
@@ -345,7 +345,7 @@ export async function handleSyncAndReadRoutes(ctx){
 
  if(url.pathname==='/v1/workouts/active-recovery'){
   if(await ctx.isHealthConsentWithdrawn())return ctx.error('Active health_data_processing consent is required for personalized active recovery sessions.',403,{code:'HEALTH_CONSENT_REQUIRED'});
-  return ctx.json(composeActiveRecoverySession(s,clockNow()),200,{ETag:etag});
+  return ctx.json(composeActiveRecoverySession(s,clockNow(),env),200,{ETag:etag});
  }
 
  if(url.pathname==='/v1/nutrition/fasting-state'){
@@ -434,7 +434,7 @@ export async function handleSyncAndReadRoutes(ctx){
 
  if(url.pathname.startsWith('/v1/workout-plans/')){
   const id=decodePathParam(url.pathname.slice(18));
-  const enrichCtx={prefs:s.onboarding?.workoutPrefs||{},profile:s.profile||{},goal:s.profile?.goal||'maintain',ramadanMode:s.ramadanMode||null};
+  const enrichCtx={prefs:s.onboarding?.workoutPrefs||{},profile:s.profile||{},goal:s.profile?.goal||'maintain',ramadanMode:s.ramadanMode||null,env};
   if(s.workoutPlan?.id===id)return ctx.json(enrichWorkoutPlan(s.workoutPlan,enrichCtx));
   const row=await env.DB.prepare('SELECT body FROM coaching_workout_plans WHERE user_id=? AND plan_id=?').bind(user,id).first();
   return row?ctx.json(enrichWorkoutPlan(JSON.parse(row.body),enrichCtx)):ctx.error('Workout plan not found.',404,{code:'WORKOUT_PLAN_NOT_FOUND'});

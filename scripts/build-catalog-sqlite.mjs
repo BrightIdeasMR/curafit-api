@@ -877,8 +877,8 @@ function main() {
     barcodeIdentitiesCount: String(identitiesList.length),
     barcodeAttribution: 'Open Food Facts (ODbL) & CuraFit MENA Clinical Audits',
     regionCount: String(regions.length),
-    mediaBaseUrl: String(process.env.PUBLIC_CDN_BASE_URL || process.env.CATALOG_PUBLIC_BASE_URL || catalog.manifest.mediaBaseUrl || 'https://cdn.curafit.app').replace(/\/+$/, ''),
-    builtAt: new Date().toISOString()
+    mediaBaseUrl: CDN_ENV.PUBLIC_CDN_BASE_URL.replace(/\/+$/, ''),
+    builtAt: process.env.CATALOG_BUNDLE_BUILT_AT || new Date().toISOString()
   };
   for (const [k, v] of Object.entries(metaEntries)) {
     insertMeta.run(k, v);
@@ -905,6 +905,16 @@ function main() {
   if (regOvCountRow.c !== 4) throw new Error(`Expected 4 regional_overrides, got ${regOvCountRow.c}`);
   if (yieldCountRow.c !== 33) throw new Error(`Expected 33 cooking_yields, got ${yieldCountRow.c}`);
   if (menaV6Count !== 100) throw new Error(`Expected 100 mena-v6 adaptive meals, got ${menaV6Count}`);
+  const badExerciseMedia = db.prepare(
+    "SELECT count(*) AS c FROM exercises WHERE media_url LIKE '%.r2.dev%' OR thumbnail_url LIKE '%.r2.dev%' OR media_url NOT LIKE 'https://%' OR thumbnail_url NOT LIKE 'https://%'"
+  ).get();
+  if (badExerciseMedia.c > 0) {
+    throw new Error(`Invalid or legacy .r2.dev exercise media URL(s) detected in catalog-v6.sqlite (${badExerciseMedia.c} row(s))`);
+  }
+  const metaMediaBaseRow = db.prepare("SELECT value FROM catalog_meta WHERE key='mediaBaseUrl'").get();
+  if (!metaMediaBaseRow?.value || String(metaMediaBaseRow.value).includes('.r2.dev') || !String(metaMediaBaseRow.value).startsWith('https://')) {
+    throw new Error(`Invalid catalog_meta mediaBaseUrl in catalog-v6.sqlite: ${metaMediaBaseRow?.value}`);
+  }
   const nonHalalHits = {};
   for (const banned of ['pork', 'bacon', 'ham', 'lard', 'beer', 'wine', 'vodka', 'whiskey', 'mojito', 'pepperoni', 'mortadella']) {
     const r = db.prepare("SELECT count(*) AS c FROM foods_fts WHERE foods_fts MATCH ?").get(banned);

@@ -1,5 +1,7 @@
 // Single source of truth for public CDN base URL resolution (zero hardcoded *.r2.dev literals).
 
+const DEFAULT_PUBLIC_CDN_BASE_URL = 'https://cdn.curafit.app';
+
 function isLegacyR2DevUrl(rawUrl) {
   try {
     return /^https:\/\/pub-[a-z0-9]+\.r2\.dev$/i.test(new URL(rawUrl).origin);
@@ -29,7 +31,7 @@ export function resolvePublicCdnBaseUrl(env) {
 export function resolvePublicCdnUrl(pathOrUrl, env) {
   const raw = String(pathOrUrl || '').trim();
   if (!raw) return '';
-  const baseUrl = resolvePublicCdnBaseUrl(env);
+  const baseUrl = resolvePublicCdnBaseUrl(env) || DEFAULT_PUBLIC_CDN_BASE_URL;
   if (/^https?:\/\//i.test(raw)) {
     if (baseUrl && isLegacyR2DevUrl(raw) && !isLegacyR2DevUrl(baseUrl)) {
       const parsed = new URL(raw);
@@ -37,7 +39,6 @@ export function resolvePublicCdnUrl(pathOrUrl, env) {
     }
     return raw;
   }
-  if (!baseUrl) return raw;
   return `${baseUrl}/${raw.replace(/^\/+/, '')}`;
 }
 

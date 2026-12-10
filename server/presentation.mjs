@@ -16,7 +16,20 @@ import {computeStreakAndEngagement} from './progress-analytics.mjs';
 import {coachingInbox} from '../coaching-journey.mjs';
 import {FREE_FEATURES} from './subscriptions.mjs';
 import {CLINICAL_CONSTANTS} from '../clinical-constants.mjs';
+import {resolvePublicCdnUrl} from './catalog-cdn.mjs';
 import {localDate,dateOffset,needsHealthConfirmation,hasActiveParqRedFlag,needsScheduleConfirmation,isPregnantStatus,effectiveProfileWithLiveAge,resolveLogicalEatingDate} from '../coaching-shared.mjs';
+
+function normalizeOverrideMedia(override,env=null){
+ if(!override||!Array.isArray(override.exercises))return override;
+ return {
+  ...override,
+  exercises:override.exercises.map(ex=>({
+   ...ex,
+   ...(ex?.mediaUrl?{mediaUrl:resolvePublicCdnUrl(ex.mediaUrl,env)}:{}),
+   ...(ex?.thumbnailUrl?{thumbnailUrl:resolvePublicCdnUrl(ex.thumbnailUrl,env)}:{})
+  }))
+ };
+}
 
 function buildEligibilityStatusBlock(needsHealth,parqBlocked,needsSchedule){
  const reasons=[];
@@ -258,7 +271,7 @@ export const presentBootstrap=(s,extras={})=>{
   consents:extras.consents||[],
   cycleState,
   ...(s.coachingPause?{coachingPause:s.coachingPause}:{}),
-  ...(s.todayWorkoutOverrides?.[currDate]?{todayWorkoutOverride:s.todayWorkoutOverrides[currDate]}:{}),
+  ...(s.todayWorkoutOverrides?.[currDate]?{todayWorkoutOverride:normalizeOverrideMedia(s.todayWorkoutOverrides[currDate],extras.env)}:{}),
   ...(s.todaySessionReorders?.[currDate]?{todaySessionReorder:s.todaySessionReorders[currDate]}:{}),
   ...(s.workoutEquipmentPrefs?{workoutEquipmentPrefs:s.workoutEquipmentPrefs}:{}),
   ...(s.exerciseEquipmentPrefs&&Object.keys(s.exerciseEquipmentPrefs).length?{exerciseEquipmentPrefs:s.exerciseEquipmentPrefs}:{}),
