@@ -1,7 +1,8 @@
 # CuraFit Backend Status (`curafit-api`)
 
 ## Active Phase
-- **Phase 2: Backend Stabilization, Cost/RAM Hardening & Clinical Parity (Live on Workers Paid + `curafit.app` custom domains across `dev` & `main`)**
+- **Phase 2 & Domain Cutover (Done — `dev` & `main` live at `d689fb8`):** Backend (`curafit-api`) production/cost hardening, clinical parity, `BRI-129`/`BRI-130` fixes, `curafit.app` / `cdn.curafit.app` cutover (`200`), and legacy `*.workers.dev` (`404`) + `*.r2.dev` (`401`) deactivation complete; Mobile Phase 3 live at `d22ea09`.
+- **Next Phase — Phase 2B (Immediately Pre-Phase 4):** Backend Native ESM `.mjs` Refactor & Coding Standards (split 6 legacy `> 1,000`-line modules, add `check-modules.mjs` line ratchet, expand `checkJs: true` coverage, Worker ESM/layer hygiene — see `.agent/project-context/decision-log.md`).
 
 ## Implemented Architecture & Guarantees
 - **Modular Acyclic Worker Architecture:**
