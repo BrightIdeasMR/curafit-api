@@ -28,6 +28,10 @@ const BUNDLE_FILENAME = 'catalog-v6.sqlite.gz';
 import { enrichExercise, enrichMuscleCatalog } from '../server/workouts-insights.mjs';
 import { catalog, primaryRegions, muscleRegions } from '../server/workouts.mjs';
 import { EGYPTIAN_SYNONYMS } from '../server/food-catalog.mjs';
+import { resolvePublicCdnUrl } from '../server/catalog-cdn.mjs';
+
+const CDN_ENV = { PUBLIC_CDN_BASE_URL: process.env.PUBLIC_CDN_BASE_URL || process.env.CATALOG_PUBLIC_BASE_URL || 'https://cdn.curafit.app' };
+const toCdnUrl = (u) => resolvePublicCdnUrl(u, CDN_ENV);
 import { normalize as normalizeAr } from '../core.mjs';
 import {
   buildCuratedPortions,
@@ -499,8 +503,8 @@ function main() {
       JSON.stringify(en?.commonMistakesAr || []),
       JSON.stringify(en?.coachingCues || null),
       JSON.stringify(ex.safeForInjuries || []),
-      en?.mediaUrl || ex.mediaUrl || '',
-      en?.thumbnailUrl || ex.thumbnailUrl || '',
+      toCdnUrl(en?.mediaUrl || ex.mediaUrl || ''),
+      toCdnUrl(en?.thumbnailUrl || ex.thumbnailUrl || ''),
       ex.durationSeconds ?? null
     );
   }
@@ -873,7 +877,7 @@ function main() {
     barcodeIdentitiesCount: String(identitiesList.length),
     barcodeAttribution: 'Open Food Facts (ODbL) & CuraFit MENA Clinical Audits',
     regionCount: String(regions.length),
-    mediaBaseUrl: String(process.env.PUBLIC_CDN_BASE_URL || process.env.CATALOG_PUBLIC_BASE_URL || catalog.manifest.mediaBaseUrl || 'https://pub-2c247a5ddc9243d291db0b2dfa9d79c9.r2.dev').replace(/\/+$/, ''),
+    mediaBaseUrl: String(process.env.PUBLIC_CDN_BASE_URL || process.env.CATALOG_PUBLIC_BASE_URL || catalog.manifest.mediaBaseUrl || 'https://cdn.curafit.app').replace(/\/+$/, ''),
     builtAt: new Date().toISOString()
   };
   for (const [k, v] of Object.entries(metaEntries)) {
