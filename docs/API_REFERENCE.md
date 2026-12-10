@@ -10,8 +10,8 @@ Switch between environments using `contracts/openapi.yaml` servers (`curafit-api
 
 | Environment Name | `baseUrl` | Cloudflare Worker / D1 | Purpose |
 | :--- | :--- | :--- | :--- |
-| **CuraFit — Cloud Dev** | `https://curafit-api-dev.bright-ideas.workers.dev` | `curafit-api-dev` / `curafit-db-dev` | Feature development & staging on Cloudflare edge (`dev` branch, full clone of Prod D1) |
-| **CuraFit — Production** | `https://curafit-api.bright-ideas.workers.dev` | `curafit-api` / `curafit-db-prod` | Live Cloudflare Workers + D1 production server (`main` branch) |
+| **CuraFit — Cloud Dev** | `https://api-dev.curafit.app` (legacy alias `https://curafit-api-dev.bright-ideas.workers.dev`) | `curafit-api-dev` / `curafit-db-dev` | Feature development & staging on Cloudflare edge (`dev` branch) |
+| **CuraFit — Production** | `https://api.curafit.app` (legacy alias `https://curafit-api.bright-ideas.workers.dev`) | `curafit-api` / `curafit-db-prod` | Live Cloudflare Workers + D1 production server (`main` branch, CDN `https://cdn.curafit.app`) |
 | **CuraFit — Local Dev** | `http://127.0.0.1:8787` | Local Miniflare | Local development server (`npm run dev`) |
 
 ---

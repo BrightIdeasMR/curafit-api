@@ -63,8 +63,8 @@ jobs:
       - name: Post-deploy Cloud Dev smoke probe
         if: github.ref_name == 'dev'
         run: |
-          curl -fsS https://curafit-api-dev.bright-ideas.workers.dev/v1/health | grep -q '"status":"ok"'
-          curl -fsS https://curafit-api-dev.bright-ideas.workers.dev/v1/capabilities | grep -q '"apiVersion":"1"'
+          curl -fsS https://api-dev.curafit.app/v1/health | grep -q '"status":"ok"'
+          curl -fsS https://api-dev.curafit.app/v1/capabilities | grep -q '"apiVersion":"1"'
 
       - name: Backup Production D1 before migrations (main branch)
         if: github.ref_name == 'main'
@@ -96,5 +96,6 @@ jobs:
       - name: Post-deploy Production smoke probe
         if: github.ref_name == 'main'
         run: |
-          curl -fsS https://curafit-api.bright-ideas.workers.dev/v1/health | grep -q '"status":"ok"'
-          curl -fsS https://curafit-api.bright-ideas.workers.dev/v1/capabilities | grep -q '"apiVersion":"1"'
+          curl -fsS https://api.curafit.app/v1/health | grep -q '"status":"ok"'
+          curl -fsS https://api.curafit.app/v1/capabilities | grep -q '"apiVersion":"1"'
+          curl -fsSI https://cdn.curafit.app/v1/bundles/catalog-v6.sqlite.gz | head -n 5

@@ -1,7 +1,7 @@
 # CuraFit Backend Status (`curafit-api`)
 
 ## Active Phase
-- **Phase 2: Backend Stabilization, Cost/RAM Hardening & Clinical Parity (Complete on `dev`, ready for `main` promotion)**
+- **Phase 2: Backend Stabilization, Cost/RAM Hardening & Clinical Parity (Live on Workers Paid + `curafit.app` custom domains across `dev` & `main`)**
 
 ## Implemented Architecture & Guarantees
 - **Modular Acyclic Worker Architecture:**

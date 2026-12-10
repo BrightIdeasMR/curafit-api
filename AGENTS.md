@@ -18,15 +18,15 @@
 
 ## 1. Canonical Live URLs, Branches & Resources
 
-* **Production API (`main` branch):** `https://curafit-api.bright-ideas.workers.dev` (Pure KMM Mobile API `/v1/*`; legacy Web UI MVP permanently removed)
-  * Worker: `curafit-api`
+* **Production API (`main` branch):** `https://api.curafit.app` (transitional alias `https://curafit-api.bright-ideas.workers.dev`; Pure KMM Mobile API `/v1/*`; legacy Web UI MVP permanently removed)
+  * Worker: `curafit-api` (`CACHE_KV` `18bb077c8e544d0a865f58a912a0328e`, `PUSH_QUEUE` `curafit-push-dispatch`)
   * D1 Database: `curafit-db-prod` (`database_id`: `f26f9086-7346-43e4-8da4-e6ad41f21774`, binding: `DB`)
   * Private R2 Bucket: `curafit-media-prod` (binding: `CURAFIT_MEDIA_BUCKET`)
-* **Cloud Dev API (`dev` branch):** `https://curafit-api-dev.bright-ideas.workers.dev` (Pure KMM Mobile API `/v1/*`)
-  * Worker: `curafit-api-dev`
+* **Cloud Dev API (`dev` branch):** `https://api-dev.curafit.app` (transitional alias `https://curafit-api-dev.bright-ideas.workers.dev`; Pure KMM Mobile API `/v1/*`)
+  * Worker: `curafit-api-dev` (`CACHE_KV` `163f47f6bc3a4db8b2d7d08f1ef3761d`, `PUSH_QUEUE` `curafit-push-dispatch-dev`)
   * D1 Database: `curafit-db-dev` (`database_id`: `db5e6b09-33eb-45b5-8d65-fb06ec157d94`, binding: `DB`)
   * Private R2 Bucket: `curafit-media-dev` (binding: `CURAFIT_MEDIA_BUCKET`)
-* **Shared Public Catalog R2 CDN:** `curafit-catalog-public` (`https://pub-2c247a5ddc9243d291db0b2dfa9d79c9.r2.dev`, serving `catalog-v6.sqlite.gz`)
+* **Shared Public Catalog R2 CDN:** `curafit-catalog-public` (`https://cdn.curafit.app`, serving `catalog-v6.sqlite.gz`; legacy `pub-2c247a5ddc9243d291db0b2dfa9d79c9.r2.dev` kept active until Phase 3 mobile cutover)
 * **Catalog & Clinical Scope:** `catalog-v6.sqlite.gz` (`591` MoveKit video-backed exercises, `69` muscles / `14` regions, `55` household units, `4` MENA regions `egypt`/`gulf`/`levant`/`maghreb`, `18–95` adult/senior clinical range with `70+` safety floors, and `18` GDPR-erased tables across `drizzle/` `0000`–`0018`).
 * **The 7 Golden Rules:** See [`.agent/rules/curafit-specialist-and-clinical-contracts.md`](.agent/rules/curafit-specialist-and-clinical-contracts.md) Section 7.
 * **Git Repository & Branches:** `https://github.com/BrightIdeasMR/curafit-api.git` — Branches: **`dev`** & **`main`**
@@ -113,5 +113,5 @@ All current and upcoming Worker endpoints (`EPIC-01` through `EPIC-10`) MUST fol
 4. **Persist & Sync `unit_system` and `region_id` + Scientific Adaptive Hydration (`dailyWaterTarget()`):** Accept and return both camelCase (`unitSystem`, `region`) and snake_case (`unit_system`, `region_id`) across preview, commit, profile update, and hydration endpoints, applying `dailyWaterTarget()` and `resolveRestAndWorkoutWaterTargets()` consistently everywhere (ABW for `BMI > 30`, sex/senior/CKD base `35`/`33`/`30 ml/kg`, activity `+350`/`+500 ml`, duration-scaled workout `+350`/`+500`/`+700 ml` + intensity-weighted cardio capped at `1200 ml`/`250 ml` CKD + `10,000+` steps `+250 ml`, diet bonuses keto `+500`/high_protein `+300`/low_carb `+250`/plant-forward `+150`, clinical/maternal bonuses gout `+500`/diabetes `+250`/IBS `+150`/pregnancy `+300`/breastfeeding `+600`, warm climate `egypt`/`gulf` `+200 ml`, clamped `2.0..5.0 L`, `2.5 L` CKD `clinicianGuided: true`, `3.5 L` senior `70+`).
 5. **Structured `calibrationMetadata`:** Return additive `calibrationMetadata` (`calibrationReasons`, `adjustedCalories`, `adjustedMacros`, `protectedJoints`, `activeProteinPillars`) on plan previews, generations, renewals, weekly check-ins, and adaptive calibrations to power `SpecialistPlanPreparationCard`.
 6. **Postman Retired:** Do **NOT** update `postman/*`, run `npm run postman:generate`, or publish Postman collections going forward; keep `contracts/openapi.yaml`, `contracts/error-codes.json`, and `contracts/coaching-codes.json` as the canonical API contracts.
-7. **Backend Memory Bank:** Read and update `.agent/project-context/{current-status,decision-log,HANDOFF,budgets-and-slas}.md` (pure English only) across architectural milestones.
+7. **Backend Memory Bank & Harness Audit:** Read and audit `.agent/project-context/{current-status,decision-log,HANDOFF,budgets-and-slas}.md` (pure English only) via `npm.cmd run memory:audit` and `.agent/skills/session-handoff/SKILL.md` across architectural milestones (preview memory-bank edits before mutating).
 

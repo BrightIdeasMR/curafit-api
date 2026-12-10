@@ -8,13 +8,13 @@ alwaysApply: true
 
 1. **Canonical Cloudflare Environments (Company Account `bright.mr.ideas@gmail.com` / `92fd9fe3297cce200bf249c9f168b311`):**
    - **Cloud Dev (`dev` branch):**
-     - Worker: **`curafit-api-dev`** (`https://curafit-api-dev.bright-ideas.workers.dev`)
-     - D1 Database: **`curafit-db-dev`** (`database_id: db5e6b09-33eb-45b5-8d65-fb06ec157d94`)
-     - Private R2: **`curafit-media-dev`** | Public Catalog R2 CDN: **`curafit-catalog-public`** (`https://pub-2c247a5ddc9243d291db0b2dfa9d79c9.r2.dev`, serving `catalog-v6.sqlite.gz`)
+     - Worker: **`curafit-api-dev`** (`https://api-dev.curafit.app`, legacy `https://curafit-api-dev.bright-ideas.workers.dev`)
+     - D1 Database: **`curafit-db-dev`** (`database_id: db5e6b09-33eb-45b5-8d65-fb06ec157d94`) + `CACHE_KV` (`curafit-cache-dev`) + `PUSH_QUEUE` (`curafit-push-dispatch-dev`)
+     - Private R2: **`curafit-media-dev`** | Public Catalog R2 CDN: **`curafit-catalog-public`** (`https://cdn.curafit.app`, serving `catalog-v6.sqlite.gz`)
    - **Production (`main` branch):**
-     - Worker: **`curafit-api`** (`https://curafit-api.bright-ideas.workers.dev`)
-     - D1 Database: **`curafit-db-prod`** (`database_id: f26f9086-7346-43e4-8da4-e6ad41f21774`)
-     - Private R2: **`curafit-media-prod`** | Public Catalog R2 CDN: **`curafit-catalog-public`** (`https://pub-2c247a5ddc9243d291db0b2dfa9d79c9.r2.dev`, serving `catalog-v6.sqlite.gz`)
+     - Worker: **`curafit-api`** (`https://api.curafit.app`, legacy `https://curafit-api.bright-ideas.workers.dev`)
+     - D1 Database: **`curafit-db-prod`** (`database_id: f26f9086-7346-43e4-8da4-e6ad41f21774`) + `CACHE_KV` (`curafit-cache-prod`) + `PUSH_QUEUE` (`curafit-push-dispatch`)
+     - Private R2: **`curafit-media-prod`** | Public Catalog R2 CDN: **`curafit-catalog-public`** (`https://cdn.curafit.app`, serving `catalog-v6.sqlite.gz`)
 2. **Two Branches Only (`dev` -> `main`):**
    - Active repository root: `e:\Egypt_Nutrition_Local\website\dist` (`https://github.com/BrightIdeasMR/curafit-api.git`).
    - Always develop, verify, and deploy on **`dev`** (`origin/dev`) first; only fast-forward merge **`dev` -> `main`** (`origin/main`) after Cloud Dev QA and green CI.

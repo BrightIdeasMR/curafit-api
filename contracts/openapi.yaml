@@ -14,10 +14,14 @@ info:
   contact:
     name: CuraFit Platform Engineering
 servers:
+  - url: https://api-dev.curafit.app
+    description: Cloudflare Cloud Dev Environment (canonical custom domain, dev branch)
+  - url: https://api.curafit.app
+    description: Cloudflare Production Environment (canonical custom domain, main branch)
   - url: https://curafit-api-dev.bright-ideas.workers.dev
-    description: Cloudflare Cloud Dev Environment (dev branch, curafit-db-dev)
+    description: Cloudflare Cloud Dev Environment (legacy workers.dev alias)
   - url: https://curafit-api.bright-ideas.workers.dev
-    description: Cloudflare Production Environment (main branch, curafit-db-prod)
+    description: Cloudflare Production Environment (legacy workers.dev alias)
   - url: http://127.0.0.1:8787
     description: Local Miniflare / Wrangler Development Server
 security:

@@ -8,8 +8,8 @@ CuraFit delivers server-authoritative MENA & global nutrition planning, adaptive
 
 | Environment | Branch | Cloudflare Worker | Cloudflare D1 Database | Private R2 Media | Public Catalog CDN (`R2`) |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Cloud Dev** | `dev` | `curafit-api-dev` (`https://curafit-api-dev.bright-ideas.workers.dev`) | `curafit-db-dev` (`db5e6b09-33eb-45b5-8d65-fb06ec157d94`) | `curafit-media-dev` | `curafit-catalog-public` (`https://pub-2c247a5ddc9243d291db0b2dfa9d79c9.r2.dev`) |
-| **Production** | `main` | `curafit-api` (`https://curafit-api.bright-ideas.workers.dev`) | `curafit-db-prod` (`f26f9086-7346-43e4-8da4-e6ad41f21774`) | `curafit-media-prod` | `curafit-catalog-public` (`https://pub-2c247a5ddc9243d291db0b2dfa9d79c9.r2.dev`) |
+| **Cloud Dev** | `dev` | `curafit-api-dev` (`https://api-dev.curafit.app`) | `curafit-db-dev` (`db5e6b09-33eb-45b5-8d65-fb06ec157d94`) | `curafit-media-dev` | `curafit-catalog-public` (`https://cdn.curafit.app`) |
+| **Production** | `main` | `curafit-api` (`https://api.curafit.app`) | `curafit-db-prod` (`f26f9086-7346-43e4-8da4-e6ad41f21774`) | `curafit-media-prod` | `curafit-catalog-public` (`https://cdn.curafit.app`) |
 
 - **Git Repository:** [`BrightIdeasMR/curafit-api`](https://github.com/BrightIdeasMR/curafit-api) — two canonical branches only (**`dev`** -> fast-forward merge -> **`main`**).
 - **OpenAPI Source of Truth:** [`contracts/openapi.yaml`](contracts/openapi.yaml) (Postman is permanently retired).

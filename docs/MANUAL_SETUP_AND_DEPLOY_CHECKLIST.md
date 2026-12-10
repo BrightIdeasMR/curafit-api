@@ -47,7 +47,7 @@ npm run deploy:d1:prod
 > **Important:** Migrations `0007` through `0018` are strictly additive/idempotent, covering subscriptions, real MENA GS1-verified barcodes, relational slimming (`coaching_food_days`, `coaching_flex_events`, `coaching_open_workout_sessions`), async push outbox (`push_dispatch_outbox`), support ticket indexing, and label cleanups across 18 GDPR-erased tables.
 
 ### 1.3 Verify Cloudflare Cron Trigger & Push Queue Binding
-`wrangler.jsonc` configures `"triggers": { "crons": ["0 * * * *"] }` and Queue binding `PUSH_QUEUE` (`curafit-push-queue` / `curafit-push-queue-dev`) invoking `scheduled()` and `queue()` in `server/cloudflare-entry.mjs` for localized AR/EN reminders with strict intermittent fasting and Ramadan daylight suppression. Verify in Cloudflare Dashboard -> Workers -> `curafit-api-dev` / `curafit-api` -> **Triggers** after deploying.
+`wrangler.jsonc` configures `"triggers": { "crons": ["0 * * * *"] }`, `CACHE_KV` (`curafit-cache-prod` / `curafit-cache-dev`), and Queue binding `PUSH_QUEUE` (`curafit-push-dispatch` / `curafit-push-dispatch-dev` with DLQs) invoking `scheduled()` and `queue()` in `server/cloudflare-entry.mjs` for localized AR/EN reminders with strict intermittent fasting and Ramadan daylight suppression. Verify in Cloudflare Dashboard -> Workers -> `curafit-api-dev` / `curafit-api` -> **Triggers** after deploying.
 
 ---
 
@@ -126,8 +126,8 @@ Set the following secrets separately for **Cloud Dev** (`--env dev`) and **Produ
      - `curafit_pro.monthly` (7-day free trial)
      - `curafit_pro.annual` (7-day free trial)
    - Configure Google Play Real-Time Developer Notifications (RTDN) Pub/Sub Push endpoint:
-     - Cloud Dev: `https://curafit-api-dev.bright-ideas.workers.dev/v1/webhooks/google-play`
-     - Production: `https://curafit-api.bright-ideas.workers.dev/v1/webhooks/google-play`
+     - Cloud Dev: `https://api-dev.curafit.app/v1/webhooks/google-play`
+     - Production: `https://api.curafit.app/v1/webhooks/google-play`
 
 2. **Apple Developer & App Store Connect:**
    - Enable **Sign in with Apple** and **Push Notifications** capabilities on the iOS App ID.
@@ -135,8 +135,8 @@ Set the following secrets separately for **Cloud Dev** (`--env dev`) and **Produ
      - `com.curafit.pro.monthly` (7-day introductory free trial)
      - `com.curafit.pro.annual` (7-day introductory free trial)
    - Configure App Store Server Notifications v2 URL:
-     - Sandbox: `https://curafit-api-dev.bright-ideas.workers.dev/v1/webhooks/apple`
-     - Production: `https://curafit-api.bright-ideas.workers.dev/v1/webhooks/apple`
+     - Sandbox: `https://api-dev.curafit.app/v1/webhooks/apple`
+     - Production: `https://api.curafit.app/v1/webhooks/apple`
 
 3. **Canonical OpenAPI Specification (`contracts/openapi.yaml`):**
    - `contracts/openapi.yaml` (OpenAPI 3.1.0) is the single source of truth for KMM, Android, iOS, and backend contracts; validate it locally with `npm run check`.
@@ -160,8 +160,8 @@ npm run deploy:d1:dev
 npm run deploy:dev
 
 # 3. Smoke-test Cloud Dev live
-curl -s https://curafit-api-dev.bright-ideas.workers.dev/v1/health
-curl -s https://curafit-api-dev.bright-ideas.workers.dev/v1/capabilities
+curl -s https://api-dev.curafit.app/v1/health
+curl -s https://api-dev.curafit.app/v1/capabilities
 
 # 4. Commit & push to origin/dev and wait for green GitHub Actions CI
 git add -A

@@ -405,6 +405,8 @@ test('Google & Apple OIDC Authentication, D1 Sessions & Postman Collection Verif
       // Canonical OpenAPI 3.1.0 servers & Wave 2 route/action coverage (Postman is retired; OpenAPI is source of truth)
       assert.equal(spec.openapi, '3.1.0');
       const serverUrls = (spec.servers || []).map(s => s.url);
+      assert.ok(serverUrls.includes('https://api-dev.curafit.app'), 'OpenAPI must declare canonical Cloud Dev domain URL');
+      assert.ok(serverUrls.includes('https://api.curafit.app'), 'OpenAPI must declare canonical Production domain URL');
       assert.ok(serverUrls.includes('https://curafit-api-dev.bright-ideas.workers.dev'), 'OpenAPI must declare Cloud Dev server URL');
       assert.ok(serverUrls.includes('https://curafit-api.bright-ideas.workers.dev'), 'OpenAPI must declare Production server URL');
       assert.ok(serverUrls.includes('http://127.0.0.1:8787'), 'OpenAPI must declare Local Dev server URL');
@@ -449,6 +451,8 @@ test('Google & Apple OIDC Authentication, D1 Sessions & Postman Collection Verif
       }
 
       const apiRefMd = await readFile('docs/API_REFERENCE.md', 'utf8');
+      assert.ok(apiRefMd.includes('https://api-dev.curafit.app'), 'docs/API_REFERENCE.md must include canonical Cloud Dev domain');
+      assert.ok(apiRefMd.includes('https://api.curafit.app'), 'docs/API_REFERENCE.md must include canonical Production domain');
       assert.ok(apiRefMd.includes('https://curafit-api-dev.bright-ideas.workers.dev'), 'docs/API_REFERENCE.md must include Cloud Dev URL');
       assert.ok(apiRefMd.includes('https://curafit-api.bright-ideas.workers.dev'), 'docs/API_REFERENCE.md must include Production URL');
       assert.ok(apiRefMd.includes('http://127.0.0.1:8787'), 'docs/API_REFERENCE.md must include Local Dev URL');

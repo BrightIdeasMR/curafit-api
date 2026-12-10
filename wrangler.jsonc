@@ -6,6 +6,9 @@
   "compatibility_date": "2025-10-11",
   "compatibility_flags": ["nodejs_als"],
   "workers_dev": true,
+  "routes": [
+    { "pattern": "api.curafit.app", "custom_domain": true }
+  ],
   "observability": {
     "enabled": true,
     "logs": {
@@ -30,9 +33,9 @@
     "MIN_IOS_VERSION": "1.0.0",
     "LATEST_ANDROID_VERSION": "1.0.0",
     "LATEST_IOS_VERSION": "1.0.0",
-    "PUBLIC_CDN_BASE_URL": "https://pub-2c247a5ddc9243d291db0b2dfa9d79c9.r2.dev",
-    "CATALOG_PUBLIC_BASE_URL": "https://pub-2c247a5ddc9243d291db0b2dfa9d79c9.r2.dev",
-    "CATALOG_SQLITE_BUNDLE_URL": "https://pub-2c247a5ddc9243d291db0b2dfa9d79c9.r2.dev/v1/bundles/catalog-v6.sqlite.gz",
+    "PUBLIC_CDN_BASE_URL": "https://cdn.curafit.app",
+    "CATALOG_PUBLIC_BASE_URL": "https://cdn.curafit.app",
+    "CATALOG_SQLITE_BUNDLE_URL": "https://cdn.curafit.app/v1/bundles/catalog-v6.sqlite.gz",
     "CATALOG_SQLITE_BUNDLE_SHA256": "826d0ff312f369436505e3e8acac6a99d07a93e1f56d4f5801e091b9b3062a78",
     "CATALOG_SQLITE_BUNDLE_SIZE_BYTES": "1689083"
   },
@@ -56,17 +59,20 @@
       "migrations_dir": "drizzle"
     }
   ],
-  // BRI-16 Launch-Day Cloudflare Queues Binding (uncomment upon Workers Paid upgrade;
-  // server/cloudflare-entry.mjs already exports queue(batch, env, ctx) and falls back
-  // automatically to D1 push_dispatch_outbox draining on the Cloudflare Free tier):
-  // "queues": {
-  //   "producers": [{ "binding": "PUSH_QUEUE", "queue": "curafit-push-dispatch" }],
-  //   "consumers": [{ "queue": "curafit-push-dispatch", "max_batch_size": 25, "max_retries": 5, "dead_letter_queue": "curafit-push-dispatch-dlq" }]
-  // },
+  "kv_namespaces": [
+    { "binding": "CACHE_KV", "id": "18bb077c8e544d0a865f58a912a0328e" }
+  ],
+  "queues": {
+    "producers": [{ "binding": "PUSH_QUEUE", "queue": "curafit-push-dispatch" }],
+    "consumers": [{ "queue": "curafit-push-dispatch", "max_batch_size": 25, "max_retries": 5, "dead_letter_queue": "curafit-push-dispatch-dlq" }]
+  },
   "env": {
     "dev": {
       "name": "curafit-api-dev",
       "workers_dev": true,
+      "routes": [
+        { "pattern": "api-dev.curafit.app", "custom_domain": true }
+      ],
       "observability": {
         "enabled": true,
         "logs": {
@@ -92,9 +98,9 @@
         "MIN_IOS_VERSION": "1.0.0",
         "LATEST_ANDROID_VERSION": "1.0.0",
         "LATEST_IOS_VERSION": "1.0.0",
-        "PUBLIC_CDN_BASE_URL": "https://pub-2c247a5ddc9243d291db0b2dfa9d79c9.r2.dev",
-        "CATALOG_PUBLIC_BASE_URL": "https://pub-2c247a5ddc9243d291db0b2dfa9d79c9.r2.dev",
-        "CATALOG_SQLITE_BUNDLE_URL": "https://pub-2c247a5ddc9243d291db0b2dfa9d79c9.r2.dev/v1/bundles/catalog-v6.sqlite.gz",
+        "PUBLIC_CDN_BASE_URL": "https://cdn.curafit.app",
+        "CATALOG_PUBLIC_BASE_URL": "https://cdn.curafit.app",
+        "CATALOG_SQLITE_BUNDLE_URL": "https://cdn.curafit.app/v1/bundles/catalog-v6.sqlite.gz",
         "CATALOG_SQLITE_BUNDLE_SHA256": "826d0ff312f369436505e3e8acac6a99d07a93e1f56d4f5801e091b9b3062a78",
         "CATALOG_SQLITE_BUNDLE_SIZE_BYTES": "1689083"
       },
@@ -110,6 +116,13 @@
         { "name": "RATE_LIMITER_SYNC", "namespace_id": "2003", "simple": { "limit": 120, "period": 60 } },
         { "name": "RATE_LIMITER_API", "namespace_id": "2004", "simple": { "limit": 300, "period": 60 } }
       ],
+      "kv_namespaces": [
+        { "binding": "CACHE_KV", "id": "163f47f6bc3a4db8b2d7d08f1ef3761d" }
+      ],
+      "queues": {
+        "producers": [{ "binding": "PUSH_QUEUE", "queue": "curafit-push-dispatch-dev" }],
+        "consumers": [{ "queue": "curafit-push-dispatch-dev", "max_batch_size": 25, "max_retries": 5, "dead_letter_queue": "curafit-push-dispatch-dev-dlq" }]
+      },
       "d1_databases": [
         {
           "binding": "DB",
