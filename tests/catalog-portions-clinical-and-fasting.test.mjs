@@ -13,6 +13,7 @@ import { withClock } from '../server/clock.mjs';
 import { library, plannedMeal } from '../server/food.mjs';
 import { calorieReview } from '../server/recovery.mjs';
 import { getFastingState } from '../server/nutrition-tools.mjs';
+import { parseFreeTextToGroundedItems } from '../server/specialist-care.mjs';
 import { isFastingFoodHydrationSuppressed } from '../server/push.mjs';
 import { loadAccount, saveAccount, deleteFullAccountData } from '../server/store.mjs';
 
@@ -391,4 +392,30 @@ test('D1 Relational v2 cutover: slim coaching_accounts.body, lossless round-trip
   } finally {
     await mf.dispose();
   }
+});
+
+test('BRI-129 & BRI-130: ending IF fast persists eating phase and Arabic dialect parser handles chicken thigh & basmati rice without duplicates', () => {
+  const fastingWindowNow = Date.parse('2026-12-03T06:00:00Z'); // 08:00 Africa/Cairo (outside 12:00..20:00 eating window)
+  withClock({ timestamp: fastingWindowNow, timeZone: 'Africa/Cairo' }, () => {
+    const s = generate(empty(), { ...BASE_DRAFT, dietType: 'intermittent_fasting', ifPreset: '16_8', eatingStart: '12:00' }, 'if-end-revert-check');
+    command(s, 'fasting_log', { op: 'start', preset: '16_8', at: new Date(fastingWindowNow).toISOString() });
+    assert.equal(getFastingState(s, fastingWindowNow).phase, 'fasting');
+
+    command(s, 'fasting_log', { op: 'end', at: new Date(fastingWindowNow + 60000).toISOString() });
+    const ended = getFastingState(s, fastingWindowNow + 60000);
+    assert.equal(ended.phase, 'eating');
+    assert.equal(ended.mode, 'off');
+    assert.equal(ended.startedAt, null);
+    assert.equal(ended.targetEndAt, null);
+
+    // Re-starting fast clears manual-end override
+    command(s, 'fasting_log', { op: 'start', preset: '16_8', at: new Date(fastingWindowNow + 120000).toISOString() });
+    assert.equal(getFastingState(s, fastingWindowNow + 120000).phase, 'fasting');
+  });
+
+  const thighAndBasmati = parseFreeTextToGroundedItems('وراك فراخ مشوية مع 5 معالق رز بسمتي');
+  assert.equal(thighAndBasmati.length, 2, 'Basmati rice must claim رز without duplicating white rice');
+  assert.equal(thighAndBasmati[0].matchedFoodId, 'chickenthigh');
+  assert.equal(thighAndBasmati[0].labelAr, 'وراك فراخ مشوية');
+  assert.equal(thighAndBasmati[1].matchedFoodId, 'basmati');
 });

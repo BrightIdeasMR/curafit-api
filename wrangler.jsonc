@@ -5,7 +5,7 @@
   "main": "dist/server/cloudflare.js",
   "compatibility_date": "2025-10-11",
   "compatibility_flags": ["nodejs_als"],
-  "workers_dev": true,
+  "workers_dev": false,
   "routes": [
     { "pattern": "api.curafit.app", "custom_domain": true }
   ],
@@ -69,7 +69,7 @@
   "env": {
     "dev": {
       "name": "curafit-api-dev",
-      "workers_dev": true,
+      "workers_dev": false,
       "routes": [
         { "pattern": "api-dev.curafit.app", "custom_domain": true }
       ],

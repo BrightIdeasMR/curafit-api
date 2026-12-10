@@ -96,12 +96,13 @@ const DIALECT_FOOD_LEXICON = [
   { re: /olive\s*oil|زيت\s*زيتون/i, query: 'olive', labelEn: 'Extra Virgin Olive Oil', labelAr: 'زيت زيتون', unitG: 14, spoonG: 14, unitLabel: 'tbsp', tags: [] },
   { re: /tahini|طحينه/i, query: 'tahini', labelEn: 'Sesame Tahini', labelAr: 'طحينة', unitG: 15, spoonG: 15, unitLabel: 'tbsp', tags: ['sesame'] },
   { re: /chicken\s*shawarma|shawarma|شاورما\s*فراخ|شاورما/i, query: 'shawarma_chicken', labelEn: 'Chicken Shawarma', labelAr: 'شاورما فراخ', unitG: 180, unitLabel: 'wrap', tags: ['chicken', 'gluten'], fallbackPer100g: { energy: 215, protein: 22, carbs: 14, fat: 8, fiber: 1.5, sodium: 620 } },
+  { re: /chicken\s*(?:thighs?|drumsticks?|legs?)|وراك\s*فراخ|ورك\s*فرخه|افخاذ\s*دجاج|فخذ\s*دجاج|وراك/i, query: 'chickenthigh', labelEn: 'Grilled Chicken Thigh', labelAr: 'وراك فراخ مشوية', unitG: 150, unitLabel: 'piece', tags: ['chicken'], fallbackPer100g: { energy: 209, protein: 24, carbs: 0, fat: 12, fiber: 0, sodium: 85 } },
   { re: /grilled\s*chicken|chicken\s*breast|shish\s*tawook|فراخ\s*مشويه|صدور\s*فراخ|صدر\s*دجاج|دجاج\s*مشوي|شيش\s*طاووق|\bchicken\b|فراخ|دجاج/i, query: 'chicken', labelEn: 'Grilled Chicken Breast', labelAr: 'صدور فراخ مشوية', unitG: 150, unitLabel: 'portion', tags: ['chicken'] },
   { re: /molokhia|mulukhiyah|ملوخيه/i, query: 'ملوخية', labelEn: 'Egyptian Molokhia', labelAr: 'ملوخية', unitG: 200, unitLabel: 'bowl', tags: [] },
   { re: /koshary|koshari|kushari|كشري/i, query: 'كشري', labelEn: 'Egyptian Koshary', labelAr: 'كشري مصري', unitG: 250, unitLabel: 'bowl', tags: ['gluten', 'legumes'] },
   { re: /mahshi|stuffed\s*vine|ورق\s*عنب|محشي/i, query: 'محشي', labelEn: 'Stuffed Vegetables (Mahshi)', labelAr: 'محشي', unitG: 180, unitLabel: 'serving', tags: [] },
   { re: /brown\s*rice|رز\s*بني|ارز\s*بني/i, query: 'brownrice', labelEn: 'Cooked Brown Rice', labelAr: 'أرز بني مطبوخ', unitG: 150, spoonG: 25, unitLabel: 'serving', tags: [] },
-  { re: /basmati|بسمتي/i, query: 'basmati', labelEn: 'Cooked Basmati Rice', labelAr: 'أرز بسمتي مطبوخ', unitG: 150, spoonG: 25, unitLabel: 'serving', tags: [] },
+  { re: /(?:basmati\s*rice|rice\s*basmati|رز\s*بسمتي|ارز\s*بسمتي|basmati|بسمتي)/i, query: 'basmati', labelEn: 'Cooked Basmati Rice', labelAr: 'أرز بسمتي مطبوخ', unitG: 150, spoonG: 25, unitLabel: 'serving', tags: [] },
   { re: /white\s*rice|egyptian\s*rice|\brice\b|ارز|رز/i, query: 'rice', labelEn: 'Cooked White Rice', labelAr: 'أرز أبيض مطبوخ', unitG: 150, spoonG: 25, unitLabel: 'serving', tags: [] },
   { re: /pasta|macaroni|مكرونه/i, query: 'pasta', labelEn: 'Cooked Pasta', labelAr: 'مكرونة مسلوقة', unitG: 150, unitLabel: 'serving', tags: ['gluten'] },
   { re: /fries|french\s*fries|بطاطس\s*محمره|بطاطس\s*مقليه/i, query: null, labelEn: 'French Fries', labelAr: 'بطاطس محمرة', unitG: 120, unitLabel: 'small serving', tags: [], fallbackPer100g: { energy: 312, protein: 3.4, carbs: 41, fat: 15, fiber: 3.8, sodium: 210 } },
@@ -344,7 +345,7 @@ function inferAllergenAndClinicalTags(catItem) {
   return [...tags];
 }
 
-function parseFreeTextToGroundedItems(rawText) {
+export function parseFreeTextToGroundedItems(rawText) {
   const cleaned = normalizeArabicForMatch(String(rawText || '').trim());
   if (!cleaned || NON_FOOD_CUES_RE.test(cleaned)) return [];
 

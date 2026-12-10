@@ -95,6 +95,8 @@ export function handleFastingLogCommand(s, p, tz, currDate) {
     fs.mode = (isRamadan || isVoluntary) ? pr : `if_${pr}`;
     fs.phase = 'fasting';
     fs.startedAt = atIso;
+    fs.manuallyEndedAt = null;
+    fs.manuallyEndedDate = null;
     let targetHours = p.targetHours != null ? number(p.targetHours, 8, 24, 'targetHours') : defaultFastHours;
     if ((isRamadan || isVoluntary) && p.targetHours == null) {
       const dawnCfg = isRamadan ? s.ramadanMode : s.voluntaryFastMode;
@@ -119,6 +121,12 @@ export function handleFastingLogCommand(s, p, tz, currDate) {
     fs.phase = 'eating';
     fs.startedAt = null;
     fs.targetEndAt = null;
+    const modeStr = String(fs.mode || '');
+    if (modeStr !== 'ramadan' && modeStr !== 'voluntary_fast' && modeStr !== 'voluntary') {
+      fs.mode = 'off';
+    }
+    fs.manuallyEndedAt = atIso;
+    fs.manuallyEndedDate = endDate;
   }
   s.fastingState = fs;
   return s;

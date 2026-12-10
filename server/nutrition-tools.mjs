@@ -623,7 +623,11 @@ export function getFastingState(s, now = clockNow(), globalRamadanSeason = null)
   const voluntaryFastConfig = s.voluntaryFastMode ? normalizeVoluntaryFastConfig(s.voluntaryFastMode) : undefined;
   const voluntaryFastActiveToday = !ramadan.enabled && isVoluntaryFastActiveOnDate(voluntaryFastConfig, today);
   const fs = s.fastingState || { mode: 'off', phase: 'eating', windowStart: '12:00', windowEnd: '20:00', startedAt: null, targetEndAt: null, streakDays: 0 };
-  const activeIfMode = (fs.mode && fs.mode.startsWith('if_')) ? fs.mode : (s.preferences?.diet === 'intermittent_fasting' ? 'if_16_8' : 'off');
+  const manuallyEndedDate = fs.manuallyEndedDate || (typeof fs.manuallyEndedAt === 'string' && fs.manuallyEndedAt ? localDate(Date.parse(fs.manuallyEndedAt), tz) : null);
+  const endedToday = Boolean(manuallyEndedDate && manuallyEndedDate === today);
+  const activeIfMode = (fs.mode && fs.mode.startsWith('if_'))
+    ? fs.mode
+    : ((s.preferences?.diet === 'intermittent_fasting' && fs.mode !== 'off' && !endedToday) ? 'if_16_8' : 'off');
   const mode = ramadan.enabled
     ? 'ramadan'
     : (voluntaryFastActiveToday ? 'voluntary_fast' : activeIfMode);
@@ -654,7 +658,7 @@ export function getFastingState(s, now = clockNow(), globalRamadanSeason = null)
   const effectiveTargetEndAt = !timerMatchesMode ? null : (fs.targetEndAt || null);
   if (mode === 'off') {
     phase = 'eating';
-  } else if (!effectiveStartedAt) {
+  } else if (!effectiveStartedAt && !endedToday) {
     const parts = localTimeParts(now, tz);
     const cur = parts.time.slice(0, 5);
     if (windowStart <= windowEnd) {
