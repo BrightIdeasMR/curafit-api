@@ -73,14 +73,15 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           mkdir -p backups
-          npx wrangler d1 export curafit-db-prod --remote --config wrangler.jsonc --output backups/curafit-db-prod-pre-deploy.sql
+          npx wrangler d1 time-travel info curafit-db-prod --config wrangler.jsonc --json > backups/curafit-db-prod-time-travel.json
+          npx wrangler d1 export curafit-db-prod --remote --config wrangler.jsonc --compatibility sqlite3_cli_only --output backups/curafit-db-prod-pre-deploy.sql
 
       - name: Upload Production D1 pre-deploy backup artifact
         if: github.ref_name == 'main'
         uses: actions/upload-artifact@v4
         with:
           name: curafit-db-prod-pre-deploy-${{ github.run_id }}
-          path: backups/curafit-db-prod-pre-deploy.sql
+          path: backups/
           retention-days: 14
 
       - name: Deploy Production (main branch)
