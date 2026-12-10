@@ -5,6 +5,7 @@ import { normalize as normalizeAr } from '../core.mjs';
 import { catalog, regionForMuscle, primaryRegions } from './workouts.mjs';
 import { workingSetsOf } from './training-state.mjs';
 import { usesKg, resolveLoadBasis, resolveLoadInputBasis, computeSetVolumeKg } from '../exercise-load.mjs';
+import { resolvePublicCdnUrl } from './catalog-cdn.mjs';
 
 const ANATOMY_2D_REGION_META = Object.freeze({
   chest: {
@@ -109,13 +110,16 @@ const ANATOMY_2D_REGION_META = Object.freeze({
 
 const byExerciseId = new Map(catalog.exercises.map(e => [e.id, e]));
 
-export function enrichExercise(e) {
+export function enrichExercise(e, env = null) {
   if (!e) return null;
   const base = byExerciseId.get(e.id) || {};
   const merged = { ...base, ...e };
   const meta = exercisesI18n.exercises[merged.id] || {};
+  const rawMedia = meta.mediaUrl ?? merged.mediaUrl ?? null;
+  const rawThumb = meta.thumbnailUrl ?? merged.thumbnailUrl ?? null;
   return {
     ...merged,
+    description: merged.description || meta.shortDescriptionEn || (Array.isArray(meta.instructionsEn) ? meta.instructionsEn[0] : '') || '',
     loadBasis: resolveLoadBasis(merged),
     loadInputBasis: merged.loadInputBasis || resolveLoadInputBasis(merged),
     lengthBias: merged.lengthBias || 'mid',
@@ -136,8 +140,8 @@ export function enrichExercise(e) {
     commonMistakesEn: meta.commonMistakesEn || [],
     commonMistakesAr: meta.commonMistakesAr || [],
     coachingCues: meta.coachingCues || null,
-    mediaUrl: meta.mediaUrl ?? merged.mediaUrl ?? null,
-    thumbnailUrl: meta.thumbnailUrl ?? merged.thumbnailUrl ?? null
+    mediaUrl: rawMedia ? resolvePublicCdnUrl(rawMedia, env) : null,
+    thumbnailUrl: rawThumb ? resolvePublicCdnUrl(rawThumb, env) : null
   };
 }
 

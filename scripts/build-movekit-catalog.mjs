@@ -15,7 +15,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const MOVEKIT_METADATA = process.env.MOVEKIT_METADATA || 'E:\\Workouts videos\\complete-exercise-library-metadata\\metadata.json';
-const PUBLIC_BASE_URL = (process.env.CATALOG_PUBLIC_BASE_URL || 'https://pub-2c247a5ddc9243d291db0b2dfa9d79c9.r2.dev').replace(/\/+$/, '');
+const PUBLIC_BASE_URL = (process.env.PUBLIC_CDN_BASE_URL || process.env.CATALOG_PUBLIC_BASE_URL || 'https://pub-2c247a5ddc9243d291db0b2dfa9d79c9.r2.dev').replace(/\/+$/, '');
 const DIST_ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..');
 const EXISTING_EXERCISES_PATH = path.join(DIST_ROOT, 'data', 'exercises.json');
 const EXISTING_I18N_PATH = path.join(DIST_ROOT, 'data', 'exercises-i18n.json');

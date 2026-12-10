@@ -173,6 +173,24 @@ test('Simulation Regressions (Layers 1-3): proactive micro-notes, dual referral 
       const r1 = await createUser('Ref One', 'dev-ref-1', { age: 27, weight: 68, height: 170, sex: 'female', goal: 'maintain', serviceTrack: 'workouts_only', selectedWorkoutDays: [1, 3, 5], healthConfirmed: true });
       const r2 = await createUser('Ref Two', 'dev-ref-2', { age: 28, weight: 70, height: 172, sex: 'female', goal: 'maintain', serviceTrack: 'workouts_only', selectedWorkoutDays: [1, 3, 5], healthConfirmed: true });
 
+      // Satisfy behavioral activation (workouts logged across 2 separate dates) before redeeming referral
+      for (const ru of [r1, r2]) {
+        const exId = ru.state?.workoutPlan?.days?.[0]?.exercises?.[0]?.id;
+        for (const [dIdx, dDate] of [[1, '2026-11-09'], [2, '2026-11-10']]) {
+          const wRes = await call('/v1/commands?view=receipt', {
+            method: 'POST',
+            headers: { ...ru.headers, 'Idempotency-Key': `act-${ru.userId}-${dIdx}` },
+            body: JSON.stringify({
+              revision: ru.rev,
+              action: 'open_workout_session',
+              payload: { date: dDate, name: 'Activation Session', exercises: [{ exerciseId: exId, sets: [{ kg: 20, reps: 10 }] }] }
+            })
+          }, Date.parse('2026-11-10T12:00:00Z'));
+          assert.equal(wRes.status, 200);
+          ru.rev = (await wRes.json()).data.revision;
+        }
+      }
+
       const code = (await (await call('/v1/referrals/code', { headers: host.headers })).json()).data.code;
       assert.equal((await call('/v1/referrals/redeem', { method: 'POST', headers: r1.headers, body: JSON.stringify({ code, deviceId: 'uniq-ref-dev-1' }) })).status, 200);
       assert.equal((await call('/v1/referrals/redeem', { method: 'POST', headers: r2.headers, body: JSON.stringify({ code, deviceId: 'uniq-ref-dev-2' }) })).status, 200);
@@ -651,13 +669,13 @@ test('Simulation Regressions (Layers 1-3): proactive micro-notes, dual referral 
       const prefsAfterClear = (await (await call('/v1/notifications/preferences', { headers: u.headers }, nowMs)).json()).data;
       assert.equal(prefsAfterClear.preferredWorkoutTime, null);
 
-      // 10c. Barcode 404/400 NEVER burns Free 3/day quota; real openfoodfacts isApproximate=false; seeded_reference isApproximate=true and overwritable
+      // 10c. Barcode lookups are Free Forever (404/400 and unlimited 200 scans never burn quota); real openfoodfacts isApproximate=false; seeded_reference isApproximate=true and overwritable
       const enforce = { ENFORCE_PRO_ENTITLEMENTS: 'true' };
       const realBarcode = offList[0].barcode;
       const seededRow = await db.prepare("SELECT barcode FROM food_barcodes WHERE provenance='seeded_reference' LIMIT 1").first();
       assert.ok(seededRow?.barcode);
 
-      // 3 misses (404) + 1 malformed (400) must leave all 3 daily scans intact
+      // 3 misses (404) + 1 malformed (400) leave Free Forever barcode quota null (unlimited)
       for (let i = 0; i < 3; i++) {
         const miss = await call(`/v1/foods/barcode/999999990000${i}`, { headers: u.headers }, nowMs, enforce);
         assert.equal(miss.status, 404);
@@ -666,7 +684,7 @@ test('Simulation Regressions (Layers 1-3): proactive micro-notes, dual referral 
       assert.equal(badFmt.status, 400);
 
       const entBefore = (await (await call('/v1/entitlements', { headers: u.headers }, nowMs, enforce)).json()).data;
-      assert.equal(entBefore.quotas.dailyBarcodeScansRemaining, 3, '404 and 400 barcode lookups must not consume Free daily scan quota');
+      assert.equal(entBefore.quotas.dailyBarcodeScansRemaining, null, 'Barcode scanning is Free Forever (unlimited)');
 
       // Scan 1: real OpenFoodFacts item -> isApproximate: false
       const hit1 = await call(`/v1/foods/barcode/${realBarcode}`, { headers: u.headers }, nowMs, enforce);
@@ -682,14 +700,14 @@ test('Simulation Regressions (Layers 1-3): proactive micro-notes, dual referral 
       assert.equal(hit2Data.provenance, 'seeded_reference');
       assert.equal(hit2Data.isApproximate, true);
 
-      // Attempting to overwrite real openfoodfacts record returns 409 and does NOT burn scan 3
+      // Attempting to overwrite real openfoodfacts record returns 409
       const blockReal = await call('/v1/foods/barcode', {
         method: 'POST', headers: u.headers,
         body: JSON.stringify({ barcode: realBarcode, nameEn: 'Fake Override', valuesPer100g: { energy: 100, protein: 5, carbs: 10, fat: 2 } })
       }, nowMs, enforce);
       assert.equal(blockReal.status, 409);
 
-      // Scan 3 (via POST): upgrading seeded_reference record succeeds (201 pending_review) and consumes the 3rd daily scan
+      // Scan 3 (via POST): upgrading seeded_reference record succeeds (201 pending_review)
       const upgradeSeed = await call('/v1/foods/barcode', {
         method: 'POST', headers: u.headers,
         body: JSON.stringify({ barcode: seededRow.barcode, nameEn: 'Exact Label Upgrade', valuesPer100g: { energy: 120, protein: 8, carbs: 12, fat: 4 } })
@@ -697,10 +715,9 @@ test('Simulation Regressions (Layers 1-3): proactive micro-notes, dual referral 
       assert.equal(upgradeSeed.status, 201);
       assert.equal((await upgradeSeed.json()).data.status, 'pending_review');
 
-      // 4th scan attempt now enforces 402 PRO_ENTITLEMENT_REQUIRED
-      const blocked4 = await call(`/v1/foods/barcode/${realBarcode}`, { headers: u.headers }, nowMs, enforce);
-      assert.equal(blocked4.status, 402);
-      assert.equal((await blocked4.json()).error.code, 'PRO_ENTITLEMENT_REQUIRED');
+      // 4th scan continues succeeding (200) because barcode scanning is Free Forever
+      const scan4 = await call(`/v1/foods/barcode/${realBarcode}`, { headers: u.headers }, nowMs, enforce);
+      assert.equal(scan4.status, 200);
 
       // 10d. Pro Impact Ledger deduplicates prsAchieved per (exerciseId, date)
       const ledgerPr = await computeProImpactLedger(db, {

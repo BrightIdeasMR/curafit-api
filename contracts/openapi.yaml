@@ -84,6 +84,27 @@ paths:
         "401":
           $ref: "#/components/responses/UnauthorizedError"
       description: Persist and resend the ETag returned by the server. It hashes revision, local day, entitlements, consents, avatar, and recovery/date-dependent state so any change invalidates cached responses. Do not construct it from revision alone.
+  /v1/dashboard:
+    get:
+      operationId: getDashboard
+      summary: Unified dashboard payload combining bootstrap, today summary, progress summary, water target, and specialist brief in one request
+      parameters:
+        - $ref: "#/components/parameters/IfNoneMatchHeader"
+      responses:
+        "200":
+          description: Unified dashboard payload
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BootstrapResponse"
+        "304":
+          description: Not Modified (ETag matched)
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
   /v1/state:
     get:
       operationId: getFullState
@@ -1976,7 +1997,7 @@ paths:
   /v1/subscriptions/offerings:
     get:
       operationId: getSubscriptionOfferings
-      summary: Active StoreKit / Play Billing offerings and trial eligibility
+      summary: Active StoreKit / Play Billing 3-tier MENA PPP offerings (monthly, quarterly, annual) and trial eligibility
       parameters:
         - name: platform
           in: query

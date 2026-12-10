@@ -873,7 +873,7 @@ function main() {
     barcodeIdentitiesCount: String(identitiesList.length),
     barcodeAttribution: 'Open Food Facts (ODbL) & CuraFit MENA Clinical Audits',
     regionCount: String(regions.length),
-    mediaBaseUrl: String(catalog.manifest.mediaBaseUrl || 'https://pub-2c247a5ddc9243d291db0b2dfa9d79c9.r2.dev'),
+    mediaBaseUrl: String(process.env.PUBLIC_CDN_BASE_URL || process.env.CATALOG_PUBLIC_BASE_URL || catalog.manifest.mediaBaseUrl || 'https://pub-2c247a5ddc9243d291db0b2dfa9d79c9.r2.dev').replace(/\/+$/, ''),
     builtAt: new Date().toISOString()
   };
   for (const [k, v] of Object.entries(metaEntries)) {

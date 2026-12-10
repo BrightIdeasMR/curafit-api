@@ -167,10 +167,10 @@ test('Sustainable Freemium v2 (KAN-105), 2D Custom Workout Builder (KAN-126), My
       assert.equal(entFree.tier, 'free');
       assert.equal(entFree.fairUseTier, 'free');
       assert.equal(Object.hasOwn(entFree, '_trialWindowKey'), false);
-      assert.equal(entFree.quotas.dailyMealSwapsLimit, 2);
-      assert.equal(entFree.quotas.weeklyMealSwapsLimit, 2);
-      assert.equal(entFree.quotas.weeklyExerciseSwapsLimit, 1);
-      assert.equal(entFree.quotas.weeklyBarcodeScansLimit, 3);
+      assert.equal(entFree.quotas.dailyMealSwapsLimit, 0);
+      assert.equal(entFree.quotas.weeklyMealSwapsLimit, 0);
+      assert.equal(entFree.quotas.weeklyExerciseSwapsLimit, 0);
+      assert.equal(entFree.quotas.weeklyBarcodeScansLimit, null);
       assert.equal(entFree.quotas.weeklyPantryQueriesLimit, 2);
       assert.equal(entFree.quotas.customRecipesLimit, 3);
       assert.equal(entFree.quotas.customRoutineMealsLimit, 1);
@@ -184,10 +184,10 @@ test('Sustainable Freemium v2 (KAN-105), 2D Custom Workout Builder (KAN-126), My
         body: JSON.stringify({ tier: 'pro' }),
       }), 404, 'ROUTE_NOT_FOUND');
 
-      // Week-2+ plan renewal & seasonal_flex & cycle_gentle_session gated on Pro for Free users
+      // Week-2+ plan renewal & seasonal_flex gated on Pro for Free users; cycle_gentle_session is Free Forever (Decision A3)
       await errJson(await postCmd(u.token, rev, 'renew_plan', { earlyRenew: true }), 402, 'PRO_ENTITLEMENT_REQUIRED');
       await errJson(await postCmd(u.token, rev, 'seasonal_flex', { enabled: true, occasion: 'eid_fitr' }), 402, 'PRO_ENTITLEMENT_REQUIRED');
-      await errJson(await postCmd(u.token, rev, 'cycle_gentle_session', { enabled: true }), 402, 'PRO_ENTITLEMENT_REQUIRED');
+      rev = (await okJson(await postCmd(u.token, rev, 'cycle_gentle_session', { enabled: false }, { minimal: true }))).revision;
       // Disabling remains allowed Free
       rev = (await okJson(await postCmd(u.token, rev, 'seasonal_flex', { enabled: false }, { minimal: true }))).revision;
 
@@ -376,15 +376,12 @@ test('Sustainable Freemium v2 (KAN-105), 2D Custom Workout Builder (KAN-126), My
         days: [{ dayIndex: 1, focus: 'upper', location: 'gym', exercises: [{ exerciseId: unsafeSquat.id, sets: 3, repMin: 8, repMax: 10 }] }],
       }), 409, 'WORKOUT_CUSTOM_INJURY_CONFLICT');
 
-      // Explicit per-exercise acknowledgement allows 1-day Free custom workout save
-      const saved1 = await okJson(await postCmd(u.token, rev, 'save_custom_workout_plan', {
+      // Free user attempting 1-day custom split with acknowledged conflict -> 402 PRO_ENTITLEMENT_REQUIRED (1-7d custom builder is Pro)
+      await errJson(await postCmd(u.token, rev, 'save_custom_workout_plan', {
         name: 'My 1-Day Custom',
         acknowledgedConflictExerciseIds: [unsafeSquat.id],
         days: [{ dayIndex: 2, focus: 'upper', location: 'gym', exercises: [{ exerciseId: exChest.id, sets: 3, repMin: 8, repMax: 12 }] }],
-      }));
-      rev = saved1.revision;
-      assert.equal(saved1.workoutPlan.source, 'user_custom');
-      assert.equal(saved1.workoutPlan.days.length, 1);
+      }), 402, 'PRO_ENTITLEMENT_REQUIRED');
 
       // Free user attempting 2-day custom split -> 402 PRO_ENTITLEMENT_REQUIRED
       await errJson(await postCmd(u.token, rev, 'save_custom_workout_plan', {
@@ -395,12 +392,20 @@ test('Sustainable Freemium v2 (KAN-105), 2D Custom Workout Builder (KAN-126), My
         ],
       }), 402, 'PRO_ENTITLEMENT_REQUIRED');
 
-      // Upgrade to Pro -> saves 2-day split and synchronizes profile.workoutDays + future nutrition is_workout_day!
+      // Upgrade to Pro -> saves both 1-day & 2-day splits and synchronizes profile.workoutDays + future nutrition is_workout_day!
       await okJson(await call('/v1/subscriptions/verify', {
         method: 'POST',
         headers: { ...u.hdr, 'Content-Type': 'application/json' },
         body: JSON.stringify({ platform: 'android', productId: 'curafit_pro.annual', purchaseToken: 'cwb-pro-token-001' }),
       }));
+      const saved1 = await okJson(await postCmd(u.token, rev, 'save_custom_workout_plan', {
+        name: 'My 1-Day Custom',
+        acknowledgedConflictExerciseIds: [unsafeSquat.id],
+        days: [{ dayIndex: 2, focus: 'upper', location: 'gym', exercises: [{ exerciseId: exChest.id, sets: 3, repMin: 8, repMax: 12 }] }],
+      }));
+      rev = saved1.revision;
+      assert.equal(saved1.workoutPlan.source, 'user_custom');
+      assert.equal(saved1.workoutPlan.days.length, 1);
       const saved2 = await okJson(await postCmd(u.token, rev, 'save_custom_workout_plan', {
         name: 'My Pro Push/Pull',
         days: [

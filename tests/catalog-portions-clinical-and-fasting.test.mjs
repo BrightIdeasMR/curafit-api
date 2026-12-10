@@ -384,9 +384,10 @@ test('D1 Relational v2 cutover: slim coaching_accounts.body, lossless round-trip
     assert.equal(freeEnt.tier, 'free');
     assert.equal(freeEnt.quotas.specialistConsultationLifetime.limit, 5);
     assert.equal(freeEnt.quotas.mealCaptureLifetime.limit, 3);
-    assert.equal(freeEnt.quotas.dailyMealSwapsLimit, 2);
+    assert.equal(freeEnt.quotas.dailyMealSwapsLimit, 0);
     assert.equal(freeEnt.quotas.customRoutineMealsLimit, 1);
-    assert.equal(freeEnt.quotas.freePlanRenewalsRemaining, null);
+    assert.equal(freeEnt.quotas.freePlanRenewalsRemaining, 0);
+    assert.equal(freeEnt.quotas.weeklyBarcodeScansLimit, null);
   } finally {
     await mf.dispose();
   }

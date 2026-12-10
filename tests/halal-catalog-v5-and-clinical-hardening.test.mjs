@@ -80,7 +80,7 @@ test('BE-P0-16: Permanent Halal purge removes all pork/alcohol items from catalo
   }
 });
 
-test('BE-P0-23 & Deep Research v5: zero null planning micros, KDIGO 2024 P speciation, 80 portions, 45 dishes, 23 yields, 50 EAN-13 barcodes, <140 KB planning-runtime.json', async () => {
+test('BE-P0-23 & Deep Research v5: zero null planning micros, KDIGO 2024 P speciation, 80 portions, 48 dishes, 23 yields, 50 EAN-13 barcodes, <140 KB planning-runtime.json', async () => {
   // Zero null micronutrients in planning-library.json
   for (const [key, ing] of Object.entries(library.ingredients)) {
     for (const field of ['fiber', 'sodium', 'saturated', 'sugars']) {
@@ -102,7 +102,7 @@ test('BE-P0-23 & Deep Research v5: zero null planning micros, KDIGO 2024 P speci
   assert.equal(getCookingYieldsRegistry().length, 33);
 
   const menaV5 = JSON.parse(await readFile(resolve(ROOT, 'data/mena-clinical-dishes-v5.json'), 'utf8'));
-  assert.equal(menaV5.dishes.length, 45);
+  assert.equal(menaV5.dishes.length, 48);
   for (const dish of menaV5.dishes) {
     assert.ok(dish.clinicalFlags?.phosphorusSpeciation?.tot != null);
     assert.ok(dish.clinicalFlags?.ironSpeciation?.tot != null);

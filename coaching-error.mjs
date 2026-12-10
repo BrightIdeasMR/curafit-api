@@ -54,7 +54,7 @@ export const FIELD_LABELS_EN = Object.freeze({
 
 export function apiError(code, message, options = {}) {
   const status = options.status ?? 400;
-  const err = new Error(message);
+  const err = /** @type {Error & Record<string, unknown>} */ (new Error(message));
   err.code = code;
   err.status = status;
   err.params = options.params && typeof options.params === 'object' ? options.params : {};

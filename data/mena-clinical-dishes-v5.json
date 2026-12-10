@@ -3553,6 +3553,246 @@
         "evidenceTier": "FAO_Recipe_Calc",
         "source": "Qatar_FEL_2025_Maghreb"
       }
+    },
+    {
+      "id": "mena_v5_g2b_36",
+      "recordId": "G2B_36",
+      "set": "2b",
+      "slug": "v5_jameed_dried_fermented_yogurt_mansaf",
+      "name_ar": "جميد كركي / لبن جميد مجفف (للمنسف)",
+      "name_en": "Jameed (Dried Salted Yogurt for Mansaf)",
+      "aliases": [
+        "جميد",
+        "جميد كركي",
+        "jameed",
+        "mansaf yogurt sauce"
+      ],
+      "region": "JO",
+      "regions": [
+        "levant",
+        "gulf"
+      ],
+      "category": "dairy",
+      "role": "protein",
+      "state": "ready_to_eat",
+      "dataTier": "T2",
+      "evidenceTier": "MENA_Clinical_Audit",
+      "sourceTitle": "CuraFit_MENA_Clinical_Matrix_v6",
+      "values": {
+        "energy": "345",
+        "protein": "42.0",
+        "carbs": "12.0",
+        "fat": "14.5",
+        "fiber": "0.0",
+        "saturated": "9.2",
+        "sugars": "4.0",
+        "sodium": "5950",
+        "potassium": "420",
+        "phosphorus": "510",
+        "iron": "0.9"
+      },
+      "portions": [
+        {
+          "unit_key": "cheese_piece",
+          "label_ar": "حصة صغيرة (30 جم جاف)",
+          "grams": 30
+        },
+        {
+          "unit_key": "ladle",
+          "label_ar": "مغرفة صوص جميد مخفف (120 جم)",
+          "grams": 120
+        }
+      ],
+      "default_portion": {
+        "unit_key": "cheese_piece",
+        "label_ar": "حصة صغيرة (30 جم جاف)",
+        "grams": 30
+      },
+      "handCueEn": "2 tbsp crumbled jameed (~30g dry) or 1 ladle reconstituted sauce",
+      "portionRegistryId": "P27",
+      "clinicalFlags": {
+        "phosphorusSpeciation": {
+          "tot": 510,
+          "plant": 0,
+          "animal": 510,
+          "inorg_add": 0
+        },
+        "ironSpeciation": {
+          "tot": 0.9,
+          "heme": 0,
+          "non_heme": 0.9
+        },
+        "pSource": "organic_animal",
+        "ironType": "non_heme",
+        "highSodiumTrap": true,
+        "sodiumRangeMgPer100g": "5510-6730",
+        "purineGroup": 1,
+        "fodmap": "moderate",
+        "evidenceTier": "MENA_Clinical_Audit",
+        "source": "CuraFit_MENA_Clinical_Matrix_v6"
+      }
+    },
+    {
+      "id": "mena_v5_g2b_37",
+      "recordId": "G2B_37",
+      "set": "2b",
+      "slug": "v5_jallab_ramadan_date_grape_drink",
+      "name_ar": "جلاب رمضاني (بالدبس وماء الورد والصنوبر)",
+      "name_en": "Jallab (Ramadan Date & Grape Molasses Drink)",
+      "aliases": [
+        "جلاب",
+        "مشروب جلاب",
+        "jallab",
+        "ramadan jallab"
+      ],
+      "region": "LB",
+      "regions": [
+        "levant",
+        "gulf",
+        "egypt"
+      ],
+      "category": "beverages",
+      "beverage": true,
+      "role": "snack_sweet",
+      "state": "ready_to_eat",
+      "dataTier": "T2",
+      "evidenceTier": "MENA_Clinical_Audit",
+      "sourceTitle": "CuraFit_MENA_Clinical_Matrix_v6",
+      "values": {
+        "energy": "62",
+        "protein": "0.3",
+        "carbs": "14.8",
+        "fat": "0.4",
+        "fiber": "0.2",
+        "saturated": "0.05",
+        "sugars": "12.5",
+        "sodium": "18",
+        "potassium": "145",
+        "phosphorus": "14",
+        "iron": "0.4"
+      },
+      "portions": [
+        {
+          "unit_key": "small_glass",
+          "label_ar": "كوب صغير (150 مل)",
+          "grams": 150
+        },
+        {
+          "unit_key": "cup",
+          "label_ar": "كوب قياسي (240 مل)",
+          "grams": 240
+        }
+      ],
+      "default_portion": {
+        "unit_key": "cup",
+        "label_ar": "كوب قياسي (240 مل)",
+        "grams": 240
+      },
+      "handCueEn": "1 standard Ramadan glass (240 ml, ~30g free sugar)",
+      "portionRegistryId": "P20",
+      "clinicalFlags": {
+        "phosphorusSpeciation": {
+          "tot": 14,
+          "plant": 14,
+          "animal": 0,
+          "inorg_add": 0
+        },
+        "ironSpeciation": {
+          "tot": 0.4,
+          "heme": 0,
+          "non_heme": 0.4
+        },
+        "pSource": "organic_plant",
+        "ironType": "non_heme",
+        "ramadanFreeSugarTrap": true,
+        "freeSugarsPer240mlG": 30.0,
+        "purineGroup": 1,
+        "fodmap": "high",
+        "evidenceTier": "MENA_Clinical_Audit",
+        "source": "CuraFit_MENA_Clinical_Matrix_v6"
+      }
+    },
+    {
+      "id": "mena_v5_g2b_38",
+      "recordId": "G2B_38",
+      "set": "2b",
+      "slug": "v5_vimto_rooh_afza_ramadan_cordial",
+      "name_ar": "فيمتو / روح أفزا (شراب رمضاني مركز مخفف)",
+      "name_en": "Vimto / Rooh Afza (Prepared Ramadan Cordial)",
+      "aliases": [
+        "فيمتو",
+        "شراب فيمتو",
+        "روح أفزا",
+        "vimto",
+        "rooh afza"
+      ],
+      "region": "SA",
+      "regions": [
+        "gulf",
+        "egypt",
+        "levant",
+        "maghreb"
+      ],
+      "category": "beverages",
+      "beverage": true,
+      "role": "snack_sweet",
+      "state": "ready_to_eat",
+      "dataTier": "T2",
+      "evidenceTier": "MENA_Clinical_Audit",
+      "sourceTitle": "CuraFit_MENA_Clinical_Matrix_v6",
+      "values": {
+        "energy": "58",
+        "protein": "0.0",
+        "carbs": "14.2",
+        "fat": "0.0",
+        "fiber": "0.0",
+        "saturated": "0.0",
+        "sugars": "13.6",
+        "sodium": "12",
+        "potassium": "25",
+        "phosphorus": "5",
+        "iron": "0.1"
+      },
+      "portions": [
+        {
+          "unit_key": "small_glass",
+          "label_ar": "كوب صغير (150 مل)",
+          "grams": 150
+        },
+        {
+          "unit_key": "cup",
+          "label_ar": "كوب قياسي (240 مل)",
+          "grams": 240
+        }
+      ],
+      "default_portion": {
+        "unit_key": "cup",
+        "label_ar": "كوب قياسي (240 مل)",
+        "grams": 240
+      },
+      "handCueEn": "1 standard Ramadan glass (240 ml, ~32.6g free sugar)",
+      "portionRegistryId": "P20",
+      "clinicalFlags": {
+        "phosphorusSpeciation": {
+          "tot": 5,
+          "plant": 5,
+          "animal": 0,
+          "inorg_add": 0
+        },
+        "ironSpeciation": {
+          "tot": 0.1,
+          "heme": 0,
+          "non_heme": 0.1
+        },
+        "pSource": "organic_plant",
+        "ironType": "non_heme",
+        "ramadanFreeSugarTrap": true,
+        "freeSugarsPer240mlG": 32.6,
+        "purineGroup": 1,
+        "fodmap": "high",
+        "evidenceTier": "MENA_Clinical_Audit",
+        "source": "CuraFit_MENA_Clinical_Matrix_v6"
+      }
     }
   ]
 }

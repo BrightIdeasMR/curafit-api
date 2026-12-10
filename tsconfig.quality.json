@@ -1,7 +1,7 @@
 {
   "compilerOptions": {
     "allowJs": true,
-    "checkJs": false,
+    "checkJs": true,
     "noEmit": true,
     "target": "ES2023",
     "module": "ESNext",
@@ -13,13 +13,18 @@
     "skipLibCheck": true
   },
   "files": [
+    "types/coaching.d.ts",
+    "types/cloudflare.d.ts",
     "clinical-constants.mjs",
     "coaching-time.mjs",
-    "types/coaching.d.ts",
     "coaching-evidence.mjs",
     "coaching-priority.mjs",
     "coaching-summary.mjs",
     "coaching-shared.mjs",
-    "coaching-error.mjs"
+    "coaching-error.mjs",
+    "server/catalog-cdn.mjs",
+    "server/clinical-precedence.mjs",
+    "server/hydration-targets.mjs",
+    "server/d1-maintenance.mjs"
   ]
 }

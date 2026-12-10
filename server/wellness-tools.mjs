@@ -801,7 +801,7 @@ export function computeCycleState(s, now = clockNow()) {
 
   if (!isOverdue && currentCycleDay <= periodLen) {
     phase = 'menstrual';
-    waterRetentionLikely = currentCycleDay <= 2;
+    waterRetentionLikely = currentCycleDay <= 3;
     coachingHintCode = 'CYCLE_MENSTRUAL_GENTLE_TRAINING';
   } else if (!isOverdue && currentCycleDay < ovulationDay - 1) {
     phase = 'follicular';
@@ -811,7 +811,7 @@ export function computeCycleState(s, now = clockNow()) {
     coachingHintCode = null;
   } else {
     phase = 'luteal';
-    if ((isOverdue && overdueDays <= 10) || (!isOverdue && currentCycleDay >= cycleLen - 5)) {
+    if ((isOverdue && overdueDays <= 10) || (!isOverdue && currentCycleDay >= cycleLen - 7)) {
       waterRetentionLikely = true;
       coachingHintCode = 'CYCLE_LUTEAL_WATER_RETENTION';
     }

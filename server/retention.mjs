@@ -9,7 +9,7 @@ import {
   effectiveProfileWithLiveAge
 } from '../coaching-shared.mjs';
 import { apiError } from '../coaching-error.mjs';
-import { dailyWaterTarget } from './coaching.mjs';
+import { dailyWaterTarget } from './hydration-targets.mjs';
 import { activePlan, dayTotals } from './food.mjs';
 import { computeWorkoutPrs } from './workouts-insights.mjs';
 import { computeProgressAnalytics } from './progress-analytics.mjs';

@@ -14,7 +14,7 @@ import path from 'node:path';
 
 const ACCOUNT_ID = process.env.CLOUDFLARE_ACCOUNT_ID || '92fd9fe3297cce200bf249c9f168b311';
 const BUCKET_NAME = process.env.R2_CATALOG_BUCKET || 'curafit-catalog-public';
-const PUBLIC_BASE_URL = process.env.CATALOG_PUBLIC_BASE_URL || 'https://pub-2c247a5ddc9243d291db0b2dfa9d79c9.r2.dev';
+const PUBLIC_BASE_URL = (process.env.PUBLIC_CDN_BASE_URL || process.env.CATALOG_PUBLIC_BASE_URL || 'https://pub-2c247a5ddc9243d291db0b2dfa9d79c9.r2.dev').replace(/\/+$/, '');
 const SOURCE_DIR = process.env.MOVEKIT_OPTIMIZED_DIR || 'E:\\Workouts videos\\r2-optimized-catalog';
 const CACHE_CONTROL = 'public, max-age=31536000, immutable';
 const S3_HOST = `${ACCOUNT_ID}.r2.cloudflarestorage.com`;

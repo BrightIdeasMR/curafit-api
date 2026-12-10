@@ -3,6 +3,14 @@ import {mkdir,rm,cp,writeFile,readFile} from 'node:fs/promises';
 import path from 'node:path';
 
 const RUNTIME_EVIDENCE_IDS=new Set(['fdc:1092','fdc:1091','fdc:1089']);
+const CDN_ORIGIN_PREFIX_RE=/^https:\/\/pub-[a-z0-9]+\.r2\.dev\//i;
+let _planningFoodIds=null;
+async function getPlanningFoodIds(planningPath){
+ if(_planningFoodIds)return _planningFoodIds;
+ const lib=JSON.parse(await readFile(planningPath,'utf8'));
+ _planningFoodIds=new Set(Object.values(lib.ingredients||{}).map(i=>i.food_id).filter(Boolean));
+ return _planningFoodIds;
+}
 
 const slimRuntimeJsonPlugin={
  name:'slim-runtime-nutrition-json',
@@ -24,62 +32,68 @@ const slimRuntimeJsonPlugin={
    return {contents:JSON.stringify(raw),loader:'json'};
   });
   b.onLoad({filter:/[\\/]data[\\/]index\.json$/},async args=>{
+   const planningIds=await getPlanningFoodIds(path.join(path.dirname(args.path),'planning-library.json'));
    const raw=JSON.parse(await readFile(args.path,'utf8'));
-   const slim=raw.map(item=>({
-    id:item.id,
-    name:item.name,
-    english:item.english,
-    names:item.names,
-    name_presentation:item.name_presentation?{display_name:item.name_presentation.display_name,source_title:item.name_presentation.source_title}:undefined,
-    status:item.status,
-    source:item.source,
-    kind:item.kind,
-    beverage:item.beverage,
-    state:item.state,
-    categories:item.categories,
-    consumer_categories:item.consumer_categories,
-    basis:item.basis,
-    basis_label:item.basis_label,
-    quantity_basis:item.quantity_basis,
-    volume_evidence:item.volume_evidence,
-    portion_units:item.portion_units,
-    macros:item.macros,
-    is_noisy_usda:item.is_noisy_usda
-   }));
+   const slim=raw
+    .filter(item=>planningIds.has(item.id)||Boolean(item.beverage))
+    .map(item=>({
+     id:item.id,
+     name:item.name,
+     english:item.english,
+     names:item.names,
+     name_presentation:item.name_presentation?{display_name:item.name_presentation.display_name,source_title:item.name_presentation.source_title}:undefined,
+     status:item.status,
+     source:item.source,
+     kind:item.kind,
+     beverage:item.beverage,
+     state:item.state,
+     categories:item.categories,
+     consumer_categories:item.consumer_categories,
+     basis:item.basis,
+     basis_label:item.basis_label,
+     quantity_basis:item.quantity_basis,
+     volume_evidence:item.volume_evidence,
+     portion_units:item.portion_units,
+     macros:item.macros,
+     is_noisy_usda:item.is_noisy_usda
+    }));
    return {contents:JSON.stringify(slim),loader:'json'};
   });
-  b.onLoad({filter:/[\\/]data[\\/]recipe_estimates\.json$/},async args=>{
+  b.onLoad({filter:/[\\/]data[\\/]recipe_estimates\.json$/},async()=>({contents:'[]',loader:'json'}));
+  b.onLoad({filter:/[\\/]data[\\/]exercises\.json$/},async args=>{
    const raw=JSON.parse(await readFile(args.path,'utf8'));
-   const slim=raw.map(e=>({
-    id:e.id,
-    name_ar:e.name_ar,
-    aliases:e.aliases,
-    preparation:e.preparation,
-    servings:e.servings,
-    approval:e.approval,
-    quality:e.quality,
-    review_scope:e.review_scope,
-    assumptions:e.assumptions,
-    quantity_basis:e.quantity_basis,
-    calculation:e.calculation?.nutrients?{
-     quantity_basis:e.calculation?.quantity_basis?.input_mass_g?{input_mass_g:e.calculation.quantity_basis.input_mass_g}:undefined,
-     nutrients:{
-      'fdc:1079':e.calculation.nutrients['fdc:1079']??null,
-      'fdc:1258':e.calculation.nutrients['fdc:1258']??null,
-      'fdc:1093':e.calculation.nutrients['fdc:1093']??null,
-      'fdc:2000':e.calculation.nutrients['fdc:2000']??null
-     }
+   const slim={
+    ...raw,
+    manifest:raw.manifest?{
+     ...raw.manifest,
+     mediaBaseUrl:raw.manifest.mediaBaseUrl?String(raw.manifest.mediaBaseUrl).replace(CDN_ORIGIN_PREFIX_RE,'/').replace(/\/+$/,''):undefined
     }:undefined,
-    ingredients:e.ingredients?.map(i=>({
-     key:i.key,
-     food_id:i.food_id,
-     name_ar:i.name_ar,
-     grams:i.grams,
-     state:i.state,
-     source_id:i.source_id
-    }))
-   }));
+    exercises:(raw.exercises||[]).map(ex=>{
+     const copy={...ex};
+     delete copy.description;
+     delete copy.instructions;
+     delete copy.license;
+     delete copy.author;
+     delete copy.upstreamId;
+     delete copy.sourceId;
+     delete copy.translationStatus;
+     delete copy.reviewStatus;
+     if(typeof copy.mediaUrl==='string')copy.mediaUrl=copy.mediaUrl.replace(CDN_ORIGIN_PREFIX_RE,'');
+     if(typeof copy.thumbnailUrl==='string')copy.thumbnailUrl=copy.thumbnailUrl.replace(CDN_ORIGIN_PREFIX_RE,'');
+     return copy;
+    })
+   };
    return {contents:JSON.stringify(slim),loader:'json'};
+  });
+  b.onLoad({filter:/[\\/]data[\\/]exercises-i18n\.json$/},async args=>{
+   const raw=JSON.parse(await readFile(args.path,'utf8'));
+   if(raw?.exercises){
+    for(const meta of Object.values(raw.exercises)){
+     if(typeof meta.mediaUrl==='string')meta.mediaUrl=meta.mediaUrl.replace(CDN_ORIGIN_PREFIX_RE,'');
+     if(typeof meta.thumbnailUrl==='string')meta.thumbnailUrl=meta.thumbnailUrl.replace(CDN_ORIGIN_PREFIX_RE,'');
+    }
+   }
+   return {contents:JSON.stringify(raw),loader:'json'};
   });
   b.onLoad({filter:/[\\/]data[\\/]food-portions-registry\.json$/},async args=>{
    const raw=JSON.parse(await readFile(args.path,'utf8'));

@@ -14,7 +14,7 @@ import { apiError } from '../coaching-error.mjs';
 import { invokeGeminiContent } from './ai-gateway.mjs';
 import { searchFoodCatalog, getFoodCatalogItem } from './food-catalog.mjs';
 import { activePlan, dayTotals } from './food.mjs';
-import { dailyWaterTarget } from './coaching.mjs';
+import { dailyWaterTarget } from './hydration-targets.mjs';
 import { workoutSafetyIssues } from './workouts.mjs';
 import { accountRecovery } from './recovery.mjs';
 import { computeCycleState } from './wellness-tools.mjs';

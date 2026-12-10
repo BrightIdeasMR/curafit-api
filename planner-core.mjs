@@ -178,12 +178,22 @@ export function estimateNeeds(input) {
 
   const rawPace = input.goalPace || 'moderate';
   if(!['slow','moderate','fast'].includes(rawPace))throw apiError('INVALID_GOAL_PACE','goalPace must be one of slow, moderate, or fast.',{status:400});
-  const pace = (maternalStatus === 'breastfeeding' && input.goal === 'lose') ? 'slow' : rawPace;
+  const pace = (maternalStatus === 'breastfeeding' && input.goal === 'lose')
+    ? 'slow'
+    : (diseases.has('fatty_liver') && rawPace === 'fast' ? 'moderate' : rawPace);
   let change = 0;
   if(input.goal === 'lose'){
-    const maxDeficit = seniorMode ? CLINICAL_CONSTANTS.SENIOR_MAX_DEFICIT_KCAL : CLINICAL_CONSTANTS.STANDARD_MAX_DEFICIT_KCAL;
-    change = -Math.min(tdee * {slow:.1, moderate:.15, fast:.2}[pace], maxDeficit);
-    if (seniorMode) addNote("PLAN_SENIOR_DEFICIT_CAP", `Senior safety mode (70+): daily calorie deficit capped at -${CLINICAL_CONSTANTS.SENIOR_MAX_DEFICIT_KCAL} kcal.`);
+    if (seniorMode && bmi < CLINICAL_CONSTANTS.SENIOR_BMI_NO_DEFICIT) {
+      change = 0;
+      addNote("SENIOR_BMI_UNDER_30_NO_DEFICIT", "Senior safety mode (70+): caloric deficit is disabled when BMI < 30 to protect lean muscle and bone mass.");
+    } else {
+      const maxDeficit = seniorMode ? CLINICAL_CONSTANTS.SENIOR_MAX_DEFICIT_KCAL : CLINICAL_CONSTANTS.STANDARD_MAX_DEFICIT_KCAL;
+      change = -Math.min(tdee * {slow:.1, moderate:.15, fast:.2}[pace], maxDeficit);
+      if (seniorMode) addNote("PLAN_SENIOR_DEFICIT_CAP", `Senior safety mode (70+): daily calorie deficit capped at -${CLINICAL_CONSTANTS.SENIOR_MAX_DEFICIT_KCAL} kcal.`);
+      if (diseases.has('fatty_liver') && rawPace === 'fast') {
+        addNote("MASLD_SAFE_PACE_CAP", `MASLD safety cap: weight loss pace bounded to <= ${CLINICAL_CONSTANTS.MASLD_MAX_LOSS_KG_PER_WEEK} kg/week.`);
+      }
+    }
   }
   else if(input.goal === 'muscle_gain'&&(input.recomposition||(input.targetWeight!=null&&Math.abs(Number(input.targetWeight)-weight)<0.5))){change=0;addNote("PLAN_RECOMPOSITION_MAINTENANCE", 'Body recomposition starts at maintenance calories with progressive resistance training.');}
   else if(input.goal === 'muscle_gain')change=Math.min(tdee*{slow:.05,moderate:.08,fast:.1}[pace],250);
@@ -223,6 +233,9 @@ export function estimateNeeds(input) {
     );
   }
 
+  if (seniorMode && (bmi < CLINICAL_CONSTANTS.SENIOR_BMI_MALNUTRITION || Number(input.unintentionalLossPct || 0) > 5)) {
+    addNote("MALNUTRITION_RED_FLAG_MD", "Urgent physician nutrition review recommended: BMI < 20 or >5% unintentional weight loss in age 70+.");
+  }
   if (bmi < 18.5) {
     addNote("PLAN_UNDERWEIGHT_NUTRIENT_CARE", "BMI is below 18.5 (underweight): focus on nutrient-dense meals and gradual intake progression.");
   } else if (bmi > 30) {
@@ -259,9 +272,29 @@ export function estimateNeeds(input) {
     factor = Math.min(factor, CLINICAL_CONSTANTS.PROTEIN_CAP_GOUT);
     addNote("PLAN_GOUT_PROTEIN_CAP", `Protein capped at ${CLINICAL_CONSTANTS.PROTEIN_CAP_GOUT} g/kg and high-purine red meats, offal, tuna, and salmon excluded for gout.`);
   }
+  const hasGlp1 = Boolean(input.glp1Medication === true || diseases.has("glp1"));
+  const isCkdDialysis = Boolean(
+    diseases.has("dialysis") ||
+    diseases.has("hemodialysis") ||
+    diseases.has("peritoneal_dialysis") ||
+    diseases.has("ckd_stage_5d") ||
+    String(input.ckdStage || input.clinicalFlags?.ckdStage || "").toUpperCase() === "5D"
+  );
+  if (hasGlp1 && !diseases.has("kidney") && !diseases.has("gout")) {
+    factor = Math.min(CLINICAL_CONSTANTS.GLP1_PROTEIN_MAX_G_PER_KG, Math.max(factor, CLINICAL_CONSTANTS.GLP1_PROTEIN_MIN_G_PER_KG));
+    addNote("PLAN_GLP1_PROTEIN_FLOOR", "GLP-1 lean-mass protection: protein set to 1.2-1.5 g/kg AdjBW.");
+  }
   if (diseases.has("kidney")) {
-    factor = Math.min(factor, CLINICAL_CONSTANTS.PROTEIN_CAP_KIDNEY);
-    addNote("PLAN_KIDNEY_PROTEIN_CAP", `Clinician-guided kidney support: protein capped at <= ${CLINICAL_CONSTANTS.PROTEIN_CAP_KIDNEY} g/kg, sodium <= ${CLINICAL_CONSTANTS.CKD_SODIUM_LIMIT_MG} mg/day, and high-potassium/phosphorus foods filtered.`);
+    if (isCkdDialysis) {
+      factor = Math.min(CLINICAL_CONSTANTS.CKD_5D_DIALYSIS_PROTEIN_MAX_G_PER_KG, Math.max(factor, CLINICAL_CONSTANTS.CKD_5D_DIALYSIS_PROTEIN_MIN_G_PER_KG));
+      addNote("PLAN_CKD_5D_DIALYSIS_PROTEIN", "CKD Stage 5D Dialysis protein floor raised to 1.0-1.2 g/kg per clinical guidelines.");
+    } else {
+      const kidneyCap = String(input.ckdStage || input.clinicalFlags?.ckdStage || "") === "4" || String(input.ckdStage || input.clinicalFlags?.ckdStage || "") === "5" || Number(input.eGFR ?? input.clinicalFlags?.eGFR ?? 99) < 30
+        ? CLINICAL_CONSTANTS.CKD_STAGE4_5_PROTEIN_MAX_G_PER_KG
+        : CLINICAL_CONSTANTS.PROTEIN_CAP_KIDNEY;
+      factor = Math.min(factor, kidneyCap);
+      addNote("PLAN_KIDNEY_PROTEIN_CAP", `Clinician-guided kidney support: protein capped at <= ${kidneyCap} g/kg, sodium <= ${CLINICAL_CONSTANTS.CKD_SODIUM_LIMIT_MG} mg/day, and high-potassium/phosphorus foods filtered.`);
+    }
   }
   if (diseases.has("ibs")) {
     addNote("PLAN_IBS_EXCLUSIONS_ACTIVE", "Low-FODMAP exclusions active (high-FODMAP legumes, dairy, wheat, high-fructose fruits, cabbage, and alliums excluded for IBS comfort).");
@@ -883,8 +916,17 @@ export function applyDietMacroTargets(baseTargets, dietType = 'balanced', profil
     targets.fat = round(Math.max(0, targets.energy - targets.protein * 4 - 120) / 9);
     targets.carb_target_scope = 'Target 30 g total carbohydrates (strict ceiling <= 50 g/day; total carbs, not net carbs).';
   }
-  if (isPregnant && !['keto', 'low_carb'].includes(dietType) && targets.carbs < CLINICAL_CONSTANTS.PREGNANCY_MIN_CARBS_G) {
-    targets.carbs = CLINICAL_CONSTANTS.PREGNANCY_MIN_CARBS_G;
+  const meds = Array.isArray(profile?.medications) ? profile.medications.map(x => String(x || '').toLowerCase()) : [];
+  const hasSglt2i = Boolean(profile?.sglt2i === true || profile?.clinicalFlags?.taking_sglt2_inhibitor === true || meds.some(m => /sglt2|empagliflozin|dapagliflozin|canagliflozin/.test(m)));
+  const minCarbFloor = maternalStatus === 'breastfeeding'
+    ? CLINICAL_CONSTANTS.LACTATION_MIN_CARBS_G
+    : isPregnant
+      ? CLINICAL_CONSTANTS.PREGNANCY_MIN_CARBS_G
+      : hasSglt2i
+        ? CLINICAL_CONSTANTS.SGLT2I_MIN_CARBS_G
+        : 0;
+  if (minCarbFloor > 0 && (!['keto', 'low_carb'].includes(dietType) || hasSglt2i || maternalStatus === 'breastfeeding') && targets.carbs < minCarbFloor) {
+    targets.carbs = minCarbFloor;
     const remFatKcal = Math.max(targets.energy * 0.20, targets.energy - targets.protein * 4 - targets.carbs * 4);
     targets.fat = round(Math.max(0, remFatKcal) / 9);
   }

@@ -143,6 +143,39 @@ export function localTimeParts(now = Date.now(), timeZone = 'Africa/Cairo') {
   const hour = m.hour === '24' ? '00' : m.hour;
   return { date: `${m.year}-${m.month}-${m.day}`, time: `${hour}:${m.minute}:${m.second}`, timeZone: tz };
 }
+
+/**
+ * Resolves the Ramadan logical date (`logical_day_cutoff = max(03:30, local_Fajr + 15m)`)
+ * and applies `RAMADAN_DAY0_GUARD` so pre-Fajr Day-1 Suhoor (e.g. 03:15 AM) binds forward to Ramadan Day 1.
+ */
+export function resolveRamadanLogicalDay(now = Date.now(), timeZone = 'Africa/Cairo', { fajrTime = '04:15', ramadanStartDate = null } = {}) {
+  const parts = localTimeParts(now, timeZone);
+  const civilDate = parts.date;
+  const hhmm = parts.time.slice(0, 5);
+  const toMins = s => {
+    const m = String(s || '').match(/^([01]\d|2[0-3]):([0-5]\d)$/);
+    return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+  };
+  const fajrMins = toMins(fajrTime) ?? (4 * 60 + 15);
+  const cutoffMins = Math.max(3 * 60 + 30, fajrMins + 15);
+  const nowMins = toMins(hhmm) ?? 0;
+
+  if (ramadanStartDate && validDate(ramadanStartDate) && civilDate === ramadanStartDate && nowMins < cutoffMins) {
+    return {
+      logicalDate: ramadanStartDate,
+      cutoffMinutes: cutoffMins,
+      boundForwardDay0: true,
+      warningCode: 'RAMADAN_DAY0_GUARD'
+    };
+  }
+  const logicalDate = nowMins < cutoffMins ? dateOffset(civilDate, -1) : civilDate;
+  return {
+    logicalDate,
+    cutoffMinutes: cutoffMins,
+    boundForwardDay0: false,
+    warningCode: null
+  };
+}
 export function dateOffset(date, offset) {
   const d = new Date(date + 'T12:00:00Z');
   d.setUTCDate(d.getUTCDate() + offset);

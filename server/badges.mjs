@@ -3,7 +3,7 @@ import { clockNow, isoNow, clockTimeZone } from './clock.mjs';
 import { localDate, dateOffset, validDate, localTimeParts } from '../coaching-shared.mjs';
 import { computeStreakAndEngagement, computeChallengeDayScore } from './progress-analytics.mjs';
 import { computeWorkoutPrs } from './workouts-insights.mjs';
-import { dailyWaterTarget } from './coaching.mjs';
+import { dailyWaterTarget } from './hydration-targets.mjs';
 import { computeEffectiveHydrationForDate } from './hydration-credit.mjs';
 import { activePlan } from './food.mjs';
 
@@ -100,49 +100,96 @@ export function computeMasteryRank(points) {
   };
 }
 
-async function fetchSocialBadgeMetrics(db, userId, today = null, s = null) {
+const SOCIAL_COUNTS_SQL = `SELECT
+  (SELECT COUNT(*) FROM challenge_participations WHERE user_id=? AND completed_at IS NOT NULL) AS pub_completed,
+  (SELECT COUNT(*) FROM challenge_participations WHERE user_id=?) AS pub_joined,
+  (SELECT COUNT(*) FROM friend_challenge_cheers WHERE from_user_id=?) AS fc_cheers,
+  (SELECT COUNT(*) FROM private_circle_cheers WHERE from_user_id=?) AS pc_cheers,
+  (SELECT COUNT(*) FROM friend_challenge_members WHERE user_id=? AND left_at IS NULL) AS fc_count,
+  (SELECT COUNT(*) FROM private_circle_members WHERE user_id=?) AS pc_count`;
+
+const ENDED_FC_SQL = `SELECT c.id, c.metric_type, c.start_date, c.end_date FROM friend_challenge_members m
+ JOIN friend_challenges c ON c.id = m.challenge_id
+ WHERE m.user_id=? AND m.left_at IS NULL AND (c.status='completed' OR c.end_date < ?)`;
+
+async function fetchSocialAndStoredBadges(db, userId, today = null, s = null) {
   const out = {
     publicCompleted: 0,
     friendHighScoreCount: 0,
     cheersSent: 0,
     socialOptedIn: false
   };
-  if (!db) return out;
+  const storedRows = [];
+  if (!db) return { socialMetrics: out, storedRows };
+
+  const refDay = today || localDate(clockNow(), 'Africa/Cairo');
+  let countsRow = null;
+  let endedResults = [];
+
   try {
-    const [pub, fcCheers, pcCheers, fcCount, pcCount] = await Promise.all([
+    if (typeof db.batch === 'function') {
+      const results = await db.batch([
+        db.prepare(SOCIAL_COUNTS_SQL).bind(userId, userId, userId, userId, userId, userId),
+        db.prepare(ENDED_FC_SQL).bind(userId, refDay),
+        db.prepare('SELECT badge_id, current_tier, progress_current, unlocked_at, notified_at FROM user_badges WHERE user_id=?').bind(userId)
+      ]);
+      countsRow = results[0]?.results?.[0] || null;
+      endedResults = results[1]?.results || [];
+      for (const r of results[2]?.results || []) storedRows.push(r);
+    } else {
+      throw new Error('batch unsupported');
+    }
+  } catch (err) {
+    // Graceful fallback when running against partial/minimal schema mocks
+    const [pub, pubJoined, fcCheers, pcCheers, fcCount, pcCount, endedRes, badgeRes] = await Promise.all([
       db.prepare('SELECT COUNT(*) AS n FROM challenge_participations WHERE user_id=? AND completed_at IS NOT NULL').bind(userId).first().catch(() => null),
+      db.prepare('SELECT COUNT(*) AS n FROM challenge_participations WHERE user_id=?').bind(userId).first().catch(() => null),
       db.prepare('SELECT COUNT(*) AS n FROM friend_challenge_cheers WHERE from_user_id=?').bind(userId).first().catch(() => null),
       db.prepare('SELECT COUNT(*) AS n FROM private_circle_cheers WHERE from_user_id=?').bind(userId).first().catch(() => null),
       db.prepare('SELECT COUNT(*) AS n FROM friend_challenge_members WHERE user_id=? AND left_at IS NULL').bind(userId).first().catch(() => null),
-      db.prepare('SELECT COUNT(*) AS n FROM private_circle_members WHERE user_id=?').bind(userId).first().catch(() => null)
+      db.prepare('SELECT COUNT(*) AS n FROM private_circle_members WHERE user_id=?').bind(userId).first().catch(() => null),
+      db.prepare(ENDED_FC_SQL).bind(userId, refDay).all().catch(() => null),
+      db.prepare('SELECT badge_id, current_tier, progress_current, unlocked_at, notified_at FROM user_badges WHERE user_id=?').bind(userId).all().catch(e => {
+        if (/no such table/i.test(e?.message || '')) return null;
+        throw e;
+      })
     ]);
-    out.publicCompleted = Number(pub?.n || 0);
-    out.cheersSent = Number(fcCheers?.n || 0) + Number(pcCheers?.n || 0);
-    const joinedPub = await db.prepare('SELECT COUNT(*) AS n FROM challenge_participations WHERE user_id=?').bind(userId).first().catch(() => null);
-    out.socialOptedIn = Number(fcCount?.n || 0) > 0 || Number(pcCount?.n || 0) > 0 || Number(joinedPub?.n || 0) > 0 || out.cheersSent > 0;
+    countsRow = {
+      pub_completed: Number(pub?.n || 0),
+      pub_joined: Number(pubJoined?.n || 0),
+      fc_cheers: Number(fcCheers?.n || 0),
+      pc_cheers: Number(pcCheers?.n || 0),
+      fc_count: Number(fcCount?.n || 0),
+      pc_count: Number(pcCount?.n || 0)
+    };
+    endedResults = endedRes?.results || [];
+    for (const r of badgeRes?.results || []) storedRows.push(r);
+  }
 
-    // Count completed/ended friend challenges where user achieved >= 80% normalized score (KAN-123 C2)
-    const refDay = today || localDate(clockNow(), 'Africa/Cairo');
-    const endedRes = await db.prepare(
-      `SELECT c.id, c.metric_type, c.start_date, c.end_date FROM friend_challenge_members m
-       JOIN friend_challenges c ON c.id = m.challenge_id
-       WHERE m.user_id=? AND m.left_at IS NULL AND (c.status='completed' OR c.end_date < ?)`
-    ).bind(userId, refDay).all().catch(() => null);
-    let highCount = 0;
-    for (const fc of endedRes?.results || []) {
-      if (!s) { highCount++; continue; }
-      const endBound = refDay < fc.end_date ? refDay : fc.end_date;
-      let sum = 0;
-      let days = 0;
-      for (let d = fc.start_date; d <= endBound && days < 31; d = dateOffset(d, 1)) {
-        sum += computeChallengeDayScore(s, fc.metric_type, d);
-        days++;
-      }
-      if (days > 0 && Math.round(sum / days) >= 80) highCount++;
+  if (countsRow) {
+    out.publicCompleted = Number(countsRow.pub_completed || 0);
+    out.cheersSent = Number(countsRow.fc_cheers || 0) + Number(countsRow.pc_cheers || 0);
+    out.socialOptedIn =
+      Number(countsRow.fc_count || 0) > 0 ||
+      Number(countsRow.pc_count || 0) > 0 ||
+      Number(countsRow.pub_joined || 0) > 0 ||
+      out.cheersSent > 0;
+  }
+
+  let highCount = 0;
+  for (const fc of endedResults) {
+    if (!s) { highCount++; continue; }
+    const endBound = refDay < fc.end_date ? refDay : fc.end_date;
+    let sum = 0;
+    let days = 0;
+    for (let d = fc.start_date; d <= endBound && days < 31; d = dateOffset(d, 1)) {
+      sum += computeChallengeDayScore(s, fc.metric_type, d);
+      days++;
     }
-    out.friendHighScoreCount = highCount;
-  } catch {}
-  return out;
+    if (days > 0 && Math.round(sum / days) >= 80) highCount++;
+  }
+  out.friendHighScoreCount = highCount;
+  return { socialMetrics: out, storedRows };
 }
 
 function computeRawBadgeProgress(s, socialMetrics, now = clockNow()) {
@@ -357,18 +404,11 @@ function computeRawBadgeProgress(s, socialMetrics, now = clockNow()) {
 export async function syncAndEvaluateBadges(db, s, userId, now = clockNow(), { readOnly = false } = {}) {
   const track = s?.onboarding?.serviceTrack || 'nutrition_and_workouts';
   const tz = s?.profile?.timezone || clockTimeZone() || 'Africa/Cairo';
-  const socialMetrics = await fetchSocialBadgeMetrics(db, userId, localDate(now, tz), s);
+  const { socialMetrics, storedRows } = await fetchSocialAndStoredBadges(db, userId, localDate(now, tz), s);
   const { progressByBadge, qualifyingDaysTotal, weeklyAuditsCount, challengesCompletedTotal } = computeRawBadgeProgress(s, socialMetrics, now);
 
   const storedMap = new Map();
-  if (db) {
-    try {
-      const res = await db.prepare('SELECT badge_id, current_tier, progress_current, unlocked_at, notified_at FROM user_badges WHERE user_id=?').bind(userId).all();
-      for (const r of res?.results || []) storedMap.set(r.badge_id, r);
-    } catch (e) {
-      if (!/no such table/i.test(e?.message || '')) throw e;
-    }
-  }
+  for (const r of storedRows) storedMap.set(r.badge_id, r);
 
   const nowIso = isoNow();
   const upserts = [];

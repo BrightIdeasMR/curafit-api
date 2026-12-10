@@ -239,9 +239,18 @@ test('Worker bundle size and cold-start isolate memory stay safely below Cloudfl
   const bundlePath = resolve(ROOT, 'dist/server/cloudflare.js');
   assert.ok(existsSync(bundlePath), 'Built Worker bundle dist/server/cloudflare.js must exist');
   const bundleBytes = statSync(bundlePath).size;
-  assert.ok(bundleBytes < 12 * 1024 * 1024, `dist/server/cloudflare.js is ${(bundleBytes / 1024 / 1024).toFixed(2)} MB (must stay < 12 MB)`);
+  assert.ok(bundleBytes < 6.5 * 1024 * 1024, `dist/server/cloudflare.js is ${(bundleBytes / 1024 / 1024).toFixed(2)} MB (must stay < 6.5 MB)`);
 
-  // Measure true cold-start heap for O(1) catalog lookup AND full catalog search in isolated child process
+  // Measure cold-start heap of the built Worker bundle in its own clean process (< 40 MB budget)
+  const workerRaw = execFileSync(process.execPath, [
+    '--input-type=module',
+    '-e',
+    "await import('./dist/server/index.js'); console.log(JSON.stringify({ workerHeapMb: process.memoryUsage().heapUsed / 1024 / 1024 }));"
+  ], { cwd: ROOT, encoding: 'utf8' });
+  const workerMetrics = JSON.parse(workerRaw.trim());
+  assert.ok(workerMetrics.workerHeapMb < 40, `Cold dist/server/index.js heap ${workerMetrics.workerHeapMb.toFixed(1)} MB exceeded 40 MB Phase 2 budget`);
+
+  // Measure true cold-start heap for O(1) catalog lookup AND full catalog search in an isolated child process
   const probeScript = `
     import { getFoodCatalogItem, searchFoodCatalog } from './server/food-catalog.mjs';
     const baseHeapMb = process.memoryUsage().heapUsed / 1024 / 1024;
@@ -269,8 +278,8 @@ test('Worker bundle size and cold-start isolate memory stay safely below Cloudfl
   });
   const metrics = JSON.parse(raw.trim());
   assert.equal(metrics.ok, true);
-  assert.ok(metrics.afterLookupHeapMb < 95, `Cold getFoodCatalogItem heap ${metrics.afterLookupHeapMb.toFixed(1)} MB exceeded 95 MB guardrail`);
-  assert.ok(metrics.afterSearchHeapMb < 110, `Cold searchFoodCatalog heap ${metrics.afterSearchHeapMb.toFixed(1)} MB exceeded 110 MB guardrail (Cloudflare hard limit is 128 MB)`);
+  assert.ok(metrics.afterLookupHeapMb < 40, `Cold getFoodCatalogItem heap ${metrics.afterLookupHeapMb.toFixed(1)} MB exceeded 40 MB guardrail`);
+  assert.ok(metrics.afterSearchHeapMb < 75, `Cold in-memory searchFoodCatalog fallback heap ${metrics.afterSearchHeapMb.toFixed(1)} MB exceeded 75 MB guardrail`);
   assert.ok(metrics.lookupMs < 50, `Cold getFoodCatalogItem took ${metrics.lookupMs.toFixed(1)} ms (expected < 50 ms)`);
   assert.ok(metrics.coldSearchMs < 250, `Cold searchFoodCatalog took ${metrics.coldSearchMs.toFixed(1)} ms (expected < 250 ms)`);
 });

@@ -208,6 +208,50 @@ export function runRuntimeHygieneAudit() {
     }
   }
 
+  // Guard server/**/*.mjs against hardcoded *.r2.dev origin literals (must resolve via server/catalog-cdn.mjs & env)
+  const serverDir = path.join(ROOT, 'server');
+  const walkMjs = dir => {
+    const out = [];
+    for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, ent.name);
+      if (ent.isDirectory()) out.push(...walkMjs(full));
+      else if (ent.name.endsWith('.mjs')) out.push(full);
+    }
+    return out;
+  };
+  for (const abs of walkMjs(serverDir)) {
+    const rel = path.relative(ROOT, abs);
+    const lines = fs.readFileSync(abs, 'utf8').split(/\r?\n/);
+    lines.forEach((line, idx) => {
+      const trimmed = line.trim();
+      if (trimmed.startsWith('//') || trimmed.startsWith('*')) return;
+      if (/https?:\/\/[^\s'"]*\.r2\.dev/i.test(line)) {
+        issues.push(`[HARDCODED_R2_DEV_LITERAL] ${rel}:${idx + 1} contains hardcoded .r2.dev URL; use server/catalog-cdn.mjs`);
+      }
+    });
+  }
+
+  // Guard db/schema.ts table parity against all CREATE TABLE statements in drizzle/*.sql
+  const schemaPath = path.join(ROOT, 'db/schema.ts');
+  const drizzleDir = path.join(ROOT, 'drizzle');
+  if (fs.existsSync(schemaPath) && fs.existsSync(drizzleDir)) {
+    const schemaText = fs.readFileSync(schemaPath, 'utf8');
+    const sqlFiles = fs.readdirSync(drizzleDir).filter(f => f.endsWith('.sql')).sort();
+    const expectedTables = new Set();
+    for (const f of sqlFiles) {
+      const sql = fs.readFileSync(path.join(drizzleDir, f), 'utf8');
+      for (const m of sql.matchAll(/CREATE\s+(?:VIRTUAL\s+)?TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?[`"]?([a-zA-Z0-9_]+)[`"]?/gi)) {
+        const tbl = m[1];
+        if (!tbl.endsWith('_fts') && !tbl.startsWith('__')) expectedTables.add(tbl);
+      }
+    }
+    for (const tbl of expectedTables) {
+      if (!schemaText.includes(`'${tbl}'`) && !schemaText.includes(`"${tbl}"`)) {
+        issues.push(`[DRIZZLE_SCHEMA_PARITY_MISSING] Table "${tbl}" from drizzle/*.sql is missing in db/schema.ts`);
+      }
+    }
+  }
+
   // Guard wrangler.jsonc prod/dev catalog bundle consistency
   const wranglerPath = path.join(ROOT, 'wrangler.jsonc');
   if (fs.existsSync(wranglerPath)) {

@@ -2,7 +2,7 @@
 
 This document lists **every action that requires manual operator intervention** (in Cloudflare Dashboard, Antigravity Desktop / local Wrangler CLI, Google Cloud / Play Console, Apple Developer Console, or Firebase Console) before promoting CuraFit to Cloud Dev (`dev`) and Production (`main`).
 
-> **Scope Note:** All backend code, SQL migrations (`0001`..`0018`), pure-English error & coaching contracts (`contracts/error-codes.json`, `contracts/coaching-codes.json`), bilingual exercise/muscle i18n (`591` video-backed MoveKit exercises + `69` muscles mapped to `14` regions), offline SQLite bundle (`Catalog v6` `catalog-v6.sqlite.gz`), canonical OpenAPI 3.1 specification (`contracts/openapi.yaml`), and verification tests are maintained on branch **`dev`**. Default runtime `[vars]` are configured in `wrangler.jsonc`. The items below cover external infrastructure provisioning, Worker secrets, runtime env flags, and release operations.
+> **Scope Note:** All backend code, SQL migrations (`0001`..`0020`), pure-English error & coaching contracts (`contracts/error-codes.json`, `contracts/coaching-codes.json`), bilingual exercise/muscle i18n (`591` video-backed MoveKit exercises + `69` muscles mapped to `14` regions), offline SQLite bundle (`Catalog v6` `catalog-v6.sqlite.gz`), canonical OpenAPI 3.1 specification (`contracts/openapi.yaml`), and verification tests are maintained on branch **`dev`**. Default runtime `[vars]` and edge rate limiters (`RATE_LIMITER_AUTH`, `RATE_LIMITER_AI`, `RATE_LIMITER_SYNC`, `RATE_LIMITER_API`) are configured in `wrangler.jsonc`. The items below cover external infrastructure provisioning, custom R2 CDN domain configuration (`PUBLIC_CDN_BASE_URL`), OIDC/ASSN v2 webhook secrets (`GOOGLE_PUBSUB_OIDC_AUDIENCE`, `APPLE_BUNDLE_ID`), Worker secrets, and release operations.
 
 ---
 
@@ -32,8 +32,8 @@ Then uncomment the `r2_buckets` binding blocks in [`wrangler.jsonc`](../wrangler
 - Default / Production (`curafit-api`): `binding: "CURAFIT_MEDIA_BUCKET"`, `bucket_name: "curafit-media-prod"`
 - Cloud Dev (`env.dev` / `curafit-api-dev`): `binding: "CURAFIT_MEDIA_BUCKET"`, `bucket_name: "curafit-media-dev"`
 
-### 1.2 Apply D1 SQL Migrations (`0001`..`0018`)
-Always migrate **Cloud Dev (`dev`) first**, verify live endpoints, and **back up Production D1 before migrating Production**:
+### 1.2 Apply D1 SQL Migrations (`0001`..`0020`) & Seed Catalog Tables
+Always migrate **Cloud Dev (`dev`) first**, seed `build-artifacts/d1-catalog-v5-seed.sql` into remote D1 so `catalog_foods` FTS5 is populated, verify live endpoints, and **back up Production D1 before migrating Production**:
 
 ```bash
 # 1. Cloud Dev (curafit-db-dev: db5e6b09-33eb-45b5-8d65-fb06ec157d94)

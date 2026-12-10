@@ -1790,6 +1790,11 @@
         "freekeh_roasted_green_wheat",
         "bulgur_couscous_semolina_and_farina",
         "wheat_pasta_and_koshary_macaroni",
+        "jareesh_cracked_wheat",
+        "keshk_fermented_wheat_yogurt",
+        "sobia_fermented_barley_bread_drink",
+        "harira_wheat_thickened_soup",
+        "belila_whole_wheat_porridge",
         "feteer_meshaltet_and_wheat_pastries",
         "barley_malt_extract_malt_vinegar_and_talbina",
         "rye_and_triticale",
@@ -1826,6 +1831,7 @@
         "toast",
         "pasta",
         "bulgur",
+        "freekeh",
         "couscous",
         "tabbouleh",
         "fattoush"
@@ -2036,7 +2042,6 @@
         "lamb",
         "beef",
         "shawarma_beef",
-        "fava",
         "tuna",
         "salmon"
       ],

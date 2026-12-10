@@ -660,11 +660,9 @@ test('CuraFit Production Suite: OAuth, Onboarding, Nutrition/Workouts, Analytics
       assert.equal(photosAfterDowngrade.items.length, 1);
       await okJson(await call(`/v1/progress/photos/${encodeURIComponent(confirmed.id)}`, { method: 'DELETE', headers: authHdr }, { ENFORCE_PRO_ENTITLEMENTS: 'true' }));
 
-      // Free Quota Enforcement: meal swap limit = 2/day, 3rd returns 402; safety recovery remains Free!
+      // Free Quota Enforcement (Decision A3): whole-meal replace_meal requires Pro (402), while safety recovery remains Free (200)
       const alts = await okJson(await call(`/v1/meal-alternatives?mealId=${encodeURIComponent(firstMealId)}`, { headers: authHdr }));
-      if (alts.items.length >= 2) {
-        rev = (await okJson(await postCmd(token, rev, 'replace_meal', { mealId: firstMealId, templateId: alts.items[0].snapshot.template_id }, { minimal: true, envExtra: { ENFORCE_PRO_ENTITLEMENTS: 'true' } }))).revision;
-        rev = (await okJson(await postCmd(token, rev, 'replace_meal', { mealId: firstMealId, templateId: alts.items[1].snapshot.template_id }, { minimal: true, envExtra: { ENFORCE_PRO_ENTITLEMENTS: 'true' } }))).revision;
+      if (alts.items.length >= 1) {
         await errJson(await postCmd(token, rev, 'replace_meal', { mealId: firstMealId, templateId: alts.items[0].snapshot.template_id }, { minimal: true, envExtra: { ENFORCE_PRO_ENTITLEMENTS: 'true' } }), 402, 'PRO_ENTITLEMENT_REQUIRED');
       }
       // Safety recovery is ALWAYS free even when ENFORCE_PRO_ENTITLEMENTS=true
@@ -843,22 +841,21 @@ test('CuraFit Production Suite: OAuth, Onboarding, Nutrition/Workouts, Analytics
       // Reusing same Idempotency-Key with different payload -> 409 IDEMPOTENCY_KEY_REUSED_MISMATCH
       await errJson(await postCmd(hijacker.accessToken, hRev, 'water', { cups: 5 }, { idempotencyKey: 'mismatch-key-01', minimal: true }), 409, 'IDEMPOTENCY_KEY_REUSED_MISMATCH');
 
-      // Failed renew_plan while plan is still active returns 400 PLAN_STILL_ACTIVE; standard 7-day renewals remain permanently Free
+      // Decision A3: Active plan renew returns 400 PLAN_STILL_ACTIVE, while earlyRenew (and Week-2+ renewals) require Pro (402 PRO_ENTITLEMENT_REQUIRED)
       await errJson(await postCmd(hijacker.accessToken, hRev, 'renew_plan', {}, { minimal: true, envExtra: { ENFORCE_PRO_ENTITLEMENTS: 'true' } }), 400, 'PLAN_STILL_ACTIVE');
+      await errJson(await postCmd(hijacker.accessToken, hRev, 'renew_plan', { earlyRenew: true }, { minimal: true, envExtra: { ENFORCE_PRO_ENTITLEMENTS: 'true' } }), 402, 'PRO_ENTITLEMENT_REQUIRED');
       const hEnt = await okJson(await call('/v1/entitlements', { headers: hijackHdr }));
-      assert.equal(hEnt.quotas.freePlanRenewalsRemaining, null, 'Standard 7-day plan renewals are permanently Free');
-      assert.equal(hEnt.quotas.weeklyBarcodeScansLimit, 3);
+      assert.equal(hEnt.quotas.freePlanRenewalsRemaining, 0, 'Week-2+ renewals require Pro under Decision A3');
+      assert.equal(hEnt.quotas.weeklyBarcodeScansLimit, null);
       assert.equal(hEnt.quotas.mealCaptureLifetime?.limit, 3);
       assert.equal(hEnt.quotas.specialistConsultationLifetime?.limit, 5);
 
-      // Voluntary replace_exercise free quota: 1 swap/week succeeds, 2nd returns 402 PRO_ENTITLEMENT_REQUIRED
+      // Voluntary replace_exercise requires Pro (402 PRO_ENTITLEMENT_REQUIRED) for Free users
       const hDay = hGen.workoutPlan.days[0];
       const hEx = hDay.exercises[0];
       const exAlts = await okJson(await call(`/v1/exercise-alternatives?dayIndex=${hDay.dayIndex}&exerciseId=${encodeURIComponent(hEx.id)}`, { headers: hijackHdr }));
-      if (exAlts.items.length >= 2) {
-        const swap1 = await okJson(await postCmd(hijacker.accessToken, hRev, 'replace_exercise', { dayIndex: hDay.dayIndex, exerciseId: hEx.id, alternativeId: exAlts.items[0].id }, { minimal: true, envExtra: { ENFORCE_PRO_ENTITLEMENTS: 'true' } }));
-        hRev = swap1.revision;
-        await errJson(await postCmd(hijacker.accessToken, hRev, 'replace_exercise', { dayIndex: hDay.dayIndex, exerciseId: exAlts.items[0].id, alternativeId: exAlts.items[1].id }, { minimal: true, envExtra: { ENFORCE_PRO_ENTITLEMENTS: 'true' } }), 402, 'PRO_ENTITLEMENT_REQUIRED');
+      if (exAlts.items.length >= 1) {
+        await errJson(await postCmd(hijacker.accessToken, hRev, 'replace_exercise', { dayIndex: hDay.dayIndex, exerciseId: hEx.id, alternativeId: exAlts.items[0].id }, { minimal: true, envExtra: { ENFORCE_PRO_ENTITLEMENTS: 'true' } }), 402, 'PRO_ENTITLEMENT_REQUIRED');
       }
 
       // 9g. Assisted exercise PR inversion unit check (less assistance weight = new PR)
@@ -999,15 +996,15 @@ test('CuraFit Production Suite: OAuth, Onboarding, Nutrition/Workouts, Analytics
       await errJson(await call(`/v1/plans/${encodeURIComponent(p1PlanId)}/grocery-list`, { headers: p1Hdr }, enforce), 402, 'PRO_ENTITLEMENT_REQUIRED');
       // Another user's private unmoderated barcode submission (6221000123456) is NOT globally visible (BE-P0-04) and 404 does not burn quota
       await errJson(await call('/v1/foods/barcode/6221000123456', { headers: p1Hdr }, enforce), 404, 'BARCODE_NOT_FOUND');
-      // Free users receive 3 weekly barcode scans; 4th scan returns 402 PRO_ENTITLEMENT_REQUIRED
+      // Barcode scanning is Free Forever (unlimited scans + verified-account POST submissions under Decision A3)
       await okJson(await call('/v1/foods/barcode/6221073008043', { headers: p1Hdr }, enforce));
       await okJson(await call('/v1/foods/barcode/6221073008043', { headers: p1Hdr }, enforce));
       await okJson(await call('/v1/foods/barcode/6221073008043', { headers: p1Hdr }, enforce));
-      await errJson(await call('/v1/foods/barcode/6221073008043', { headers: p1Hdr }, enforce), 402, 'PRO_ENTITLEMENT_REQUIRED');
-      await errJson(await call('/v1/foods/barcode', {
+      await okJson(await call('/v1/foods/barcode/6221073008043', { headers: p1Hdr }, enforce));
+      await okJson(await call('/v1/foods/barcode', {
         method: 'POST', headers: { ...p1Hdr, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ barcode: '6221000888888', nameEn: 'Gated Bar', valuesPer100g: { energy: 200, protein: 10, carbs: 20, fat: 8 } }),
-      }, enforce), 402, 'PRO_ENTITLEMENT_REQUIRED');
+        body: JSON.stringify({ barcode: '6221000888888', nameEn: 'Community Bar', valuesPer100g: { energy: 200, protein: 10, carbs: 20, fat: 8 } }),
+      }, enforce), 201);
       await errJson(await call('/v1/progress/analytics?range=90d', { headers: p1Hdr }, enforce), 402, 'PRO_ENTITLEMENT_REQUIRED');
       await errJson(await call('/v1/progress/analytics?range=all', { headers: p1Hdr }, enforce), 402, 'PRO_ENTITLEMENT_REQUIRED');
       await errJson(await call('/v1/progress/analytics?range=7d', { headers: p1Hdr }, enforce), 400, 'INVALID_DATE_RANGE');

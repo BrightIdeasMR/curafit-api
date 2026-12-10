@@ -199,7 +199,7 @@ test('Backend Wave 2: End-to-End Verification (KAN-116, 119, 121, 123, 120, 124,
       assert.equal(typeof boot.todaySummary.eidFlexActive, 'boolean');
       assert.ok('cycleState' in boot);
       assert.ok(Array.isArray(boot.newlyUnlockedBadges));
-      assert.equal(boot.entitlements.quotas.weeklyBarcodeScansLimit, 3);
+      assert.equal(boot.entitlements.quotas.weeklyBarcodeScansLimit, null);
       assert.equal(boot.entitlements.quotas.mealCaptureStarterLimit, 3);
       assert.equal(boot.entitlements.quotas.specialistConsultationLifetime.limit, 5);
       assert.equal(boot.entitlements.quotas.specialistConsultationLifetime.remaining, 5);
@@ -459,7 +459,20 @@ test('Backend Wave 2: End-to-End Verification (KAN-116, 119, 121, 123, 120, 124,
         headers: friend.headers,
         body: JSON.stringify({ code: refCode.code, deviceId: 'dev-host-1' }),
       }), 409, 'REFERRAL_INELIGIBLE');
-      // Distinct device succeeds -> both get Pro!
+      // Behavioral activation guard blocks brand-new account before 2 active days, then succeeds once active!
+      await errJson(await call('/v1/referrals/redeem', {
+        method: 'POST',
+        headers: friend.headers,
+        body: JSON.stringify({ code: refCode.code, deviceId: 'dev-friend-brand-new' }),
+      }), 409, 'REFERRAL_INELIGIBLE');
+
+      const fToday = friend.state?.serverDate || new Date().toISOString().slice(0, 10);
+      const fYesterday = new Date(Date.parse(`${fToday}T12:00:00Z`) - 86400000).toISOString().slice(0, 10);
+      await okJson(await cmd(friend, 'food_entry', { date: fYesterday, slot: 'breakfast', source: 'manual', name: 'Oats', energy: 250, protein: 10, carbs: 40, fat: 5 }));
+      await okJson(await cmd(friend, 'food_entry', { date: fYesterday, slot: 'lunch', source: 'manual', name: 'Chicken Rice', energy: 450, protein: 35, carbs: 50, fat: 10 }));
+      await okJson(await cmd(friend, 'food_entry', { date: fToday, slot: 'breakfast', source: 'manual', name: 'Eggs', energy: 220, protein: 16, carbs: 2, fat: 15 }));
+
+      // Distinct device + activated account succeeds -> both get Pro!
       const redRes = await okJson(await call('/v1/referrals/redeem', {
         method: 'POST',
         headers: friend.headers,

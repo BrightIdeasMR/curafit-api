@@ -291,3 +291,14 @@ Generated automatically from [`contracts/coaching-codes.json`](../contracts/coac
 | `PRE_SESSION_MATERNAL_RED_FLAG_STOP` | `clinical` | `urgent` | — | Maternal warning symptoms reported: pause exercise immediately and contact your obstetric clinician. |
 | `PRE_SESSION_FEVER_REST_REQUIRED` | `clinical` | `urgent` | — | Recent fever requires 48 fever-free hours of rest before starting resistance training. |
 | `PRE_SESSION_UNMEASURED_GLUCOSE_CAUTION` | `clinical` | `attention` | — | Blood glucose was not measured before training; keep fast-acting carbs nearby, start with light intensity, and stop immediately if dizzy or shaky. |
+| `STOP_EX_KETONES_1_5` | `clinical` | `urgent` | — | Blood ketones reached 1.5 mmol/L or higher; pause strenuous exercise and seek clinical evaluation until ketones normalize. |
+| `SENIOR_BMI_UNDER_30_NO_DEFICIT` | `plan` | `attention` | — | Senior safety mode (70+): caloric deficit is disabled when BMI is below 30 to protect lean muscle and bone mass. |
+| `MALNUTRITION_RED_FLAG_MD` | `clinical` | `urgent` | — | Urgent clinician nutrition review recommended: BMI below 20 or over 5% unintentional weight loss in age 70+. |
+| `MASLD_SAFE_PACE_CAP` | `plan` | `attention` | — | MASLD safety cap: weight loss pace is bounded to at most 1.0 kg/week. |
+| `PLAN_GLP1_PROTEIN_FLOOR` | `plan` | `normal` | — | GLP-1 lean-mass protection applied: protein target calibrated to 1.2 to 1.5 g/kg adjusted body weight. |
+| `PLAN_CKD_5D_DIALYSIS_PROTEIN` | `clinical` | `attention` | — | CKD Stage 5D dialysis nutrition calibration applied: protein floor set to 1.0 to 1.2 g/kg per clinical guidelines. |
+| `RAMADAN_DAY0_GUARD` | `fasting` | `normal` | — | Pre-Fajr Suhoor window binds forward cleanly to Ramadan Day 1. |
+| `DOMS_REFEED_COOLDOWN_72H` | `review` | `normal` | — | 72-hour post-refeed or intense soreness stabilization window active; weight trend is held before calorie adjustment. |
+| `CALIB_HOLD_SPARSE_WEIGHT` | `review` | `normal` | — | Weigh-in cadence below 2 days per week; log regular morning weigh-ins before calibrating energy. |
+| `PREDICTIVE_BOUND_EXCEEDED` | `review` | `attention` | — | Proposed calorie adaptation stays clamped within clinical predictive safety bounds. |
+| `ERK_SOUS_CONTRAINDICATED` | `nutrition` | `urgent` | — | Licorice (Erk Sous) is contraindicated in hypertension, chronic kidney disease, pregnancy, and lactation. |

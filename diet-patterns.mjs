@@ -61,7 +61,8 @@ export function medicalContraindicatedKeys(profile={}){
   const diseases=new Set(Array.isArray(profile.diseases)?profile.diseases:[]);
   const out=new Set();
   if(diseases.has('gout')){
-    for(const k of ['liver','shrimp','lamb','beef','shawarma_beef','fava','tuna','salmon'])out.add(k);
+    // Gout anti-myth: exclude high-purine organ meats/seafood/red meats; DO NOT ban plant legumes (fava/lentils)
+    for(const k of ['liver','shrimp','lamb','beef','shawarma_beef','tuna','salmon'])out.add(k);
   }
   if(diseases.has('ibs')){
     for(const k of [
@@ -128,8 +129,10 @@ export function isDietUnsafeForProfile(diet, profile={}){
   const diseases=new Set(Array.isArray(profile.diseases)?profile.diseases:[]);
   const hasDiabetes=diseases.has('diabetes')||diseases.has('diabetes_t1')||diseases.has('diabetes_t2');
   const v6BlockedKetoOrFasting=diseases.has('h_pylori_gastritis')||diseases.has('gerd')||diseases.has('kidney_stones')||diseases.has('gallbladder')||diseases.has('hyperthyroid')||diseases.has('osteoporosis');
+  const meds=Array.isArray(profile?.medications)?profile.medications.map(x=>String(x||'').toLowerCase()):[];
+  const hasSglt2i=Boolean(profile?.sglt2i===true||profile?.clinicalFlags?.taking_sglt2_inhibitor===true||meds.some(m=>/sglt2|empagliflozin|dapagliflozin|canagliflozin/.test(m)));
   if(diet==='keto'){
-    if(maternal||hasDiabetes||diseases.has('gout')||diseases.has('cholesterol')||diseases.has('kidney')||diseases.has('fatty_liver')||v6BlockedKetoOrFasting||profile.goal==='gain'||profile.ketoRisk)return true;
+    if(maternal||hasDiabetes||hasSglt2i||diseases.has('gout')||diseases.has('cholesterol')||diseases.has('kidney')||diseases.has('fatty_liver')||v6BlockedKetoOrFasting||profile.goal==='gain'||profile.ketoRisk)return true;
   }
   if(diet==='low_carb'&&(isPregnantStatus(ms)||diseases.has('gallbladder')))return true;
   if(diet==='intermittent_fasting'){

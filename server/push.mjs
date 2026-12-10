@@ -10,7 +10,7 @@ import { localTimeParts, validTimeZone, normalizeLocale, dateOffset } from '../c
 import { computeStreakAndEngagement } from './progress-analytics.mjs';
 import { getFastingState, isVoluntaryFastActiveOnDate } from './nutrition-tools.mjs';
 import { computeWorkoutPrs } from './workouts-insights.mjs';
-import { dailyWaterTarget } from './coaching.mjs';
+import { dailyWaterTarget } from './hydration-targets.mjs';
 import { computeEffectiveHydrationForDate } from './hydration-credit.mjs';
 import { accountRecovery } from './recovery.mjs';
 import { workoutSafetyIssues } from './workouts.mjs';
@@ -906,10 +906,17 @@ export async function runScheduledNotifications(env, nowMs = Date.now()) {
       const needsFullHistory = hour === 14 || hour === saverHourPre || hour === 10;
       const needsTodayLogs = hour === 9 || hour === 13 || hour === 15 || (hour === 16 && hasDiabetesUser) || hour === 19 || needsWorkoutCheck;
 
-      if (account && account._normalizedStorageVersion >= 2 && (needsFullHistory || needsTodayLogs)) {
+      const isDailyHours = hour === 9 || hour === 13 || hour === 15 || (hour === 16 && hasDiabetesUser) || hour === 19 || needsWorkoutCheck;
+      if (account && account._normalizedStorageVersion >= 2 && (needsFullHistory || isDailyHours)) {
         try {
-          // Load full history on PR/streak hours (avoid false PRs from truncated 30-day window) and 7-day window on daily reminder hours
-          account = await loadAccount(env.DB, userId, needsFullHistory ? {} : { windowDays: 7 });
+          // Load full history on PR/streak hours; slice selectively on daily reminder hours to reduce D1 reads
+          account = await loadAccount(
+            env.DB,
+            userId,
+            needsFullHistory
+              ? {}
+              : { windowDays: 7, slices: ['food', 'water', 'checkins', 'workout', 'cardio', 'activity', 'cycle'] }
+          );
         } catch {}
       }
       const ramadanActive = isRamadanActiveOnDate(account?.ramadanMode, today);
@@ -1164,13 +1171,41 @@ export async function runScheduledNotifications(env, nowMs = Date.now()) {
 
   let retried = 0;
   let deadLettered = 0;
-  const usesExternalQueue = Boolean(env?.PUSH_QUEUE && typeof env.PUSH_QUEUE.send === 'function');
-  if (!outboxTableMissing && !usesExternalQueue) {
-    const drained = await drainPushOutbox(env, { nowMs, limit: 100, authCache });
-    delivered += drained.delivered || 0;
-    pruned += drained.pruned || 0;
-    retried = drained.retried || 0;
-    deadLettered = drained.deadLettered || 0;
+  let queueDispatched = 0;
+  const usesExternalQueue = Boolean(env?.PUSH_QUEUE && (typeof env.PUSH_QUEUE.send === 'function' || typeof env.PUSH_QUEUE.sendBatch === 'function'));
+  if (!outboxTableMissing) {
+    if (!usesExternalQueue) {
+      const drained = await drainPushOutbox(env, { nowMs, limit: 100, authCache });
+      delivered += drained.delivered || 0;
+      pruned += drained.pruned || 0;
+      retried = drained.retried || 0;
+      deadLettered = drained.deadLettered || 0;
+    } else {
+      // Dispatch due retry / deferred outbox rows onto PUSH_QUEUE so cron-backed deferred pushes are never stranded
+      try {
+        const dueRes = await env.DB.prepare(
+          `SELECT id, dedupe_key, user_id, trigger_type, logical_date FROM push_dispatch_outbox
+           WHERE status = 'queued' AND next_attempt_at <= ?
+           ORDER BY next_attempt_at ASC
+           LIMIT 100`
+        ).bind(nowMs).all();
+        const dueRows = dueRes?.results || [];
+        if (dueRows.length > 0) {
+          if (typeof env.PUSH_QUEUE.sendBatch === 'function') {
+            await env.PUSH_QUEUE.sendBatch(dueRows.map(r => ({
+              body: { outboxId: r.id, dedupeKey: r.dedupe_key, userId: r.user_id, trigger: r.trigger_type, logicalDate: r.logical_date }
+            })));
+          } else {
+            for (const r of dueRows) {
+              await env.PUSH_QUEUE.send({ outboxId: r.id, dedupeKey: r.dedupe_key, userId: r.user_id, trigger: r.trigger_type, logicalDate: r.logical_date });
+            }
+          }
+          queueDispatched = dueRows.length;
+        }
+      } catch (err) {
+        if (!isMissingOutboxTableError(err)) throw err;
+      }
+    }
   }
 
   return {
@@ -1181,6 +1216,7 @@ export async function runScheduledNotifications(env, nowMs = Date.now()) {
     retried,
     deadLettered,
     enqueuedOutbox,
+    queueDispatched,
     mode: usesExternalQueue ? 'cloudflare_queue' : (outboxTableMissing ? 'direct_legacy' : 'd1_outbox')
   };
 }

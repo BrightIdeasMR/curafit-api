@@ -14,19 +14,19 @@ import {
 } from '../coaching-shared.mjs';
 import { apiError } from '../coaching-error.mjs';
 import { loadAccount, sha256Hex } from './store.mjs';
-import { dailyWaterTarget } from './coaching.mjs';
+import { dailyWaterTarget } from './hydration-targets.mjs';
 import { accountRecovery } from './recovery.mjs';
 import { activePlan } from './food.mjs';
 import { computeStreakAndEngagement, computeChallengeDayScore } from './progress-analytics.mjs';
 import { signAvatarUrlIfNeeded } from './media.mjs';
 import { sendFriendChallengeCheerPush } from './push.mjs';
-import { resolveEntitlements, FREE_LIMITS } from './subscriptions.mjs';
+import { resolveEntitlements, FREE_LIMITS, invalidateEntitlementCache } from './subscriptions.mjs';
 
 const VALID_FRIEND_METRICS = new Set(['hydration', 'protein', 'workouts', 'steps_cardio', 'sleep', 'all_round']);
 const VALID_FRIEND_DURATIONS = new Set([7, 14, 30]);
 const VALID_REACTIONS = new Set(['cheer', 'clap', 'spark', 'water_drop', 'muscle', 'calm_wave']);
 const MAX_CHEERS_PER_FRIEND_PER_DAY = 3;
-const MAX_REWARDED_REFERRALS_PER_YEAR = 3;
+export const MAX_REWARDED_REFERRALS_PER_YEAR = 4;
 const REFERRAL_BONUS_DAYS = 7;
 
 function extractFirstName(rawName) {
@@ -960,9 +960,47 @@ export async function redeemReferralCode(db, s, userId, auth, body = {}) {
     throw apiError('REFERRAL_INELIGIBLE', 'Self-referrals are not eligible for bonus Pro days.', { status: 409, params: { reason: 'self_referral' } });
   }
 
-  // 2. Onboarding completion requirement
+  // 2. Onboarding completion & behavioral activation requirement (>=3 meals OR >=1 workout across 2+ distinct dates)
   if (!s?.profile) {
     throw apiError('REFERRAL_INELIGIBLE', 'Complete onboarding before redeeming a friend referral bonus.', { status: 409, params: { reason: 'onboarding_incomplete' } });
+  }
+  const activeDates = new Set();
+  let loggedMeals = 0;
+  for (const e of s.foodEntries || []) {
+    if (e?.date) activeDates.add(e.date);
+    loggedMeals++;
+  }
+  for (const f of s.foodLogs || []) {
+    if (f?.date && (Number(f.energy || 0) > 0 || (Array.isArray(f.meals) && f.meals.length > 0))) {
+      activeDates.add(f.date);
+      loggedMeals += Math.max(1, Array.isArray(f.meals) ? f.meals.length : 1);
+    }
+  }
+  let loggedWorkouts = 0;
+  for (const sess of s.sessions || []) {
+    if (sess?.date && sess.status !== 'missed') {
+      activeDates.add(sess.date);
+      loggedWorkouts++;
+    }
+  }
+  for (const wl of s.workoutLogs || []) {
+    if (wl?.date) {
+      activeDates.add(wl.date);
+      loggedWorkouts++;
+    }
+  }
+  for (const os of s.openWorkoutSessions || []) {
+    if (os?.date) {
+      activeDates.add(os.date);
+      loggedWorkouts++;
+    }
+  }
+  if (activeDates.size < 2 || (loggedMeals < 3 && loggedWorkouts < 1)) {
+    throw apiError(
+      'REFERRAL_INELIGIBLE',
+      'Log at least 3 meals or 1 workout across 2 separate days before unlocking your referral Pro pass.',
+      { status: 409, params: { reason: 'behavioral_activation_required', activeDays: activeDates.size, loggedMeals, loggedWorkouts } }
+    );
   }
 
   // 3. One redemption per referred user
@@ -971,13 +1009,13 @@ export async function redeemReferralCode(db, s, userId, auth, body = {}) {
     throw apiError('REFERRAL_INELIGIBLE', 'This account has already redeemed a referral bonus.', { status: 409, params: { reason: 'already_redeemed' } });
   }
 
-  // 4. Rolling 12-month referrer cap (max 3)
+  // 4. Rolling 12-month referrer cap (max 4)
   const cutoffIso = new Date(clockNow() - 365 * 86400000).toISOString();
   const refCountRow = await db.prepare(
     'SELECT COUNT(*) AS n FROM coaching_referral_redemptions WHERE referrer_user_id=? AND granted_at >= ?'
   ).bind(referrerUserId, cutoffIso).first();
   if (Number(refCountRow?.n || 0) >= MAX_REWARDED_REFERRALS_PER_YEAR) {
-    throw apiError('REFERRAL_INELIGIBLE', 'Referrer has already reached the annual cap of 3 rewarded referrals.', { status: 409, params: { reason: 'referrer_cap_reached' } });
+    throw apiError('REFERRAL_INELIGIBLE', 'Referrer has already reached the annual cap of 4 rewarded referrals.', { status: 409, params: { reason: 'referrer_cap_reached' } });
   }
 
   // 5. Trial tombstone check (blocks deleted-and-recreated accounts)
@@ -1041,6 +1079,9 @@ export async function redeemReferralCode(db, s, userId, auth, body = {}) {
     }
     throw err;
   }
+
+  invalidateEntitlementCache(db, userId);
+  invalidateEntitlementCache(db, referrerUserId);
 
   return {
     redeemed: true,

@@ -120,6 +120,10 @@ export function resolveClinicalNutritionProfile({
       normalizedConds.push(mapped);
     }
   }
+  // Lactating mothers of G6PD-deficient infants must also strictly exclude Vicia faba (Report 3 G6PD Rule)
+  if (maternalStatus === 'breastfeeding' && clinicalFlags?.infantG6pd === true && !normalizedConds.includes('favism')) {
+    normalizedConds.push('favism');
+  }
   const activeCondSet = new Set(normalizedConds);
 
   const activeLifeStages = [];
@@ -189,6 +193,31 @@ export function resolveClinicalNutritionProfile({
     if (ov.iron_mg_min_female != null) {
       mergedBounds.iron_mg_min_female = Number(ov.iron_mg_min_female);
     }
+  }
+
+  // Report 3 Layer-1/2 overrides:
+  // 1) CKD Stage 5D Dialysis upward protein reversal (1.0-1.2 g/kg instead of 0.6-0.8 g/kg pre-dialysis)
+  const isCkdDialysis = Boolean(
+    rawSet.has('dialysis') ||
+    rawSet.has('hemodialysis') ||
+    rawSet.has('peritoneal_dialysis') ||
+    rawSet.has('ckd_stage_5d') ||
+    String(clinicalFlags?.ckdStage || '').toUpperCase() === '5D'
+  );
+  if (isCkdDialysis) {
+    mergedBounds.protein_g_per_kg_min = Math.max(1.0, Number(mergedBounds.protein_g_per_kg_min ?? 0));
+    mergedBounds.protein_g_per_kg_max = Math.max(1.2, Number(mergedBounds.protein_g_per_kg_max ?? 0));
+  }
+  // 2) SGLT2 inhibitor euglycemic DKA hard lock: block keto & enforce >=130 g/d CHO
+  if (clinicalFlags?.taking_sglt2_inhibitor === true || clinicalFlags?.sglt2i === true) {
+    blockedDietSet.add('keto');
+    mergedBounds.carb_g_min = Math.max(130, Number(mergedBounds.carb_g_min ?? 0));
+  }
+  // 3) Lactation anti-ketogenic / anti-IF lock: >=200 g/d CHO
+  if (maternalStatus === 'breastfeeding') {
+    blockedDietSet.add('keto');
+    blockedDietSet.add('intermittent_fasting');
+    mergedBounds.carb_g_min = Math.max(200, Number(mergedBounds.carb_g_min ?? 0));
   }
 
   // Exact set precedence: hard > soft > preferred; blocked > caution > recommended

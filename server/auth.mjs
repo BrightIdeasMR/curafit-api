@@ -311,11 +311,23 @@ export async function authenticateRequest(request, env, nowMs = Date.now()) {
 const RATE_WINDOW_MS = 60_000;
 const MEM_RATE_LIMITS = new Map();
 
+const RATE_LIMIT_DEFAULTS = {
+  auth: 30,
+  ai: 30,
+  sync: 120,
+  write: 120,
+  read: 300
+};
+
 export function checkRateLimit(userId, actionCategory = 'read', env = {}) {
-  const defaultLimit = actionCategory === 'auth' ? 30 : (actionCategory === 'write' ? 120 : 300);
+  const defaultLimit = RATE_LIMIT_DEFAULTS[actionCategory] ?? 300;
   const maxPerMinute = actionCategory === 'auth'
     ? (Number(env?.RATE_LIMIT_AUTH_PER_MINUTE) || defaultLimit)
-    : (Number(env?.RATE_LIMIT_PER_MINUTE) || defaultLimit);
+    : actionCategory === 'ai'
+      ? (Number(env?.RATE_LIMIT_AI_PER_MINUTE) || defaultLimit)
+      : actionCategory === 'sync'
+        ? (Number(env?.RATE_LIMIT_SYNC_PER_MINUTE) || defaultLimit)
+        : (Number(env?.RATE_LIMIT_PER_MINUTE) || defaultLimit);
   const now = Date.now();
   const windowKey = `${userId}:${actionCategory}:${Math.floor(now / RATE_WINDOW_MS)}`;
   const current = (MEM_RATE_LIMITS.get(windowKey) || 0) + 1;
@@ -341,7 +353,13 @@ export function checkRateLimit(userId, actionCategory = 'read', env = {}) {
 }
 
 export async function checkEdgeRateLimit(key, actionCategory = 'read', env = {}) {
-  const limiter = actionCategory === 'auth' ? env?.RATE_LIMITER_AUTH : env?.RATE_LIMITER_API;
+  const limiter = actionCategory === 'auth'
+    ? env?.RATE_LIMITER_AUTH
+    : actionCategory === 'ai'
+      ? (env?.RATE_LIMITER_AI || env?.RATE_LIMITER_API)
+      : actionCategory === 'sync'
+        ? (env?.RATE_LIMITER_SYNC || env?.RATE_LIMITER_API)
+        : env?.RATE_LIMITER_API;
   if (limiter && typeof limiter.limit === 'function') {
     const outcome = await limiter.limit({ key: `${actionCategory}:${key}` });
     if (outcome && outcome.success === false) {

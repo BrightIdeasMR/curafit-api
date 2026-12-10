@@ -46,9 +46,12 @@ const STANDARD_SLOT_SHARES = Object.freeze({
   lunch: 0.35,
   dinner: 0.25,
   snack: 0.15,
-  suhoor: 0.35,
+  suhoor: 0.30,
   iftar: 0.50,
-  ramadan_snack: 0.15
+  iftar_opener: 0.12,
+  main_iftar: 0.38,
+  post_taraweeh: 0.20,
+  ramadan_snack: 0.20
 });
 
 const VALID_SLOTS = new Set(Object.keys(STANDARD_SLOT_SHARES));
@@ -61,22 +64,23 @@ function isRamadanActiveOnDate(ramadanMode, date) {
 }
 
 const ALLERGEN_REGEX = Object.freeze({
-  fava: /\b(fava|foul|ful|falafel|taameya|broad\s*bean)\b|فول|طعمية|فلافل/i,
-  gluten: /\b(wheat|gluten|pasta|macaroni|bechamel|bread|toast|pita|baladi|bulgur|couscous|oat|oats|lasagna|noodle|flour|biscuit|cake|koshari|koshary|hawawshi|feteer)\b|مكرونة|بشاميل|عيش|خبز|قمح|شوفان|توست|برغل|كسكسي|كشري|حواوشي|فطير/i,
-  dairy: /\b(milk|yogurt|cheese|feta|cottage|mozzarella|butter|cream|bechamel|laban|labneh|ghee|whey|qishta|rayeb)\b|لبن|حليب|زبادي|جبن|جبنة|بشاميل|قشطة|زبدة|سمن|رايب/i,
+  fava: /\b(fava|foul|ful|falafel|taameya|bessara|ful\s*nabet|broad\s*bean)\b|فول|فول نابت|بصارة|طعمية|فلافل/i,
+  gluten: /\b(wheat|gluten|pasta|macaroni|bechamel|bread|toast|pita|baladi|bulgur|couscous|freekeh|jareesh|keshk|kishk|belila|harira|sobia|oat|oats|lasagna|noodle|flour|biscuit|cake|koshari|koshary|hawawshi|feteer)\b|مكرونة|بشاميل|عيش|خبز|قمح|شوفان|توست|برغل|كسكسي|فريك|جريش|كشك|بليلة|حريرة|سوبيا|كشري|حواوشي|فطير/i,
+  dairy: /\b(milk|yogurt|cheese|feta|cottage|mozzarella|butter|cream|bechamel|laban|labneh|ghee|whey|qishta|rayeb|jameed)\b|لبن|حليب|زبادي|جبن|جبنة|بشاميل|قشطة|زبدة|سمن|رايب|جميد/i,
   eggs: /\b(egg|eggs|omelette|shakshuka)\b|بيض|أومليت|شكشوكة/i,
-  fish: /\b(fish|tuna|salmon|tilapia|seabass|sardine|mackerel|shrimp|prawn|seafood|calamari)\b|سمك|تونة|سلمون|بلطي|جمبري|سردين|ماكريل/i,
+  fish: /\b(fish|tuna|salmon|tilapia|seabass|sardine|mackerel|shrimp|prawn|seafood|calamari|fesikh|ringa)\b|سمك|تونة|سلمون|بلطي|جمبري|سردين|ماكريل|فسيخ|رنجة/i,
   nuts: /\b(almond|walnut|cashew|peanut|pistachio|hazelnut|nut|nuts|tahini|sesame)\b|لوز|عين\s*جمل|كاجو|سوداني|فستق|مكسرات|طحينة|سمسم/i,
-  legumes: /\b(fava|lentil|chickpea|hummus|kidney\s*bean|white\s*bean|soy|falafel|lupin|koshari)\b|فول|عدس|حمص|فاصوليا|لوبيا|صويا|طعمية|فلافل|كشري/i,
-  soy: /\b(soy|tofu|edamame|tempeh)\b|صويا|توفو/i,
-  meat: /\b(beef|lamb|veal|kofta|steak|burger|shawarma\s*beef|liver|sausage|hawawshi|minced\s*meat|pastrami)\b|لحم|لحمة|كفتة|كبدة|برجر|سجق|بسطرمة|ضاني/i,
+  legumes: /\b(fava|lentil|chickpea|hummus|kidney\s*bean|white\s*bean|soy|falafel|lupin|koshari|bessara)\b|فول|عدس|حمص|فاصوليا|لوبيا|صويا|طعمية|فلافل|كشري|بصارة/i,
+  soy: /\b(soy|tofu|edamame|tempeh|sujuk|soujouk)\b|صويا|توفو/i,
+  meat: /\b(beef|lamb|veal|kofta|steak|burger|shawarma\s*beef|liver|sausage|hawawshi|minced\s*meat|pastrami|sujuk)\b|لحم|لحمة|كفتة|كبدة|برجر|سجق|بسطرمة|ضاني/i,
   chicken: /\b(chicken|poultry|turkey|duck|pane|shish\s*tawook)\b|فراخ|دجاج|ديك\s*رومي|بانيه|شيش\s*طاووق/i
 });
 
-const GOUT_PURINE_RE = /\b(liver|kidney|organ|shrimp|sardine|anchovy|mackerel|tuna|salmon|lamb|beef|kofta|shawarma\s*beef|fava)\b|كبدة|جمبري|سردين|تونة|سلمون|ضاني|لحم|لحمة|كفتة|فول/i;
-const IBS_FODMAP_RE = /\b(fava|lentil|chickpea|kidney\s*bean|white\s*bean|falafel|cabbage|onion|garlic|mushroom|cauliflower|apple|pear|watermelon|mango|honey|milk|yogurt|bechamel|pasta|bread|bulgur|couscous|koshari)\b|فول|عدس|حمص|فاصوليا|طعمية|كرنب|بصل|ثوم|مشروم|قرنبيط|تفاح|مانجو|عسل|لبن|زبادي|بشاميل|مكرونة|عيش|كشري/i;
-const MATERNAL_BLOCKED_RE = /\b(liver|swordfish|shark|king\s*mackerel|tilefish|raw\s*fish|sushi|unpasteurized)\b|كبدة|نيئ|سوشي/i;
-const GLYCEMIC_SPIKE_RE = /\b(honey|dates|sugar|syrup|kunafa|konafa|basbousa|baklava|halawa|cake|candy|soda|juice)\b|عسل|تمر|بلح|سكر|كنافة|بسبوسة|بقلاوة|حلاوة|عصير/i;
+// Report 3 Gout anti-myth: ban high-purine organs, sardines/seafood, red meat, fructose — DO NOT ban plant legumes/fava in maintenance
+const GOUT_PURINE_RE = /\b(liver|kidney|organ|shrimp|sardine|anchovy|mackerel|tuna|salmon|lamb|beef|kofta|shawarma\s*beef)\b|كبدة|جمبري|سردين|تونة|سلمون|ضاني|لحم|لحمة|كفتة/i;
+const IBS_FODMAP_RE = /\b(fava|lentil|chickpea|kidney\s*bean|white\s*bean|falafel|bessara|cabbage|onion|garlic|mushroom|cauliflower|apple|pear|watermelon|mango|honey|milk|yogurt|bechamel|pasta|bread|bulgur|couscous|koshari)\b|فول|عدس|حمص|فاصوليا|طعمية|بصارة|كرنب|بصل|ثوم|مشروم|قرنبيط|تفاح|مانجو|عسل|لبن|زبادي|بشاميل|مكرونة|عيش|كشري/i;
+const MATERNAL_BLOCKED_RE = /\b(liver|swordfish|shark|king\s*mackerel|tilefish|raw\s*fish|sushi|unpasteurized|erk\s*sous|licorice|fesikh|ringa)\b|كبدة|نيئ|سوشي|عرق سوس|فسيخ|رنجة/i;
+const GLYCEMIC_SPIKE_RE = /\b(honey|dates|sugar|syrup|kunafa|konafa|basbousa|baklava|halawa|cake|candy|soda|juice|jallab|vimto|rooh\s*afza|qamar)\b|عسل|تمر|بلح|سكر|كنافة|بسبوسة|بقلاوة|حلاوة|عصير|جلاب|فيمتو|قمر الدين/i;
 
 function r1(v) {
   return v == null || !Number.isFinite(Number(v)) ? null : Math.round(Number(v) * 10) / 10;
@@ -415,7 +419,10 @@ function evaluateItemClinicalSafety(item, s) {
     add('CUSTOM_MEAL_ALLERGY_BLOCKED', 'blocked', 'EXCLUDED_INGREDIENT', `${item.nameEn} conflicts with your declared ingredient exclusions.`);
   }
   if (isPregnantStatus(profile.maternalStatus) && (keys.has('liver') || MATERNAL_BLOCKED_RE.test(blob))) {
-    add('CUSTOM_MEAL_MATERNAL_BLOCKED', 'blocked', 'PREGNANCY_CONTRAINDICATED', `${item.nameEn} is contraindicated during pregnancy (high retinol liver or high-mercury/raw seafood).`);
+    add('CUSTOM_MEAL_MATERNAL_BLOCKED', 'blocked', 'PREGNANCY_CONTRAINDICATED', `${item.nameEn} is contraindicated during pregnancy (high retinol liver, licorice/erk sous, unpasteurized/raw fish, or high-mercury seafood).`);
+  }
+  if ((diseases.has('hypertension') || diseases.has('kidney') || profile.maternalStatus === 'breastfeeding') && /\b(erk\s*sous|licorice)\b|عرق\s*سوس/i.test(blob)) {
+    add('CUSTOM_MEAL_CLINICAL_BLOCKED', 'blocked', 'ERK_SOUS_CONTRAINDICATED', `${item.nameEn} contains licorice (Erk Sous), which is contraindicated in hypertension, kidney disease, pregnancy, and lactation.`);
   }
   if ((diseases.has('hypertension') || diseases.has('kidney')) && item.values.sodium == null) {
     add('UNVERIFIED_SODIUM', 'blocked', 'SODIUM_UNVERIFIED_FOR_CONDITION', `${item.nameEn} lacks verified sodium data and cannot be used for a hypertension or kidney plan.`);

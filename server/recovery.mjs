@@ -174,39 +174,63 @@ function median(arr){
 function computeEwmaSeries(sortedWeights,alpha=0.25){
  const byDate=new Map();
  let prev=null;
+ let prevShiftDir=0;
+ let consecutiveShift=0;
+ let winsorizedCount=0;
  for(const w of sortedWeights){
-  prev=prev==null?w.kg:(alpha*w.kg+(1-alpha)*prev);
-  byDate.set(w.date,prev);
+  let eff=w.kg;
+  // Online EWMA spike winsorization: damp single-day transient jumps > 1.5% BW to +-0.5% BW (Report 3 Gate),
+  // while allowing 2+ consecutive same-direction shifts so sustained level transitions are not masked forever.
+  if(prev!=null&&prev>0&&Math.abs(w.kg-prev)/prev>0.015){
+   const dir=w.kg>prev?1:-1;
+   consecutiveShift=dir===prevShiftDir?consecutiveShift+1:1;
+   prevShiftDir=dir;
+   if(consecutiveShift<2){
+    eff=prev+(dir*0.005)*prev;
+    winsorizedCount++;
+   }
+  }else{
+   prevShiftDir=0;
+   consecutiveShift=0;
+  }
+  prev=prev==null?eff:(alpha*eff+(1-alpha)*prev);
+  byDate.set(w.date,{ewma:prev,winsorizedKg:eff,damped:eff!==w.kg});
  }
- return byDate;
+ return {byDate,winsorizedCount};
 }
 export function calorieReview(weights,foodDays,goal,energy,now=clockNow(),lastChange=0,tz=clockTimeZone(),cycleState=null,trainingContext=null){
  const end=localDate(now,tz),start=dateOffset(end,-13),middle=dateOffset(end,-6);
  if(lastChange&&now-lastChange<14*DAY)return {action:'hold',reasonCode:'COOLDOWN_14D',reviewScope:'system_generated_guidance',reason:'Monitoring your response to the last adjustment; at least 14 days are required before proposing another calorie change.'};
+ if(trainingContext?.recentRefeedOrDomsHours!=null&&Number(trainingContext.recentRefeedOrDomsHours)<72){
+  return {action:'hold',reasonCode:'DOMS_REFEED_COOLDOWN_72H',reviewScope:'system_generated_guidance',reason:'72-hour post-refeed/DOMS fluid stabilization window active; weight trend is held before calorie adjustment.'};
+ }
  const recent=[...new Map(weights.filter(x=>x.date>=start&&x.date<=end&&Number.isFinite(x.kg)).map(x=>[x.date,x])).values()].sort((x,y)=>x.date.localeCompare(y.date));
  const a=recent.filter(x=>x.date<middle),b=recent.filter(x=>x.date>=middle);
- const completed=[...new Map(foodDays.filter(x=>x.complete&&x.energy>0&&x.adherence>=80&&x.date>=start&&x.date<=end).map(x=>[x.date,x])).values()];
- const ewmaMap=computeEwmaSeries(recent,0.25);
+ const completed=[...new Map(foodDays.filter(x=>x.complete&&x.energy>0&&x.adherence>=80&&(x.loggedRatio==null||x.loggedRatio>=0.5)&&x.date>=start&&x.date<=end).map(x=>[x.date,x])).values()];
+ const {byDate:ewmaMap,winsorizedCount}=computeEwmaSeries(recent,0.25);
  const smoothBucket=bucket=>{
-  if(bucket.length<3)return {vals:bucket.map(x=>x.kg),damped:0};
+  if(bucket.length<3)return {vals:bucket.map(x=>ewmaMap.get(x.date)?.winsorizedKg??x.kg),damped:0};
   const med=median(bucket.map(x=>x.kg));
   let damped=0;
   const vals=bucket.map(x=>{
+   const wEntry=ewmaMap.get(x.date);
+   if(wEntry?.damped){damped++;return wEntry.winsorizedKg;}
    if(med>0&&Math.abs(x.kg-med)/med>0.012){
     damped++;
-    return ewmaMap.get(x.date)??med;
+    return wEntry?.ewma??med;
    }
    return x.kg;
   });
   return {vals,damped};
  };
  const smoothedA=smoothBucket(a),smoothedB=smoothBucket(b);
- const spikeDampedCount=smoothedA.damped+smoothedB.damped;
+ const spikeDampedCount=Math.max(winsorizedCount,smoothedA.damped+smoothedB.damped);
  const prev7AvgKg=a.length?Math.round(mean(smoothedA.vals)*100)/100:null;
  const curr7AvgKg=b.length?Math.round(mean(smoothedB.vals)*100)/100:null;
- const ewmaPrev7Kg=a.length?Math.round(mean(a.map(x=>ewmaMap.get(x.date)))*100)/100:null;
- const ewmaCurr7Kg=b.length?Math.round(mean(b.map(x=>ewmaMap.get(x.date)))*100)/100:null;
+ const ewmaPrev7Kg=a.length?Math.round(mean(a.map(x=>ewmaMap.get(x.date)?.ewma??x.kg))*100)/100:null;
+ const ewmaCurr7Kg=b.length?Math.round(mean(b.map(x=>ewmaMap.get(x.date)?.ewma??x.kg))*100)/100:null;
  const coverage={previousWeights:a.length,currentWeights:b.length,completeFoodDays:completed.length,previous7dAvgKg:prev7AvgKg,current7dAvgKg:curr7AvgKg,ewmaPrev7Kg,ewmaCurr7Kg,spikeDampedCount,trendMethod:'ewma_winsorized'};
+ if(a.length<2||b.length<2)return {action:'hold',reasonCode:'CALIB_HOLD_SPARSE_WEIGHT',reviewScope:'system_generated_guidance',reason:'Weigh-in cadence below 2 days/week; log more regular morning weigh-ins before calibrating energy.',coverage};
  if(a.length<3||b.length<3||completed.length<10)return {action:'hold',reasonCode:'INSUFFICIENT_EVIDENCE_COVERAGE',reviewScope:'system_generated_guidance',reason:'Keep logging: adaptive calorie reviews require at least 3 weigh-ins in each of the last 2 weeks and 10 adherent complete food days.',coverage};
  const elapsedDays=(mean(b.map(x=>Date.parse(x.date+'T12:00:00Z')))-mean(a.map(x=>Date.parse(x.date+'T12:00:00Z'))))/DAY;
  if(elapsedDays<4)return {action:'hold',reasonCode:'WEIGHT_SAMPLING_TOO_CLOSE',reason:'Spread weigh-ins across the week so trend velocity can be calculated reliably.',coverage};
@@ -217,7 +241,17 @@ export function calorieReview(weights,foodDays,goal,energy,now=clockNow(),lastCh
  if(['gain','muscle_gain'].includes(goal))delta=rate<.1?1:rate>.5?-1:0;
  if(['maintain','recomposition'].includes(goal))delta=rate<-.5?1:rate>.5?-1:0;
  if(!delta)return {action:'hold',reasonCode:'TREND_ON_TRACK',reviewScope:'system_generated_guidance',reason:`Your 2-week weight trend (${rate.toFixed(2)}%/week) is within the expected target range; no calorie adjustment is needed.`,rate,ewmaRate,trendMethod:'ewma_winsorized',coverage};
- const step=delta*Math.min(150,Math.floor(energy*.05));
+ const rawStep=delta*Math.min(150,Math.floor(energy*.05));
+ const dampingActive=Boolean(trainingContext?.phaseReversalDays!=null&&Number(trainingContext.phaseReversalDays)<28);
+ const step=dampingActive?Math.round(rawStep*0.80):rawStep;
+ if(trainingContext?.predictiveBaselineEnergy>0){
+  const nextEnergy=energy+step;
+  const maxAllowed=trainingContext.predictiveBaselineEnergy*1.40;
+  const minAllowed=trainingContext.predictiveBaselineEnergy*0.65;
+  if(nextEnergy>maxAllowed||nextEnergy<minAllowed){
+   return {action:'hold',reasonCode:'PREDICTIVE_BOUND_EXCEEDED',reviewScope:'system_generated_guidance',rate,ewmaRate,trendMethod:'ewma_winsorized',coverage,reason:'Proposed calorie adaptation would exceed the +-35-40% clinical predictive safety envelope.'};
+  }
+ }
  if(step<0&&cycleState?.enabled&&cycleState?.waterRetentionLikely===true){
   return {action:'hold',reasonCode:'CYCLE_RETENTION_HOLD',reviewScope:'system_generated_guidance',rate,ewmaRate,trendMethod:'ewma_winsorized',coverage,cyclePhase:cycleState.phase||null,reason:'Late-luteal or menstrual cycle phase with likely temporary water retention detected; calorie reductions are held steady until fluid balance normalizes.'};
  }

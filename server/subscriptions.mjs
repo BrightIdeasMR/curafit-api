@@ -1,7 +1,13 @@
 // Unified Subscription Entitlements, Atomic Free Quotas, StoreKit 2 & Google Play Billing + Webhooks
 // Single source of truth: coaching_subscriptions + coaching_usage_quotas + coaching_trial_tombstones.
 
-import { fetchWithTimeout, getGoogleServiceAccountToken, signEs256Jwt } from './external-crypto.mjs';
+import {
+  fetchWithTimeout,
+  getGoogleServiceAccountToken,
+  signEs256Jwt,
+  verifyAppleJwsWithX5c,
+  verifyGooglePubSubOidc
+} from './external-crypto.mjs';
 import { createApiError, logEvent } from './logger.mjs';
 import { isoNow, clockNow } from './clock.mjs';
 import { localDate } from '../coaching-shared.mjs';
@@ -11,6 +17,7 @@ export const FREE_FEATURES = [
   'core_workouts',
   'offline_sync',
   'arabic_food_search',
+  'barcode_scanner',
   'pantry_finder',
   'ramadan_fasting',
   'safety_recovery_deload',
@@ -20,15 +27,14 @@ export const FREE_FEATURES = [
   'custom_recipes',
   'cardio_tracking',
   'cycle_awareness',
+  'cycle_gentle_session',
   'zero_guilt_reset',
   'open_workout_session',
   'anatomy_2d_explorer',
   'pain_triage',
   'delay_exercise_in_session',
-  'custom_workout_single_day',
   'custom_meal_builder_preview',
   'custom_meal_single_routine',
-  'weekly_plan_renewals',
   'public_challenges',
   'friend_challenges_join',
   'badges_vault_24',
@@ -37,6 +43,7 @@ export const FREE_FEATURES = [
 
 export const PRO_FEATURES = [
   ...FREE_FEATURES,
+  'weekly_plan_renewals',
   'unlimited_meal_swaps',
   'unlimited_exercise_swaps',
   'today_only_workout_swap',
@@ -44,12 +51,10 @@ export const PRO_FEATURES = [
   'custom_recipes_unlimited',
   'pantry_finder_unlimited',
   'seasonal_flex',
-  'cycle_gentle_session',
   'weekly_streak_freeze',
   'custom_workout_plan_builder',
   'custom_meal_plan_builder',
   'grocery_list',
-  'barcode_scanner',
   'adaptive_calorie_volume',
   'advanced_analytics',
   'progress_photos_cloud',
@@ -69,16 +74,16 @@ export const PRO_FEATURES = [
 const ACTIVE_SUB_STATUSES = new Set(['active', 'trialing', 'grace_period', 'cancelled_active']);
 const KNOWN_SUB_STATUSES = new Set(['active', 'trialing', 'grace_period', 'cancelled_active', 'account_hold', 'paused', 'billing_retry', 'expired']);
 export const FREE_LIMITS = {
-  weeklyMealSwapsLimit: 2,
-  dailyMealSwapsLimit: 2,
-  weeklyExerciseSwapsLimit: 1,
-  weeklyBarcodeScansLimit: 3,
-  barcodeScansDailyLimit: 3,
-  dailyBarcodeScansLimit: 3,
+  weeklyMealSwapsLimit: 0,
+  dailyMealSwapsLimit: 0,
+  weeklyExerciseSwapsLimit: 0,
+  weeklyBarcodeScansLimit: null,
+  barcodeScansDailyLimit: null,
+  dailyBarcodeScansLimit: null,
   weeklyPantryQueriesLimit: 2,
   customRecipesLimit: 3,
   monthlyStreakFreezesLimit: 1,
-  customWorkoutDaysLimit: 1,
+  customWorkoutDaysLimit: 0,
   customRoutineMealsLimit: 1,
   mealCaptureLifetimeLimit: 3,
   mealCaptureMonthlyLimit: 3,
@@ -242,14 +247,32 @@ export async function getQuotaUsage(db, userId, quotaKey, windowKey) {
   }
 }
 
-export async function incrementQuotaUsage(db, userId, quotaKey, windowKey) {
+const ENTITLEMENT_CACHE_TTL_MS = 60_000;
+const _entitlementIsolateCache = new WeakMap();
+
+export function invalidateEntitlementCache(db, userId, env = null) {
+  if (db && typeof db === 'object' && userId) {
+    const dbCache = _entitlementIsolateCache.get(db);
+    if (dbCache) {
+      for (const k of dbCache.keys()) {
+        if (k.startsWith(`${userId}:`)) dbCache.delete(k);
+      }
+    }
+  }
+  if (env?.CACHE_KV && typeof env.CACHE_KV.delete === 'function' && userId) {
+    Promise.resolve(env.CACHE_KV.delete(`ent:${userId}`)).catch(() => {});
+  }
+}
+
+export async function incrementQuotaUsage(db, userId, quotaKey, windowKey, env = null) {
   const now = isoNow();
   await db.prepare(
     'INSERT INTO coaching_usage_quotas(user_id,quota_key,window_key,used_count,updated_at) VALUES(?,?,?,1,?) ON CONFLICT(user_id,quota_key,window_key) DO UPDATE SET used_count=used_count+1, updated_at=excluded.updated_at'
   ).bind(userId, quotaKey, windowKey, now).run();
+  invalidateEntitlementCache(db, userId, env);
 }
 
-export async function tryConsumeQuotaAtomic(db, userId, quotaKey, windowKey, maxLimit) {
+export async function tryConsumeQuotaAtomic(db, userId, quotaKey, windowKey, maxLimit, env = null) {
   if (maxLimit == null || maxLimit <= 0) return { consumed: false, usedAfter: 0 };
   const now = isoNow();
   const res = await db.prepare(
@@ -259,31 +282,42 @@ export async function tryConsumeQuotaAtomic(db, userId, quotaKey, windowKey, max
     const used = await getQuotaUsage(db, userId, quotaKey, windowKey);
     return { consumed: false, usedAfter: used };
   }
+  invalidateEntitlementCache(db, userId, env);
   const usedAfter = await getQuotaUsage(db, userId, quotaKey, windowKey);
   return { consumed: true, usedAfter };
 }
 
-async function decrementQuotaUsage(db, userId, quotaKey, windowKey) {
+async function decrementQuotaUsage(db, userId, quotaKey, windowKey, env = null) {
   const now = isoNow();
   await db.prepare(
     'UPDATE coaching_usage_quotas SET used_count=MAX(0,used_count-1), updated_at=? WHERE user_id=? AND quota_key=? AND window_key=?'
   ).bind(now, userId, quotaKey, windowKey).run().catch(() => {});
+  invalidateEntitlementCache(db, userId, env);
 }
 
 async function hasTrialTombstone(db, userId) {
   try {
-    const hashes = new Set();
-    const userRow = await db.prepare('SELECT email FROM coaching_users WHERE user_id=?').bind(userId).first();
-    if (userRow?.email) hashes.add(await sha256Hex(`email:${userRow.email.toLowerCase()}`));
-    const oauthRows = await db.prepare('SELECT provider, subject FROM coaching_oauth_identities WHERE user_id=?').bind(userId).all();
-    for (const r of oauthRows?.results || []) {
-      hashes.add(await sha256Hex(`oauth:${r.provider}:${r.subject}`));
+    const [userRes, oauthRes] = typeof db.batch === 'function'
+      ? await db.batch([
+          db.prepare('SELECT email FROM coaching_users WHERE user_id=?').bind(userId),
+          db.prepare('SELECT provider, subject FROM coaching_oauth_identities WHERE user_id=?').bind(userId)
+        ])
+      : [
+          { results: [await db.prepare('SELECT email FROM coaching_users WHERE user_id=?').bind(userId).first()].filter(Boolean) },
+          await db.prepare('SELECT provider, subject FROM coaching_oauth_identities WHERE user_id=?').bind(userId).all()
+        ];
+    const hashes = [];
+    const userRow = userRes?.results?.[0];
+    if (userRow?.email) hashes.push(await sha256Hex(`email:${userRow.email.toLowerCase()}`));
+    for (const r of oauthRes?.results || []) {
+      hashes.push(await sha256Hex(`oauth:${r.provider}:${r.subject}`));
     }
-    for (const h of hashes) {
-      const hit = await db.prepare('SELECT identity_hash FROM coaching_trial_tombstones WHERE identity_hash=?').bind(h).first();
-      if (hit) return true;
-    }
-    return false;
+    if (!hashes.length) return false;
+    const placeholders = hashes.map(() => '?').join(',');
+    const hit = await db.prepare(
+      `SELECT identity_hash FROM coaching_trial_tombstones WHERE identity_hash IN (${placeholders}) LIMIT 1`
+    ).bind(...hashes).first();
+    return Boolean(hit);
   } catch (e) {
     if (/no such table/i.test(e?.message || '')) return false;
     throw e;
@@ -323,31 +357,94 @@ export async function resolveEntitlements(db, s, userId, todayDate = null, env =
   const tz = s?.profile?.timezone || 'Africa/Cairo';
   const today = todayDate || localDate(clockNow(), tz);
   const weekKey = isoWeekKey(today);
+  const monthKey = today.slice(0, 7);
+  let customRecipesSaved = Array.isArray(s?.customRecipes) ? s.customRecipes.length : 0;
+  const needRecipeCount = !Array.isArray(s?.customRecipes);
+
+  const cacheEnabled = Boolean(env?.CACHE_KV || env?.ENABLE_ISOLATE_CACHE === 'true');
+  const cacheKey = `${userId}:${today}`;
+  const nowMs = Date.now();
+  let dbCache = null;
+  if (cacheEnabled && db && typeof db === 'object') {
+    dbCache = _entitlementIsolateCache.get(db);
+    if (!dbCache) {
+      dbCache = new Map();
+      _entitlementIsolateCache.set(db, dbCache);
+    }
+    if (!s?.entitlements?.tier || (s.entitlements.tier !== 'pro' && s.entitlements.tier !== 'premium')) {
+      const cached = dbCache.get(cacheKey);
+      if (cached && cached.expiresAt > nowMs) {
+        return cached.value;
+      }
+    }
+  }
+
+  let subRows = [];
+  let quotaRows = [];
+  let hostedFriendChallengesActive = 0;
+
+  if (db) {
+    const subSql = 'SELECT * FROM coaching_subscriptions WHERE user_id=? ORDER BY expires_at DESC';
+    const quotaSql = "SELECT quota_key, window_key, used_count FROM coaching_usage_quotas WHERE user_id=? AND (window_key IN (?,?,?,'lifetime') OR window_key LIKE 'trial:%')";
+    const fcSql = "SELECT COUNT(*) AS n FROM friend_challenges WHERE creator_user_id=? AND status='active' AND end_date>=?";
+    const recSql = 'SELECT COUNT(*) AS n FROM coaching_custom_recipes WHERE user_id=?';
+
+    if (typeof db.batch === 'function') {
+      try {
+        const batchStmts = [
+          db.prepare(subSql).bind(userId),
+          db.prepare(quotaSql).bind(userId, today, weekKey, monthKey),
+          db.prepare(fcSql).bind(userId, today)
+        ];
+        if (needRecipeCount) batchStmts.push(db.prepare(recSql).bind(userId));
+        const res = await db.batch(batchStmts);
+        subRows = res[0]?.results || [];
+        quotaRows = res[1]?.results || [];
+        hostedFriendChallengesActive = Number(res[2]?.results?.[0]?.n || 0);
+        if (needRecipeCount) customRecipesSaved = Number(res[3]?.results?.[0]?.n || 0);
+      } catch (e) {
+        if (!/no such table/i.test(e?.message || '')) throw e;
+        const [sr, qr, fr, rr] = await Promise.all([
+          db.prepare(subSql).bind(userId).all().catch(() => null),
+          db.prepare(quotaSql).bind(userId, today, weekKey, monthKey).all().catch(() => null),
+          db.prepare(fcSql).bind(userId, today).first().catch(() => null),
+          needRecipeCount ? db.prepare(recSql).bind(userId).first().catch(() => null) : Promise.resolve(null)
+        ]);
+        subRows = sr?.results || [];
+        quotaRows = qr?.results || [];
+        hostedFriendChallengesActive = Number(fr?.n || 0);
+        if (needRecipeCount) customRecipesSaved = Number(rr?.n || 0);
+      }
+    } else {
+      const [sr, qr, fr, rr] = await Promise.all([
+        db.prepare(subSql).bind(userId).all().catch(() => null),
+        db.prepare(quotaSql).bind(userId, today, weekKey, monthKey).all().catch(() => null),
+        db.prepare(fcSql).bind(userId, today).first().catch(() => null),
+        needRecipeCount ? db.prepare(recSql).bind(userId).first().catch(() => null) : Promise.resolve(null)
+      ]);
+      subRows = sr?.results || [];
+      quotaRows = qr?.results || [];
+      hostedFriendChallengesActive = Number(fr?.n || 0);
+      if (needRecipeCount) customRecipesSaved = Number(rr?.n || 0);
+    }
+  }
 
   let sub = null;
-  let hasSubRows = false;
-  let trialUsedEver = false;
-  try {
-    const rows = await db.prepare(
-      'SELECT * FROM coaching_subscriptions WHERE user_id=? ORDER BY expires_at DESC'
-    ).bind(userId).all();
-    const list = rows?.results || [];
-    hasSubRows = list.length > 0;
-    trialUsedEver = list.some(r => Number(r.trial_used) === 1);
-    const nowIso = isoNow();
-    const activeSubs = list.filter(r => ACTIVE_SUB_STATUSES.has(r.status) && r.expires_at > nowIso);
+  const hasSubRows = subRows.length > 0;
+  let trialUsedEver = subRows.some(r => Number(r.trial_used) === 1);
+  if (hasSubRows) {
+    const nowIsoCheck = isoNow();
+    const activeSubs = subRows.filter(r => ACTIVE_SUB_STATUSES.has(r.status) && r.expires_at > nowIsoCheck);
     const subPriority = r => {
       if (r.provider !== 'referral' && r.status !== 'trialing') return 3;
       if (r.provider !== 'referral' && r.status === 'trialing') return 2;
       return 1;
     };
     activeSubs.sort((a, b) => subPriority(b) - subPriority(a) || String(b.expires_at || '').localeCompare(String(a.expires_at || '')));
-    sub = activeSubs[0] || list[0] || null;
-  } catch (e) {
-    if (!/no such table/i.test(e?.message || '')) throw e;
+    sub = activeSubs[0] || subRows[0] || null;
   }
 
-  if (!trialUsedEver) {
+  if (db && !hasSubRows && !trialUsedEver) {
     trialUsedEver = await hasTrialTombstone(db, userId);
   }
 
@@ -362,53 +459,28 @@ export async function resolveEntitlements(db, s, userId, todayDate = null, env =
     ? `trial:${sub.provider || 'store'}:${sub.external_tx_id || String(sub.expires_at || '').slice(0, 10)}`
     : null;
 
-  const monthKey = today.slice(0, 7);
-  const [
-    mealSwapsUsed,
-    exerciseSwapsUsed,
-    barcodeScansUsed,
-    pantryQueriesUsed,
-    streakFreezesMonthUsed,
-    mealCaptureLifetimeUsed,
-    mealCaptureMonthUsed,
-    mealCaptureDayUsed,
-    mealCaptureTrialUsed,
-    specialistConsultLifetimeUsed,
-    specialistConsultMonthUsed,
-    specialistConsultDayUsed,
-    specialistConsultTrialUsed,
-    photoDiffLifetimeUsed,
-    photoDiffMonthUsed,
-    photoDiffTrialUsed,
-    hostedFriendChallengesActive
-  ] = await Promise.all([
-    getQuotaUsage(db, userId, 'meal_swap', today),
-    getQuotaUsage(db, userId, 'exercise_swap', weekKey),
-    getQuotaUsage(db, userId, 'barcode_scan', weekKey),
-    getQuotaUsage(db, userId, 'pantry_query', weekKey),
-    getQuotaUsage(db, userId, 'streak_freeze', monthKey),
-    getQuotaUsage(db, userId, 'meal_capture', 'lifetime'),
-    getQuotaUsage(db, userId, 'meal_capture', monthKey),
-    getQuotaUsage(db, userId, 'meal_capture_daily', today),
-    trialWindowKey ? getQuotaUsage(db, userId, 'meal_capture', trialWindowKey) : Promise.resolve(0),
-    getQuotaUsage(db, userId, 'specialist_consultation', 'lifetime'),
-    getQuotaUsage(db, userId, 'specialist_consultation', monthKey),
-    getQuotaUsage(db, userId, 'specialist_consultation_daily', today),
-    trialWindowKey ? getQuotaUsage(db, userId, 'specialist_consultation', trialWindowKey) : Promise.resolve(0),
-    getQuotaUsage(db, userId, 'photo_diff_analysis', 'lifetime'),
-    getQuotaUsage(db, userId, 'photo_diff_analysis', monthKey),
-    trialWindowKey ? getQuotaUsage(db, userId, 'photo_diff_analysis', trialWindowKey) : Promise.resolve(0),
-    (async () => {
-      try {
-        const r = await db.prepare(
-          "SELECT COUNT(*) AS n FROM friend_challenges WHERE creator_user_id=? AND status='active' AND end_date>=?"
-        ).bind(userId, today).first();
-        return Number(r?.n || 0);
-      } catch {
-        return 0;
-      }
-    })()
-  ]);
+  const quotaMap = new Map();
+  for (const r of quotaRows) {
+    quotaMap.set(`${r.quota_key}:${r.window_key}`, Number(r.used_count || 0));
+  }
+  const qVal = (k, w) => quotaMap.get(`${k}:${w}`) || 0;
+
+  const mealSwapsUsed = qVal('meal_swap', today);
+  const exerciseSwapsUsed = qVal('exercise_swap', weekKey);
+  const barcodeScansUsed = qVal('barcode_scan', weekKey);
+  const pantryQueriesUsed = qVal('pantry_query', weekKey);
+  const streakFreezesMonthUsed = qVal('streak_freeze', monthKey);
+  const mealCaptureLifetimeUsed = qVal('meal_capture', 'lifetime');
+  const mealCaptureMonthUsed = qVal('meal_capture', monthKey);
+  const mealCaptureDayUsed = qVal('meal_capture_daily', today);
+  const mealCaptureTrialUsed = trialWindowKey ? qVal('meal_capture', trialWindowKey) : 0;
+  const specialistConsultLifetimeUsed = qVal('specialist_consultation', 'lifetime');
+  const specialistConsultMonthUsed = qVal('specialist_consultation', monthKey);
+  const specialistConsultDayUsed = qVal('specialist_consultation_daily', today);
+  const specialistConsultTrialUsed = trialWindowKey ? qVal('specialist_consultation', trialWindowKey) : 0;
+  const photoDiffLifetimeUsed = qVal('photo_diff_analysis', 'lifetime');
+  const photoDiffMonthUsed = qVal('photo_diff_analysis', monthKey);
+  const photoDiffTrialUsed = trialWindowKey ? qVal('photo_diff_analysis', trialWindowKey) : 0;
 
   let status = 'none';
   if (isProFromSub) {
@@ -429,10 +501,9 @@ export async function resolveEntitlements(db, s, userId, todayDate = null, env =
         : 'https://play.google.com/store/account/subscriptions')
       : null;
 
-  const customRecipesSaved = Array.isArray(s?.customRecipes) ? s.customRecipes.length : 0;
   const mealCaptureRemaining = isPro ? null : Math.max(0, FREE_LIMITS.mealCaptureLifetimeLimit - mealCaptureLifetimeUsed);
   const specialistConsultRemaining = isPro ? null : Math.max(0, FREE_LIMITS.specialistConsultationLifetimeLimit - specialistConsultLifetimeUsed);
-  const barcodeScansRemaining = isPro ? null : Math.max(0, FREE_LIMITS.weeklyBarcodeScansLimit - barcodeScansUsed);
+  const barcodeScansRemaining = isPro ? null : (FREE_LIMITS.weeklyBarcodeScansLimit == null ? null : Math.max(0, FREE_LIMITS.weeklyBarcodeScansLimit - barcodeScansUsed));
   const mealSwapsRemaining = isPro ? null : Math.max(0, FREE_LIMITS.weeklyMealSwapsLimit - mealSwapsUsed);
   const exerciseSwapsRemaining = isPro ? null : Math.max(0, FREE_LIMITS.weeklyExerciseSwapsLimit - exerciseSwapsUsed);
   const pantryQueriesRemaining = isPro ? null : Math.max(0, FREE_LIMITS.weeklyPantryQueriesLimit - pantryQueriesUsed);
@@ -536,13 +607,16 @@ export async function resolveEntitlements(db, s, userId, todayDate = null, env =
       // Backward-compatible quota aliases
       aiParsesRemainingFree: mealCaptureRemaining,
       aiCoachMessagesRemainingFree: specialistConsultRemaining,
-      freePlanRenewalsRemaining: null,
+      freePlanRenewalsRemaining: isPro ? null : 0,
       weeklyExerciseSwapsLimit: isPro ? null : FREE_LIMITS.weeklyExerciseSwapsLimit,
       weeklyExerciseSwapsRemaining: exerciseSwapsRemaining
     },
     updatedAt: sub?.updated_at || s?.entitlements?.updatedAt || null
   };
   Object.defineProperty(result, '_trialWindowKey', { value: trialWindowKey, enumerable: false });
+  if (dbCache && (hasSubRows || (s?.entitlements?.tier !== 'pro' && s?.entitlements?.tier !== 'premium'))) {
+    dbCache.set(cacheKey, { value: result, expiresAt: nowMs + ENTITLEMENT_CACHE_TTL_MS });
+  }
   return result;
 }
 
@@ -733,15 +807,31 @@ export async function requireProOrConsumeQuota(db, s, userId, { feature, quotaKe
 
 const VALID_PRODUCT_ID_RE = /^(?:curafit_pro|com\.brightideas\.curafit\.pro|com\.curafit\.pro)\.(?:monthly|annual|quarterly)(?:[._-][a-z0-9]+)?$/i;
 
+const MENA_PPP_PRICING = Object.freeze({
+  egypt: { currency: 'EGP', monthly: 249.99, quarterly: 549.99, annual: 1299.99 },
+  ksa: { currency: 'SAR', monthly: 59.99, quarterly: 129.99, annual: 299.99 },
+  uae: { currency: 'AED', monthly: 54.99, quarterly: 119.99, annual: 279.99 },
+  kuwait: { currency: 'USD', monthly: 14.99, quarterly: 32.99, annual: 74.99 },
+  qatar: { currency: 'QAR', monthly: 54.99, quarterly: 119.99, annual: 269.99 },
+  levant: { currency: 'USD', monthly: 6.99, quarterly: 15.99, annual: 34.99 },
+  maghreb: { currency: 'USD', monthly: 6.99, quarterly: 15.99, annual: 34.99 }
+});
+
 export function getSubscriptionOfferings(platform = 'android', region = 'egypt', trialEligible = true) {
   const prefix = platform === 'ios' ? 'com.brightideas.curafit.pro' : 'curafit_pro';
+  const normRegion = String(region || 'egypt').toLowerCase();
+  const pricingKey = normRegion === 'gulf' || normRegion === 'saudi' ? 'ksa' : (Object.hasOwn(MENA_PPP_PRICING, normRegion) ? normRegion : 'egypt');
+  const ppp = MENA_PPP_PRICING[pricingKey];
+  const trialDays = trialEligible ? 7 : 0;
   return {
     platform: platform === 'ios' ? 'ios' : 'android',
     region,
+    currency: ppp.currency,
     trialEligible,
     products: [
-      { productId: `${prefix}.monthly`, period: 'monthly', trialDays: trialEligible ? 7 : 0 },
-      { productId: `${prefix}.annual`, period: 'annual', bestValuePct: 42, trialDays: trialEligible ? 7 : 0 }
+      { productId: `${prefix}.monthly`, period: 'monthly', months: 1, currency: ppp.currency, referencePrice: ppp.monthly, trialDays },
+      { productId: `${prefix}.quarterly`, period: 'quarterly', months: 3, currency: ppp.currency, referencePrice: ppp.quarterly, savingsPct: 27, trialDays },
+      { productId: `${prefix}.annual`, period: 'annual', months: 12, currency: ppp.currency, referencePrice: ppp.annual, bestValuePct: 57, trialDays }
     ]
   };
 }
@@ -893,6 +983,7 @@ export async function verifyStoreSubscription(db, env, s, userId, body = {}) {
     db.prepare('UPDATE coaching_users SET entitlement=?, updated_at=? WHERE user_id=?').bind(nextEnt, now, userId)
   ];
   await db.batch(stmts);
+  invalidateEntitlementCache(db, userId, env);
   if (trialUsed === 1) await recordTrialTombstones(db, userId);
 
   const entitlements = await resolveEntitlements(db, s, userId, null, env);
@@ -929,50 +1020,180 @@ export async function restoreStoreSubscriptions(db, env, s, userId, body = {}) {
   return { restored, entitlements };
 }
 
+function parseJwsHeader(jws) {
+  const parts = String(jws || '').trim().split('.');
+  if (parts.length !== 3) return null;
+  try {
+    const b64 = parts[0].replace(/-/g, '+').replace(/_/g, '/');
+    const pad = b64.length % 4 === 0 ? '' : '='.repeat(4 - (b64.length % 4));
+    return JSON.parse(atob(b64 + pad));
+  } catch {
+    return null;
+  }
+}
+
+function decodeBase64JsonStrict(b64Str) {
+  const raw = String(b64Str || '').trim();
+  if (!raw) throw new Error('Empty base64 payload');
+  const bin = atob(raw);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  const parsed = JSON.parse(text);
+  if (!parsed || typeof parsed !== 'object') throw new Error('Expected JSON object');
+  return parsed;
+}
+
+function resolveTrustedAppleRootPins(env) {
+  const extra = String(env?.APPLE_TRUSTED_ROOT_SHA256_PINS || '').split(',').map(s => s.trim()).filter(Boolean);
+  return extra;
+}
+
 export async function handleStoreWebhook(db, env, provider, request) {
+  const strict = env?.STRICT_STORE_VERIFICATION === 'true';
   const secretHeader = (provider === 'apple' ? env?.APPLE_WEBHOOK_SECRET : env?.GOOGLE_PUBSUB_TOKEN) || env?.STORE_WEBHOOK_SECRET;
-  if (secretHeader || env?.STRICT_STORE_VERIFICATION === 'true') {
-    let queryToken = null;
-    try {
-      const parsedUrl = new URL(request.url);
-      queryToken = parsedUrl.searchParams.get('secret') || parsedUrl.searchParams.get('token');
-    } catch {
-      queryToken = null;
+  let queryToken = null;
+  try {
+    const parsedUrl = new URL(request.url);
+    queryToken = parsedUrl.searchParams.get('secret') || parsedUrl.searchParams.get('token');
+  } catch {
+    queryToken = null;
+  }
+  const authHeader = request.headers.get('Authorization') || '';
+  const bearerValue = authHeader.replace(/^Bearer\s+/i, '');
+  const provided = request.headers.get('X-Webhook-Secret') || (bearerValue && !bearerValue.includes('.') ? bearerValue : null) || queryToken;
+  let sharedSecretOk = Boolean(secretHeader && provided && timingSafeEqualStrings(provided, secretHeader));
+
+  if (provider === 'google') {
+    const hasOidcConfig = Boolean(env?.GOOGLE_PUBSUB_OIDC_AUDIENCE || env?.GOOGLE_PUBSUB_SERVICE_ACCOUNT_EMAIL);
+    const hasJwtBearer = /^Bearer\s+[^.]+\.[^.]+\.[^.]+$/i.test(authHeader.trim());
+    let oidcOk = false;
+    if (hasOidcConfig || (hasJwtBearer && (strict || !sharedSecretOk))) {
+      if (hasJwtBearer) {
+        try {
+          await verifyGooglePubSubOidc(authHeader, env);
+          oidcOk = true;
+        } catch {
+          throw createApiError('Store webhook signature or authorization token is invalid.', 401, {
+            code: 'WEBHOOK_SIGNATURE_INVALID',
+            params: { provider }
+          });
+        }
+      } else if (hasOidcConfig && !sharedSecretOk) {
+        throw createApiError('Store webhook signature or authorization token is invalid.', 401, {
+          code: 'WEBHOOK_SIGNATURE_INVALID',
+          params: { provider }
+        });
+      }
     }
-    const provided =
-      request.headers.get('X-Webhook-Secret') ||
-      request.headers.get('Authorization')?.replace(/^Bearer\s+/i, '') ||
-      queryToken;
-    if (!secretHeader || !provided || !timingSafeEqualStrings(provided, secretHeader)) {
+    if ((secretHeader || strict || hasOidcConfig) && !sharedSecretOk && !oidcOk) {
       throw createApiError('Store webhook signature or authorization token is invalid.', 401, {
         code: 'WEBHOOK_SIGNATURE_INVALID',
         params: { provider }
       });
     }
+  } else if (secretHeader && !sharedSecretOk) {
+    // Allow Apple cryptographic x5c JWS even without X-Webhook-Secret only when no secret is explicitly mismatching,
+    // EXCEPT reject immediately if caller sent an explicit wrong secret/token.
+    if (provided || strict) {
+      // Check below if strict allows pure cryptographic Apple JWS when no shared secret was supplied
+      if (provided) {
+        throw createApiError('Store webhook signature or authorization token is invalid.', 401, {
+          code: 'WEBHOOK_SIGNATURE_INVALID',
+          params: { provider }
+        });
+      }
+    }
   }
+
   const rawBody = await request.json().catch(() => null);
   if (!rawBody || typeof rawBody !== 'object') {
     throw createApiError('Request body must be a JSON object.', 400, { code: 'INVALID_REQUEST_BODY' });
   }
   let body = rawBody;
-  // Unwrap Google Pub/Sub envelope or Apple signedPayload JWS (and nested v2 signedTransactionInfo / signedRenewalInfo)
-  if (provider === 'google' && typeof rawBody?.message?.data === 'string') {
-    try { body = JSON.parse(atob(rawBody.message.data)); } catch { /* keep rawBody */ }
+  let appleCryptoVerified = false;
+  const trustedRootPins = resolveTrustedAppleRootPins(env);
+
+  // Unwrap Google Pub/Sub envelope (fail-closed on malformed base64) or Apple ASSN v2 JWS (x5c verified)
+  if (provider === 'google' && rawBody?.message?.data !== undefined) {
+    if (typeof rawBody.message.data !== 'string') {
+      throw createApiError('Request body must be a valid Pub/Sub envelope.', 400, { code: 'INVALID_REQUEST_BODY' });
+    }
+    try {
+      body = decodeBase64JsonStrict(rawBody.message.data);
+    } catch {
+      throw createApiError('Malformed base64 Pub/Sub message.data payload.', 400, { code: 'INVALID_REQUEST_BODY' });
+    }
   } else if (provider === 'apple' && typeof rawBody?.signedPayload === 'string') {
-    const decoded = parseJwsPayload(rawBody.signedPayload);
-    if (decoded) body = decoded;
+    const jwsHdr = parseJwsHeader(rawBody.signedPayload);
+    const shouldVerifyCrypto = Boolean(jwsHdr?.x5c) || (strict && !sharedSecretOk);
+    if (shouldVerifyCrypto) {
+      try {
+        const verifiedOuter = await verifyAppleJwsWithX5c(rawBody.signedPayload, { trustedRootPins });
+        body = verifiedOuter.payload;
+        appleCryptoVerified = true;
+      } catch {
+        throw createApiError('Store webhook signature or authorization token is invalid.', 401, {
+          code: 'WEBHOOK_SIGNATURE_INVALID',
+          params: { provider }
+        });
+      }
+    } else {
+      const decoded = parseJwsPayload(rawBody.signedPayload);
+      if (!decoded) {
+        throw createApiError('Malformed Apple signedPayload JWS.', 400, { code: 'INVALID_REQUEST_BODY' });
+      }
+      body = decoded;
+    }
+  }
+
+  if (provider === 'apple' && !sharedSecretOk && !appleCryptoVerified && (secretHeader || strict)) {
+    throw createApiError('Store webhook signature or authorization token is invalid.', 401, {
+      code: 'WEBHOOK_SIGNATURE_INVALID',
+      params: { provider }
+    });
   }
 
   const now = isoNow();
   const rtdn = body.subscriptionNotification || null;
   const appleData = body.data || null;
-  const appleTx = appleData?.signedTransactionInfo ? parseJwsPayload(appleData.signedTransactionInfo) : null;
-  const appleRenewal = appleData?.signedRenewalInfo ? parseJwsPayload(appleData.signedRenewalInfo) : null;
+  let appleTx = null;
+  let appleRenewal = null;
+  if (appleData?.signedTransactionInfo) {
+    const txHdr = parseJwsHeader(appleData.signedTransactionInfo);
+    if (txHdr?.x5c || appleCryptoVerified) {
+      try {
+        appleTx = (await verifyAppleJwsWithX5c(appleData.signedTransactionInfo, { trustedRootPins })).payload;
+      } catch {
+        throw createApiError('Store webhook signature or authorization token is invalid.', 401, {
+          code: 'WEBHOOK_SIGNATURE_INVALID',
+          params: { provider }
+        });
+      }
+    } else {
+      appleTx = parseJwsPayload(appleData.signedTransactionInfo);
+    }
+  }
+  if (appleData?.signedRenewalInfo) {
+    const renHdr = parseJwsHeader(appleData.signedRenewalInfo);
+    if (renHdr?.x5c || appleCryptoVerified) {
+      try {
+        appleRenewal = (await verifyAppleJwsWithX5c(appleData.signedRenewalInfo, { trustedRootPins })).payload;
+      } catch {
+        throw createApiError('Store webhook signature or authorization token is invalid.', 401, {
+          code: 'WEBHOOK_SIGNATURE_INVALID',
+          params: { provider }
+        });
+      }
+    } else {
+      appleRenewal = parseJwsPayload(appleData.signedRenewalInfo);
+    }
+  }
 
   if (provider === 'apple') {
-    const expectedBundleId = env?.APPLE_BUNDLE_ID || env?.APPLE_CLIENT_ID;
+    const expectedBundleId = resolveAppleBundleId(env);
     const bundleFromPayload = appleData?.bundleId || appleTx?.bundleId || body?.bundleId || null;
-    if (expectedBundleId && bundleFromPayload && bundleFromPayload !== expectedBundleId) {
+    if (expectedBundleId && ((strict && !sharedSecretOk && !bundleFromPayload) || (bundleFromPayload && bundleFromPayload !== expectedBundleId))) {
       throw createApiError('Store webhook signature or authorization token is invalid.', 401, {
         code: 'WEBHOOK_SIGNATURE_INVALID',
         params: { provider }
@@ -1098,6 +1319,7 @@ export async function handleStoreWebhook(db, env, provider, request) {
           throw e;
         }
       }
+      invalidateEntitlementCache(db, existing.user_id, env);
     }
   }
   return { received: true, provider, processedAt: now };
@@ -1167,6 +1389,7 @@ export async function applyDevSandboxEntitlement(db, env, s, userId, body = {}, 
     if (s?.entitlements) s.entitlements.tier = 'pro';
   }
   await db.batch(stmts);
+  invalidateEntitlementCache(db, userId, env);
   const entitlements = await resolveEntitlements(db, s, userId, today, env);
   return { ...entitlements, sandboxApplied: true, requestedTier: tier, entitlements };
 }

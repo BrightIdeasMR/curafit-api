@@ -969,7 +969,251 @@ function hydrateDescriptor(desc, lookup, region, { includePortions = true, inclu
   return hydrateLegacyItem(desc._raw, lookup, region, includePortions);
 }
 
+const _d1CatalogReady = new WeakMap();
+
+async function hasD1FoodsCatalog(db) {
+  if (!db) return false;
+  if (_d1CatalogReady.get(db) === true) return true;
+  try {
+    const row = await db.prepare('SELECT 1 AS ok FROM catalog_foods LIMIT 1').first();
+    const ready = Boolean(row);
+    if (ready) _d1CatalogReady.set(db, true);
+    return ready;
+  } catch {
+    return false;
+  }
+}
+
+function safeJsonParse(raw, fallback) {
+  if (!raw || typeof raw !== 'string') return fallback;
+  try { return JSON.parse(raw); } catch { return fallback; }
+}
+
+function buildD1FtsMatchQuery(phrases) {
+  const clauses = [];
+  for (const phrase of phrases) {
+    const tokens = String(phrase || '').match(/[\p{L}\p{N}]+/gu) || [];
+    if (!tokens.length) continue;
+    const termExpr = tokens.map(t => `"${t}"*`).join(' AND ');
+    clauses.push(tokens.length > 1 ? `(${termExpr})` : termExpr);
+  }
+  return clauses.length ? clauses.join(' OR ') : null;
+}
+
+function mapD1FoodRow(row, portionsByFoodId, regionFilter = 'egypt') {
+  const categories = String(row.categories_text || row.category || '')
+    .split(/[\s,]+/)
+    .map(s => s.trim())
+    .filter(Boolean);
+  const regions = safeJsonParse(row.regions_json, []);
+  const allergens = safeJsonParse(row.allergens_json, []);
+  const clinicalFlags = safeJsonParse(row.clinical_flags_json, null);
+  const beverage = row.category === 'beverages' || categories.includes('beverages');
+  const isRecipe = Number(row.is_recipe) === 1;
+  const kind = beverage ? 'beverage' : (isRecipe ? 'recipe' : 'food');
+  const status = row.source === 'regional-serving-models-v1' || String(row.id || '').includes('-est') ? 'estimated' : 'approved';
+  const rawPortions = (portionsByFoodId.get(row.id) || []).map(p => ({
+    id: p.id,
+    unitKey: p.unit_key,
+    labelAr: p.label_ar,
+    labelEn: p.label_en,
+    grams: Number(p.grams),
+    unit: p.unit || 'g',
+    isDefault: Number(p.is_default) === 1,
+    isGramOption: Number(p.is_gram_option) === 1,
+    handCueAr: p.hand_cue_ar || null,
+    handCueEn: p.hand_cue_en || null,
+    quickMultipliers: safeJsonParse(p.quick_multipliers_json, [])
+  }));
+  const defP = rawPortions.find(p => p.isDefault) || rawPortions[0] || null;
+  const values = {
+    energy: row.kcal == null ? null : String(row.kcal),
+    protein: row.protein == null ? null : String(row.protein),
+    carbs: row.carbs == null ? null : String(row.carbs),
+    fat: row.fat == null ? null : String(row.fat),
+    fiber: row.fiber == null ? null : String(row.fiber),
+    sodium: row.sodium_mg == null ? null : String(row.sodium_mg),
+    potassium: row.potassium_mg == null ? null : String(row.potassium_mg),
+    phosphorus: row.phosphorus_mg == null ? null : String(row.phosphorus_mg),
+    saturated: row.saturated_g == null ? null : String(row.saturated_g),
+    sugars: row.sugars_g == null ? null : String(row.sugars_g),
+    iron: row.iron_mg == null ? null : String(row.iron_mg)
+  };
+  const seed = {
+    id: row.id,
+    name_ar: row.name_ar,
+    name_en: row.name_en,
+    category: row.category,
+    categories,
+    beverage,
+    kind,
+    state: row.state || 'ready_to_eat',
+    archetype: row.archetype || 'general_food',
+    servingGrams: row.serving_grams != null ? Number(row.serving_grams) : (defP?.grams ?? 100)
+  };
+  return {
+    id: row.id,
+    key: row.id,
+    planningKey: null,
+    name: row.name_ar || row.name_en,
+    name_ar: row.name_ar,
+    name_en: row.name_en,
+    state: seed.state,
+    kind,
+    beverage,
+    archetype: seed.archetype || classifyFoodArchetype(seed),
+    yieldMeta: {
+      cookedYieldRatio: row.cooked_yield_ratio != null ? Number(row.cooked_yield_ratio) : 1.0,
+      rawToCookedAvailable: Number(row.raw_to_cooked_available) === 1
+    },
+    allergens: Array.isArray(allergens) && allergens.length ? allergens : resolveStructuredAllergens(seed),
+    status,
+    reviewStatus: status === 'approved' ? 'Verified Reference' : 'Pending Review',
+    qualityTier: status === 'approved' ? 'Verified D1 Reference' : 'Estimated Serving Model',
+    approvedForPlanning: status === 'approved',
+    isApproximate: status !== 'approved',
+    region: regions[0] || normalizeRegionId(regionFilter || 'egypt'),
+    regions,
+    basis: '100g',
+    basis_label: beverage ? '100ml' : '100g',
+    ...(clinicalFlags ? { clinicalFlags } : {}),
+    portion_units: rawPortions.length ? [...new Set(rawPortions.map(p => p.unitKey))] : [row.serving_unit || 'serving'],
+    portions: rawPortions,
+    defaultPortionId: row.default_portion_id || defP?.id || null,
+    servingGrams: defP?.grams ?? (row.serving_grams != null ? Number(row.serving_grams) : 100),
+    servingUnitKey: defP?.unitKey ?? row.serving_unit ?? 'serving',
+    categories,
+    values,
+    source: row.source,
+    sourceMeta: null
+  };
+}
+
+async function searchFoodCatalogD1(db, options) {
+  if (!(await hasD1FoodsCatalog(db))) return null;
+  const q = String(options.q || '').trim().slice(0, 100);
+  const scope = options.scope || 'all';
+  const includeEstimated = options.includeEstimated === true || options.status === 'published' || options.status === 'all';
+  const kindFilter = options.kind || null;
+  const categoryFilter = options.category || null;
+  const regionFilter = options.region || 'egypt';
+  const offset = Math.max(0, Number(options.offset) || 0);
+  const limit = Math.min(100, Math.max(1, Number(options.limit) || 40));
+
+  const expanded = expandQuerySynonyms(q);
+  const ftsQuery = q ? buildD1FtsMatchQuery(expanded) : null;
+  if (q && !ftsQuery) {
+    return { items: [], total: 0, offset, limit, nextOffset: null, coverageStatus: 'missing_coverage' };
+  }
+
+  const where = [];
+  const binds = [];
+  let fromClause = 'catalog_foods cf';
+  if (ftsQuery) {
+    fromClause = 'catalog_foods cf JOIN catalog_foods_fts ON catalog_foods_fts.rowid = cf.rowid';
+    where.push('catalog_foods_fts MATCH ?');
+    binds.push(ftsQuery);
+  }
+  if (scope === 'beverages' || kindFilter === 'beverage') {
+    where.push("(cf.category = 'beverages' OR (' ' || lower(cf.categories_text) || ' ') LIKE '% beverages %')");
+  } else if (kindFilter === 'recipe') {
+    where.push("cf.is_recipe = 1 AND cf.category != 'beverages'");
+  } else if (kindFilter === 'food') {
+    where.push("cf.is_recipe = 0 AND cf.category != 'beverages'");
+  }
+  if (scope === 'approved' || (!includeEstimated && !q)) {
+    where.push("cf.source != 'regional-serving-models-v1'");
+  }
+  if (categoryFilter) {
+    const safeCat = String(categoryFilter).trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
+    if (safeCat) {
+      where.push("(lower(cf.category) = ? OR (' ' || lower(cf.categories_text) || ' ') LIKE ?)");
+      binds.push(safeCat, `% ${safeCat} %`);
+    }
+  }
+  const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
+  const orderSql = ftsQuery
+    ? "ORDER BY (cf.source LIKE 'curafit-%') DESC, bm25(catalog_foods_fts) ASC, cf.rowid ASC"
+    : "ORDER BY (cf.source LIKE 'curafit-%') DESC, cf.rowid ASC";
+  const countSql = `SELECT COUNT(*) AS _total FROM ${fromClause} ${whereSql}`;
+  const rowsSql = `SELECT cf.* FROM ${fromClause} ${whereSql} ${orderSql} LIMIT ? OFFSET ?`;
+  let countRes;
+  let rowsRes;
+  if (typeof db.batch === 'function') {
+    const batchOut = await db.batch([
+      db.prepare(countSql).bind(...binds),
+      db.prepare(rowsSql).bind(...binds, limit, offset)
+    ]);
+    countRes = batchOut[0];
+    rowsRes = batchOut[1];
+  } else {
+    [countRes, rowsRes] = await Promise.all([
+      db.prepare(countSql).bind(...binds).all(),
+      db.prepare(rowsSql).bind(...binds, limit, offset).all()
+    ]);
+  }
+  const rows = rowsRes?.results || [];
+  if (!rows.length) return null;
+
+  const foodIds = rows.map(r => r.id);
+  const placeholders = foodIds.map(() => '?').join(',');
+  const portionRes = await db.prepare(
+    `SELECT * FROM food_portions WHERE food_id IN (${placeholders}) ORDER BY is_default DESC, rowid ASC`
+  ).bind(...foodIds).all().catch(() => null);
+  const portionsByFoodId = new Map();
+  for (const p of portionRes?.results || []) {
+    if (!portionsByFoodId.has(p.food_id)) portionsByFoodId.set(p.food_id, []);
+    portionsByFoodId.get(p.food_id).push(p);
+  }
+
+  const total = Number(countRes?.results?.[0]?._total ?? rows.length);
+  const items = rows.map(r => mapD1FoodRow(r, portionsByFoodId, regionFilter));
+  const hasApprovedInSlice = items.some(x => x.status === 'approved');
+  const hasEstimatedInSlice = items.some(x => x.status === 'estimated');
+  return {
+    items,
+    total,
+    offset,
+    limit,
+    nextOffset: offset + limit < total ? offset + limit : null,
+    coverageStatus: hasApprovedInSlice && !hasEstimatedInSlice
+      ? 'verified_reference_available'
+      : (hasApprovedInSlice && hasEstimatedInSlice
+        ? 'mixed_verified_and_estimated'
+        : 'estimated_model_only_requires_specialist_review')
+  };
+}
+
+async function getFoodCatalogItemD1(db, idOrKey, options = {}) {
+  if (!idOrKey || !(await hasD1FoodsCatalog(db))) return null;
+  const res = await db.batch([
+    db.prepare('SELECT * FROM catalog_foods WHERE id=? LIMIT 1').bind(idOrKey),
+    db.prepare('SELECT * FROM food_portions WHERE food_id=? ORDER BY is_default DESC, rowid ASC').bind(idOrKey)
+  ]);
+  const row = res[0]?.results?.[0];
+  if (!row) return null;
+  const portionsByFoodId = new Map([[row.id, res[1]?.results || []]]);
+  return {
+    ...mapD1FoodRow(row, portionsByFoodId, options?.region || 'egypt'),
+    egyptCatalogMetadata: null,
+    recipeEstimateModel: null
+  };
+}
+
 export function searchFoodCatalog(options = {}) {
+  if (options?.db) {
+    return (async () => {
+      try {
+        const d1Res = await searchFoodCatalogD1(options.db, options);
+        if (d1Res) return d1Res;
+      } catch {}
+      return searchFoodCatalogSync(options);
+    })();
+  }
+  return searchFoodCatalogSync(options);
+}
+
+function searchFoodCatalogSync(options = {}) {
   const q = String(options.q || '').trim().slice(0, 100);
   const scope = options.scope || 'all'; // 'planning' | 'approved' | 'all' | 'beverages'
   const includeEstimated = options.includeEstimated === true || options.status === 'published' || options.status === 'all';
@@ -1092,6 +1336,19 @@ export function searchFoodCatalog(options = {}) {
 }
 
 export function getFoodCatalogItem(idOrKey, options = {}) {
+  if (options?.db) {
+    return (async () => {
+      try {
+        const d1Item = await getFoodCatalogItemD1(options.db, idOrKey, options);
+        if (d1Item) return d1Item;
+      } catch {}
+      return getFoodCatalogItemSync(idOrKey, options);
+    })();
+  }
+  return getFoodCatalogItemSync(idOrKey, options);
+}
+
+function getFoodCatalogItemSync(idOrKey, options = {}) {
   const lookup = ensureLookupIndex();
   const entry = lookup.byId.get(idOrKey);
   if (!entry) return null;

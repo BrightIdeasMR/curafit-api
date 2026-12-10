@@ -1,7 +1,8 @@
 import {clockNow,isoNow} from './clock.mjs';
 import {assertDietDay} from '../diet-patterns.mjs';
 import {nutritionQualityIssues} from '../planner-core.mjs';
-import {progressSummary,dailyWaterTarget} from './coaching.mjs';
+import { progressSummary } from './account-state.mjs';
+import { dailyWaterTarget } from './hydration-targets.mjs';
 import {resolveVoiceCoachingState} from './coaching-settings.mjs';
 import {workoutSafetyIssues,scheduledSessions} from './workouts.mjs';
 import {summarizeActiveRecoveryForBootstrap} from './workout-sessions-composer.mjs';

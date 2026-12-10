@@ -570,26 +570,29 @@ export function applyMuscleRecoveryCalibrate(s, p = {}, now = clockNow()) {
 
 export function applyPreSessionClinicalGate(s, p = {}) {
   const hasGlucose = p?.bloodGlucoseMgDl != null && p.bloodGlucoseMgDl !== '';
+  const hasKetonesMmol = p?.bloodKetonesMmolL != null && p.bloodKetonesMmolL !== '';
   const glucoseSkipped = p?.glucoseMeasurementSkipped === true;
   const hasBp = (p?.systolicBp != null && p.systolicBp !== '') || (p?.diastolicBp != null && p.diastolicBp !== '');
   const warnings = Array.isArray(p?.warningSymptoms) ? p.warningSymptoms.map(x => String(x || '').trim()).filter(Boolean) : [];
   const hasFeverFlag = typeof p?.feverFree48h === 'boolean';
 
-  if (!hasGlucose && !hasBp && !warnings.length && !hasFeverFlag && !glucoseSkipped) {
+  if (!hasGlucose && !hasKetonesMmol && !hasBp && !warnings.length && !hasFeverFlag && !glucoseSkipped) {
     throw apiError(
       'INVALID_CLINICAL_GATE',
-      'Provide bloodGlucoseMgDl, glucoseMeasurementSkipped, systolicBp/diastolicBp, warningSymptoms, or feverFree48h for pre-session clinical verification.',
+      'Provide bloodGlucoseMgDl, bloodKetonesMmolL, glucoseMeasurementSkipped, systolicBp/diastolicBp, warningSymptoms, or feverFree48h for pre-session clinical verification.',
       { status: 400 }
     );
   }
 
   const triggeredCodes = [];
+  const clinicalStopCodes = [];
   const reasons = [];
   let status = 'clear';
   let code = 'PRE_SESSION_CLEAR';
   const severityRank = v => (v === 'stop' ? 2 : v === 'caution' ? 1 : 0);
-  const recordGateRule = (ruleStatus, ruleCode, msg) => {
+  const recordGateRule = (ruleStatus, ruleCode, msg, stopAlias = null) => {
     triggeredCodes.push(ruleCode);
+    if (stopAlias) clinicalStopCodes.push(stopAlias);
     reasons.push(msg);
     if (severityRank(ruleStatus) > severityRank(status)) {
       status = ruleStatus;
@@ -601,19 +604,24 @@ export function applyPreSessionClinicalGate(s, p = {}) {
     const sys = number(p.systolicBp ?? 120, 60, 260, 'systolicBp');
     const dia = number(p.diastolicBp ?? 80, 30, 160, 'diastolicBp');
     if (sys >= 180 || dia >= 110) {
-      recordGateRule('stop', 'PRE_SESSION_BP_CRISIS_STOP', `Resting blood pressure (${sys}/${dia} mmHg) exceeds safe training threshold; pause exercise and seek medical evaluation.`);
+      recordGateRule('stop', 'PRE_SESSION_BP_CRISIS_STOP', `Resting blood pressure (${sys}/${dia} mmHg) exceeds safe training threshold; pause exercise and seek medical evaluation.`, 'STOP_EX_BP_180_110_URGENT');
     } else if (sys >= 160 || dia >= 100) {
       recordGateRule('caution', 'PRE_SESSION_BP_MODERATE_CAUTION', `Elevated blood pressure (${sys}/${dia} mmHg) detected; keep effort light (RIR >= 4), extend rest intervals, and avoid straining.`);
     }
   }
 
+  const ketonesMmol = hasKetonesMmol ? number(p.bloodKetonesMmolL, 0, 20, 'bloodKetonesMmolL') : null;
+  if (ketonesMmol != null && ketonesMmol >= 1.5) {
+    recordGateRule('stop', 'STOP_EX_KETONES_1_5', `Blood ketones (${ketonesMmol} mmol/L) reached >= 1.5 mmol/L; exercise is contraindicated until ketones normalize.`, 'STOP_EX_KETONES_1_5');
+  }
+
   if (hasGlucose) {
     const bg = number(p.bloodGlucoseMgDl, 20, 600, 'bloodGlucoseMgDl');
-    const ketones = p?.ketonesPresent === true;
+    const ketones = p?.ketonesPresent === true || (ketonesMmol != null && ketonesMmol >= 1.5);
     if (bg < 70) {
-      recordGateRule('stop', 'PRE_SESSION_HYPOGLYCEMIA_STOP', `Blood glucose (${bg} mg/dL) is below 70 mg/dL; take 15g fast-acting carbs and retest in 15 minutes before exercising.`);
+      recordGateRule('stop', 'PRE_SESSION_HYPOGLYCEMIA_STOP', `Blood glucose (${bg} mg/dL) is below 70 mg/dL; take 15g fast-acting carbs and retest in 15 minutes before exercising.`, 'STOP_EX_HYPO_70');
     } else if ((bg >= 250 && ketones) || bg >= 300) {
-      recordGateRule('stop', 'PRE_SESSION_HYPERGLYCEMIA_STOP', `Blood glucose (${bg} mg/dL) with high hyperglycemia or ketones requires delaying strenuous training and following clinical care guidance.`);
+      recordGateRule('stop', 'PRE_SESSION_HYPERGLYCEMIA_STOP', `Blood glucose (${bg} mg/dL) with high hyperglycemia or ketones requires delaying strenuous training and following clinical care guidance.`, ketones ? 'STOP_EX_KETONES_1_5' : 'STOP_EX_HYPERGLYCEMIA');
     } else if (bg >= 250) {
       recordGateRule('caution', 'PRE_SESSION_HYPERGLYCEMIA_CAUTION', `Elevated pre-workout blood glucose (${bg} mg/dL without ketones); hydrate well, keep intensity light, and stop if symptoms arise.`);
     } else if (bg < 100) {
@@ -624,17 +632,25 @@ export function applyPreSessionClinicalGate(s, p = {}) {
   }
 
   if (hasFeverFlag && p.feverFree48h === false) {
-    recordGateRule('stop', 'PRE_SESSION_FEVER_REST_REQUIRED', 'Wait at least 48 fever-free hours before starting resistance training.');
+    recordGateRule('stop', 'PRE_SESSION_FEVER_REST_REQUIRED', 'Wait at least 48 fever-free hours before starting resistance training.', 'STOP_EX_FEVER');
   }
 
   if (warnings.length > 0) {
-    recordGateRule('stop', 'PRE_SESSION_MATERNAL_RED_FLAG_STOP', 'Declared maternal or systemic warning symptoms require rest and physician evaluation before exercise.');
+    const hasAcsmsymptom = warnings.some(w => /chest|dyspnea|shortness|syncope|dizz/i.test(w));
+    const hasObstetric = warnings.some(w => /vaginal|bleed|amniotic|contraction|preeclamp/i.test(w));
+    recordGateRule(
+      'stop',
+      'PRE_SESSION_MATERNAL_RED_FLAG_STOP',
+      'Declared maternal or systemic warning symptoms require rest and physician evaluation before exercise.',
+      hasObstetric ? 'STOP_EX_OBSTETRIC' : (hasAcsmsymptom ? 'STOP_EX_ACSM_SYMPTOM' : 'STOP_EX_ACSM_SYMPTOM')
+    );
   }
 
   const entry = {
     status,
     code,
     triggeredCodes: [...new Set(triggeredCodes)],
+    ...(clinicalStopCodes.length ? { clinicalStopCodes: [...new Set(clinicalStopCodes)] } : {}),
     reasons,
     canStartWorkout: status !== 'stop',
     loggedAt: isoNow()

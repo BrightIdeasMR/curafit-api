@@ -3,7 +3,7 @@ import { clockNow } from './clock.mjs';
 import { localDate, dateOffset, validDate, isPregnantStatus } from '../coaching-shared.mjs';
 import { apiError } from '../coaching-error.mjs';
 import { workingSetsOf } from './training-state.mjs';
-import { dailyWaterTarget } from './coaching.mjs';
+import { dailyWaterTarget } from './hydration-targets.mjs';
 import { accountRecovery } from './recovery.mjs';
 import { dayTotals, activePlan } from './food.mjs';
 import { scheduledSessions } from './workouts.mjs';

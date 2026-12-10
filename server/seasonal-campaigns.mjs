@@ -5,6 +5,15 @@ import { apiError } from '../coaching-error.mjs';
 
 const HHMM_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const RAMADAN_CAMPAIGN_KEY = 'ramadan_season';
+const CAMPAIGN_CACHE_TTL_MS = 60_000;
+const _campaignIsolateCache = new WeakMap();
+
+export function invalidateRamadanSeasonCache(db, env = null) {
+  if (db && typeof db === 'object') _campaignIsolateCache.delete(db);
+  if (env?.CACHE_KV && typeof env.CACHE_KV.delete === 'function') {
+    Promise.resolve(env.CACHE_KV.delete(`seasonal:${RAMADAN_CAMPAIGN_KEY}`)).catch(() => {});
+  }
+}
 
 function safeTimingEqual(a, b) {
   const strA = String(a || '');
@@ -45,6 +54,31 @@ export function defaultGlobalRamadanSeason(env = null) {
 export async function resolveGlobalRamadanSeason(db, env = null, today = localDate(clockNow(), 'Africa/Cairo')) {
   const fallback = defaultGlobalRamadanSeason(env);
   if (!db) return fallback;
+  const cacheEnabled = Boolean(env?.CACHE_KV || env?.ENABLE_ISOLATE_CACHE === 'true');
+  const nowMs = Date.now();
+  let dbCache = null;
+  if (cacheEnabled && typeof db === 'object') {
+    dbCache = _campaignIsolateCache.get(db);
+    if (!dbCache) {
+      dbCache = new Map();
+      _campaignIsolateCache.set(db, dbCache);
+    }
+    const cached = dbCache.get(today);
+    if (cached && cached.expiresAt > nowMs) {
+      return cached.value;
+    }
+  }
+  if (env?.CACHE_KV && typeof env.CACHE_KV.get === 'function') {
+    try {
+      const kvRaw = await env.CACHE_KV.get(`seasonal:${RAMADAN_CAMPAIGN_KEY}:${today}`);
+      if (kvRaw) {
+        const parsedKv = JSON.parse(kvRaw);
+        if (dbCache) dbCache.set(today, { value: parsedKv, expiresAt: nowMs + CAMPAIGN_CACHE_TTL_MS });
+        return parsedKv;
+      }
+    } catch {}
+  }
+
   let row = null;
   try {
     row = await db.prepare(
@@ -56,27 +90,35 @@ export async function resolveGlobalRamadanSeason(db, env = null, today = localDa
     }
     throw err;
   }
-  if (!row) return fallback;
+  const resolved = !row
+    ? fallback
+    : (() => {
+        const dbEnabled = Number(row.enabled) === 1 || row.enabled === true;
+        const startDate = row.start_date || null;
+        const endDate = row.end_date || null;
+        const withinWindow = Boolean(
+          dbEnabled &&
+          (!startDate || !today || today >= startDate) &&
+          (!endDate || !today || today <= endDate)
+        );
+        return {
+          key: RAMADAN_CAMPAIGN_KEY,
+          active: withinWindow,
+          enabled: dbEnabled,
+          seasonId: row.season_id || (withinWindow ? `ramadan_${String(today || '').slice(0, 4) || 'season'}` : null),
+          startDate,
+          endDate,
+          defaultIftarTime: HHMM_RE.test(String(row.default_iftar_time || '')) ? row.default_iftar_time : '18:05',
+          defaultSuhoorCutoffTime: HHMM_RE.test(String(row.default_suhoor_cutoff_time || '')) ? row.default_suhoor_cutoff_time : '04:20',
+          updatedAt: row.updated_at || null
+        };
+      })();
 
-  const dbEnabled = Number(row.enabled) === 1 || row.enabled === true;
-  const startDate = row.start_date || null;
-  const endDate = row.end_date || null;
-  const withinWindow = Boolean(
-    dbEnabled &&
-    (!startDate || !today || today >= startDate) &&
-    (!endDate || !today || today <= endDate)
-  );
-  return {
-    key: RAMADAN_CAMPAIGN_KEY,
-    active: withinWindow,
-    enabled: dbEnabled,
-    seasonId: row.season_id || (withinWindow ? `ramadan_${String(today || '').slice(0, 4) || 'season'}` : null),
-    startDate,
-    endDate,
-    defaultIftarTime: HHMM_RE.test(String(row.default_iftar_time || '')) ? row.default_iftar_time : '18:05',
-    defaultSuhoorCutoffTime: HHMM_RE.test(String(row.default_suhoor_cutoff_time || '')) ? row.default_suhoor_cutoff_time : '04:20',
-    updatedAt: row.updated_at || null
-  };
+  if (dbCache) dbCache.set(today, { value: resolved, expiresAt: nowMs + CAMPAIGN_CACHE_TTL_MS });
+  if (env?.CACHE_KV && typeof env.CACHE_KV.put === 'function') {
+    Promise.resolve(env.CACHE_KV.put(`seasonal:${RAMADAN_CAMPAIGN_KEY}:${today}`, JSON.stringify(resolved), { expirationTtl: 60 })).catch(() => {});
+  }
+  return resolved;
 }
 
 export async function updateGlobalRamadanSeason(db, body = {}, actor = 'admin_dashboard') {
@@ -131,5 +173,6 @@ export async function updateGlobalRamadanSeason(db, body = {}, actor = 'admin_da
     String(actor || 'admin_dashboard').slice(0, 80)
   ).run();
 
+  invalidateRamadanSeasonCache(db);
   return await resolveGlobalRamadanSeason(db, null, today);
 }
